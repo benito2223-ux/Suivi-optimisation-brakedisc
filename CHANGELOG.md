@@ -5,6 +5,14 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.168.1] — 2026-11-28 · Microscope : étiquettes des mesures décalées du point de départ · Claude Code
+
+Demande Benjamin : le texte des usures et autres mesures doit être un peu décalé du point de départ.
+
+- **Avant** : l'étiquette (« VB1 = 320 µm ») était centrée sur le milieu du trait, juste au-dessus : sur un trait court ou vertical, elle le recouvrait.
+- **Maintenant** (`tagPlace`, microscope v2.3.2) : l'étiquette se place **à côté du point de départ**, en haut à gauche d'abord, puis les autres côtés et de plus en plus loin, et **garde la première place qui ne touche ni le trait ni ses croix d'extrémité**. Près d'un bord, elle est ramenée dans l'image. Elle **évite aussi les étiquettes déjà posées** (deux mesures voisines ne se chevauchent plus). Même rendu à l'écran et dans l'image exportée / envoyée à l'essai.
+- Vérifié sur 6 mesures (horizontale, verticale, diagonales, au bord de l'image, deux traits voisins) : 0 point du trait sous une étiquette, 0 chevauchement entre étiquettes, toutes dans l'image.
+
 ## [4.168.0] — 2026-11-28 · Courbe d'usure VB selon le nombre de pièces · Claude Code
 
 Suite du microscope relié aux essais (4.167.0).

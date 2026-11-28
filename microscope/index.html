@@ -245,7 +245,7 @@ footer{font-size:10px; letter-spacing:.06em; color:var(--ct-gray-600); padding:5
 
 <script>
 'use strict';
-const VERSION = '2.3.0';
+const VERSION = '2.3.2';
 const $ = id => document.getElementById(id);
 const video = $('video'), cv = $('cv'), ctx = cv.getContext('2d');
 const viewport = $('viewport'), stage = $('stage');
@@ -632,6 +632,7 @@ $('btnOriginal').onclick = () => {
 function render() {
   if (!frozen || !displayCanvas) return;
   ctx.drawImage(displayCanvas, 0, 0);
+  etiquettesPosees = [];
   if (calLine) drawAnnotation(ctx, { kind:'line', ...calLine, type:'cal', label:'réf' });
   for (const a of annotations) drawAnnotation(ctx, a);
   if (drag) {
@@ -647,6 +648,39 @@ function drawTag(g, text, x, y, color, fs) {
   g.fillRect(x - tw/2 - 8, y - hgt/2, tw + 16, hgt);
   g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(text, x, y + 1);
+}
+/* Place l'étiquette d'une mesure À CÔTÉ du point de départ (jamais sur le trait ni sur les croix d'extrémité) :
+   on essaie autour de P1 — en haut à gauche d'abord, puis les autres côtés, de plus en plus loin — et on garde la
+   première place dont le rectangle ne touche ni le segment ni ses croix. Près d'un bord, la place est ramenée dans
+   l'image. Si rien n'est libre, on prend la place la moins gênante. */
+let etiquettesPosees = [];   // rectangles des étiquettes déjà dessinées dans ce rendu : on évite de les recouvrir
+function tagPlace(g, text, a, fs, lw) {
+  g.font = `700 ${fs}px "Open Sans","Segoe UI",sans-serif`;
+  const hw = g.measureText(text).width / 2 + 8, hh = (fs + 12) / 2;
+  const W = g.canvas.width, H = g.canvas.height;
+  const marge = Math.max(6, lw * 2.2) + lw + 4;                    // croix d'extrémité + trait + un peu d'air
+  const gene = (cx, cy) => {
+    let n = 0;
+    for (const r of etiquettesPosees) if (Math.abs(cx - r.x) < hw + r.hw && Math.abs(cy - r.y) < hh + r.hh) n += 40;   // une autre étiquette : très gênant
+    for (let i = 0; i <= 30; i++) {
+      const t = i / 30, x = a.x1 + (a.x2 - a.x1) * t, y = a.y1 + (a.y2 - a.y1) * t;
+      if (x > cx - hw - marge && x < cx + hw + marge && y > cy - hh - marge && y < cy + hh + marge) n++;
+    }
+    return n;
+  };
+  const cotes = [[-1,-1],[0,-1],[-1,0],[-1,1],[1,-1],[0,1],[1,0],[1,1]];
+  let meilleur = null;
+  for (const k of [0.6, 1.3, 2.1]) {
+    for (const [ux, uy] of cotes) {
+      let cx = a.x1 + ux * (hw + marge * k), cy = a.y1 + uy * (hh + marge * k);
+      cx = Math.min(Math.max(cx, hw), W - hw); cy = Math.min(Math.max(cy, hh), H - hh);   // reste dans l'image
+      const n = gene(cx, cy);
+      if (n === 0) { etiquettesPosees.push({ x: cx, y: cy, hw, hh }); return { x: cx, y: cy }; }
+      if (!meilleur || n < meilleur.n) meilleur = { x: cx, y: cy, n };
+    }
+  }
+  etiquettesPosees.push({ x: meilleur.x, y: meilleur.y, hw, hh });
+  return { x: meilleur.x, y: meilleur.y };
 }
 function drawAnnotation(g, a, preview) {
   const S = g.canvas.width;
@@ -668,7 +702,8 @@ function drawAnnotation(g, a, preview) {
     }
     if (!preview) {
       const label = a.label === 'réf' ? `réf ${cal ? pxPerMm().toFixed(1) + ' px/mm' : ''}` : labelOf(a);
-      drawTag(g, label, (a.x1+a.x2)/2, (a.y1+a.y2)/2 - fs*0.9, color, fs);
+      const pos = tagPlace(g, label, a, fs, lw);
+      drawTag(g, label, pos.x, pos.y, color, fs);
     }
   } else if (a.kind === 'text') {
     g.font = `700 ${fs}px "Open Sans","Segoe UI",sans-serif`;
@@ -813,6 +848,7 @@ $('btnExport').onclick = () => {
   out.width = W; out.height = H + BAND;
   const c = out.getContext('2d');
   c.drawImage(displayCanvas, 0, 0);
+  etiquettesPosees = [];
   if (calLine) drawAnnotation(c, { kind:'line', ...calLine, type:'cal', label:'réf' });
   for (const a of annotations) drawAnnotation(c, a);
   c.fillStyle = '#1B5EA6'; c.fillRect(0, H, W, BAND);
@@ -863,6 +899,7 @@ function canvasAnnote() {
   out.width = cv.width; out.height = cv.height;
   const c = out.getContext('2d');
   c.drawImage(displayCanvas, 0, 0);
+  etiquettesPosees = [];
   if (calLine) drawAnnotation(c, { kind:'line', ...calLine, type:'cal', label:'réf' });
   for (const a of annotations) drawAnnotation(c, a);
   return out;
