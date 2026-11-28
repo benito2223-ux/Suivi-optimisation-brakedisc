@@ -4598,3 +4598,42 @@ body.atelier-on #bandeauPremiere, body.atelier-on .spk-conseil-ios{ display:none
   #scenarioDetail .scenario-head .sc-actions button, .hero-cycles .hc-puce, .spk-ctx .fil-ariane .fil-seg, .foot-cell-tc .tc-chev, .foot-cell-tc .tc-b > span{ transition:none; transform:none; }
   .foot-cell-tc .tc-detail:not([hidden]){ animation:none; }
 }
+
+/* ==========================================================================
+   v4.163.4 — ALIGNEMENT TYPOGRAPHIQUE sur le design system d'origine
+   Règles du système : chiffres = Open Sans Condensed (--font-disp) 600, interlettrage serré ;
+   libellés = Open Sans (--font-body) 11 px, 500, MAJUSCULES, interlettrage 0,075 em ;
+   corps = Open Sans 400-600. Jamais de graisse 800 dans Open Sans.
+   Ces règles reprennent mes ajouts 4.163.1 → 4.163.3 pour les mettre au pas.
+   ========================================================================== */
+/* chiffres */
+.hero-cycles .hc-v, .foot-cell-tc .tc-v, .foot-cell-tc .tc-p, .foot-cell-tc .tc-big{
+  font-family:var(--font-disp); font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums;
+}
+.hero-cycles .hc-v{ font-size:24px; color:var(--blue); }
+.hero-cycles .hc-v small{ font-family:var(--font-body); font-size:11px; font-weight:500; letter-spacing:0; color:var(--ink-faint); }
+.hero-cycles .hc-d{ font-family:var(--font-disp); font-size:16px; font-weight:600; letter-spacing:-.01em; }
+.foot-cell-tc .tc-big{ font-size:34px; line-height:1.1; color:var(--blue); }
+.foot-cell-tc .tc-big small{ font-family:var(--font-body); font-size:13px; font-weight:500; letter-spacing:0; color:var(--ink-faint); margin-left:3px; }
+.foot-cell-tc .tc-v{ font-size:15px; color:var(--ink); }
+.foot-cell-tc .tc-p{ font-size:15px; color:var(--blue); }
+/* libellés */
+.hero-cycles .hc-t, .foot-cell-tc .tc-titre{
+  font-family:var(--font-body); font-size:11px; font-weight:500; letter-spacing:.075em; text-transform:uppercase; color:var(--ink-soft);
+}
+.foot-cell-tc .tc-titre{ color:var(--ink-soft); }
+.hero-cycles .hc-n{ font-size:12.5px; font-weight:600; color:var(--ink-soft); }
+.foot-cell-tc .tc-n{ font-size:12px; font-weight:600; }
+.foot-cell-tc .tc-hint{ font-size:11px; font-weight:600; letter-spacing:.02em; }
+.foot-cell-tc .tc-note{ font-size:11px; font-weight:400; color:var(--ink-soft); }
+/* boutons Variante · Dupliquer · Supprimer : même voix que « ★ SCÉNARIO RÉF. » et le statut */
+#scenarioDetail .scenario-head .sc-actions button{
+  font-family:var(--font-body); font-size:11.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase;
+}
+/* onglets : retour à la taille et à la graisse d'origine (13 px / 700 / 0,06 em), la zone cliquable reste grande */
+.spk-onglets button{ font-size:13px; font-weight:700; letter-spacing:.06em; }
+/* fil d'Ariane : plus grand qu'avant, mais dans la graisse du système (600) */
+.spk-ctx .fil-ariane .fil-val{ font-size:15px; font-weight:600; letter-spacing:0; }
+/* tuiles logement : chiffres et libellés au pas */
+.ap-tuile .ap-c .ap-v{ font-weight:600; }
+.ap-tuile .ap-chevron{ font-family:var(--font-body); font-weight:400; }

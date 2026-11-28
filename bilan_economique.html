@@ -9426,7 +9426,7 @@ function scenarioBlockHTML(sc, interactive){
       <div class="foot-cell foot-cell-tc${tcDetailOuvert ? " ouvert" : ""}"${detTc ? ` tabindex="0" role="button" aria-expanded="${tcDetailOuvert ? "true" : "false"}"` : ""} title="${detTc ? "Cliquer pour déplier le détail par logement. " : ""}Temps de coupe pure d'après les programmes CN : sans chargement, rapides ni changement d'outil, donc plus court que le cycle relevé au pupitre.">
         <div class="l">Temps de coupe pure${stCycle.complete ? "" : " — incomplet"}</div>
         <div style="background:#fff;color:#1a2433;border-radius:6px;padding:8px 10px;font-size:12.5px;line-height:1.35;">
-          <div style="font-size:26px;font-weight:800;line-height:1.1;">${val}<small style="font-size:14px;font-weight:700;"> s</small></div>
+          <div class="tc-big">${val}<small> s</small></div>
           ${delta ? `<div style="font-weight:700;">${delta}</div>` : ""}
           ${stCycle.complete ? "" : `<div style="color:#8a4b00;font-weight:700;">${stCycle.filled}/${stCycle.total} logements renseignés</div>`}
           ${stCycle.calcules ? `<div style="font-weight:700;color:#1d4f91;" title="Temps déduits de la référence : le trajet de l'outil ne change pas, seul le rythme (Vc, f, tr/min) change.">≈ ${stCycle.calcules} logement${stCycle.calcules>1?"s":""} calculé${stCycle.calcules>1?"s":""} depuis la référence</div>` : ""}
@@ -15470,6 +15470,9 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.163.4", date:"28/11/2026", points:[
+    "<b>Les polices des dernières retouches rejoignent le design system</b> : chiffres en Open Sans Condensed, libellés en petites capitales Open Sans, boutons et onglets à la graisse d'origine."
+  ]},
   { version:"4.163.3", date:"28/11/2026", points:[
     "<b>Variante, Dupliquer, Supprimer sont visibles dans l'en-tête du scénario</b> ; la suppression demande <b>deux confirmations</b> successives.",
     "<b>La tuile « Réponse » devient « Bilan de l'OP »</b> et compare les <b>temps de coupe pure</b> des scénarios à la base (quand tous les logements sont renseignés).",
@@ -16460,7 +16463,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.163.3";
+const TOOL_VERSION = "4.163.4";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */

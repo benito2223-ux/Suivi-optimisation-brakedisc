@@ -5,6 +5,14 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.163.4] — 2026-11-28 · alignement typographique sur le design system · Claude Code
+
+Retour Benjamin : les polices de mes retouches esthétiques (4.163.1 → 4.163.3) ne collaient pas au design system d'origine.
+
+- **Constat** (styles calculés, comparés aux éléments d'origine) : mes ajouts utilisaient Open Sans en graisse 800 pour les chiffres, alors que le système met les chiffres en **Open Sans Condensed (`--font-disp`) 600, interlettrage serré**, et les libellés en **Open Sans 11 px, 500, majuscules, 0,075 em**. Le grand chiffre de la cellule « Temps de coupe pure » (hérité d'un style en ligne) était lui aussi en Open Sans gras.
+- **Correctif** (`spk-app.css`, bloc 4.163.4 + une classe `tc-big` dans le monolithe) : chiffres du bilan de l'OP, de la coupe pure et de son détail en `--font-disp` 600 ; libellés au format du système ; boutons Variante · Dupliquer · Supprimer en majuscules 11,5 px / 600 comme « ★ Scénario réf. » ; onglets revenus à 13 px / 700 / 0,06 em ; fil d'Ariane 15 px / 600 (plus grand qu'avant, sans sortir du système). Plus aucune graisse 800 dans Open Sans.
+- Aucun calcul touché.
+
 ## [4.163.3] — 2026-11-28 · en-tête du scénario, Bilan de l'OP, coupe pure dépliable, fil d'Ariane · Claude Code
 
 Demande Benjamin (28/11). Ligne de production `prod-163-hotfix`.
