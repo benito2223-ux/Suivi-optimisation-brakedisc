@@ -4,7 +4,7 @@
 | **Pris le** | — |
 | **Écrit dans** | — |
 | **Version visée** | — |
-| **Sujet** | *Personne n'écrit dans `bilan_economique.html`. Outil gelé à nouveau (le gel n'était levé que pour Conditions de coupe : 4.164.0, 4.164.1, 4.165.0).* |
+| **Sujet** | *Personne n'écrit dans `bilan_economique.html`. Outil gelé. Dernier chantier : 4.166.0 Outils › Microscope (branche `microscope-4.166`, non déployé).* |
 
 ---
 

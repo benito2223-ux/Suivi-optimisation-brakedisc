@@ -5,6 +5,22 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.166.0] — 2026-11-28 · Outils › Microscope · SeptFons-Dev
+
+Demande Benjamin (28/11) : intégrer son microscope de contrôle d'usure à l'outil. Ligne `prod-163-hotfix` (numéro 4.166 : les 4.164-4.165 appartiennent à la branche `ux-rail` abandonnée). **DEV seulement.**
+
+### Ajouté
+- **Outils › Microscope** (`ouvrirMicroscope`, panneau plein écran `microscopePanel`) : caméra USB (DNT DigiMicro Profi testée) ou photo ouverte, image figée affichée en plein cadre, zoom/ajustement.
+- **Mesures calibrées** : étalonnage sur un réglet (px/mm indépendant de la résolution), VB, entaille, longueur ; seuil VB fin de vie réglable, au-dessus duquel la mesure passe en rouge avec ⚠.
+- **Annotations persistantes** : texte, ovale, rectangle (étiquette facultative), tracé libre ; épaisseur du trait, taille et couleur du texte et des formes réglables et appliquables à toutes ; gomme au clic ; annuler / tout effacer.
+- **Image** : auto-contraste à l'image figée (désactivable), retour à l'original, export PNG avec bandeau (date, échelle).
+- **Charte** : design SPK (bleu #1B5EA6, filet rouge, Open Sans), boutons à survol animé.
+
+### Architecture
+- Le microscope reste **un fichier autonome** (`microscope/index.html`, utilisable seul). `outils/inclure_microscope.py` en range une copie embarquée (`MC_SRC`, entre les repères `MC:SRC:DEBUT/FIN`) et le panneau l'affiche dans une **iframe `srcdoc`** : aucune collision d'identifiants ni de CSS, caméra libérée à la fermeture (iframe détruite). **Après toute modification de `microscope/index.html`, relancer le script.**
+- Rien n'est écrit dans les données (IndexedDB, cloud) : le seul résultat est le PNG exporté. Réglages (style, étalonnage) en `localStorage` (`mp_style`, `mp_cal`).
+- Entrée de menu : `spk-shell.js` (liste OUTILS). Porte ajoutée à `PROMESSES_UI`.
+
 ## [4.163.4] — 2026-11-28 · alignement typographique sur le design system · Claude Code
 
 Retour Benjamin : les polices de mes retouches esthétiques (4.163.1 → 4.163.3) ne collaient pas au design system d'origine.

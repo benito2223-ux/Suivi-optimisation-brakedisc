@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1B5EA6">
+<title>Microscope — contrôle d'usure des plaquettes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+/* Charte « SPK by CeramTec — Brand & Design System » : bleu #1B5EA6 dominant, rouge #E2001A en accent
+   (filet haut, pastilles, bouton d'action), Open Sans / Open Sans Condensed, rayon 3 px, fond #e8eaed,
+   cartes blanches filet bleu 3 px, eyebrow + tiret rouge, aucun arrondi > 4 px, ombres sur cartes seulement. */
+@font-face{font-family:'Open Sans';font-style:normal;font-weight:300 800;font-display:swap;src:url(fonts/OpenSans-var.woff2) format('woff2');}
+@font-face{font-family:'Open Sans Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/OpenSansCondensed-700.woff2) format('woff2');}
+:root{
+  --spk-blue:#1B5EA6; --spk-blue-dark:#154d8a; --spk-blue-mid:#2E6FAD; --spk-blue-light:#e8f0fb;
+  --ct-red:#E2001A; --ct-red-dark:#b8001a; --ct-red-light:#fce8ea;
+  --ct-black:#1a1a1a; --ct-gray-900:#222; --ct-gray-800:#333; --ct-gray-700:#555; --ct-gray-600:#666; --ct-gray-500:#888;
+  --ct-gray-400:#aaa; --ct-gray-300:#ccc; --ct-gray-200:#e5e5e5; --ct-gray-100:#f4f4f4; --ct-gray-50:#fafafa; --ct-white:#fff;
+  --ct-green:#1a7a3f; --ct-green-bg:#edf7f1; --ct-amber:#b45309; --ct-amber-bg:#fff8ed;
+  --font:'Open Sans',Arial,sans-serif; --font-cond:'Open Sans Condensed','Open Sans',Arial,sans-serif;
+  --radius:3px; --shadow-sm:0 1px 4px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.04); --shadow-md:0 4px 16px rgba(0,0,0,.10);
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{height:100%;}
+body{background:#e8eaed; color:var(--ct-gray-800); font-family:var(--font); font-size:15px; line-height:1.5;
+  display:flex; flex-direction:column; overflow:hidden; font-variant-numeric:tabular-nums;}
+[hidden], .hidden{display:none !important;}
+
+/* ── en-tête : bandeau bleu, filet rouge 5 px, logo blanc, filigrane SPK ── */
+header{background:var(--spk-blue); color:#fff; position:relative; overflow:hidden; padding:14px 20px 10px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;}
+header::before{content:'SPK'; position:absolute; top:-34px; right:-20px; font-family:var(--font-cond); font-size:170px; font-weight:700; color:rgba(255,255,255,.05); line-height:1; letter-spacing:-10px; pointer-events:none;}
+header::after{content:''; position:absolute; top:0; left:0; right:0; height:5px; background:var(--ct-red);}
+header > *{position:relative; z-index:1;}
+.brand{display:flex; align-items:center; gap:14px;}
+.brand img{height:34px; filter:brightness(0) invert(1); display:block;}
+.brand .div{width:1px; height:30px; background:rgba(255,255,255,.35);}
+.brand b{font-family:var(--font-cond); font-weight:700; font-size:24px; line-height:1.05; display:block;}
+.brand small{display:block; font-size:10px; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:rgba(255,255,255,.72);}
+header .grp{display:flex; align-items:center; gap:8px;}
+header .spacer{flex:1;}
+header label, header .hint{font-size:10px; font-weight:700; letter-spacing:.15em; text-transform:uppercase; color:rgba(255,255,255,.72);}
+header select{max-width:230px;}
+#resInfo{font-weight:700; color:#fff; font-size:12px; letter-spacing:.04em; text-transform:none;}
+
+/* ── boutons : bleu = interactif, rouge = action principale (CTA), rayon 2-3 px ── */
+button{display:inline-flex; align-items:center; gap:6px; background:var(--ct-white); color:var(--spk-blue); border:1px solid var(--spk-blue);
+  border-radius:var(--radius); padding:7px 13px; font:700 12px/1.25 var(--font); letter-spacing:.04em; cursor:pointer;
+  transition:background .2s ease, border-color .2s ease, color .2s ease, transform .22s cubic-bezier(.34,1.56,.64,1), box-shadow .22s ease;
+  will-change:transform;}
+button:hover{background:var(--spk-blue-light); transform:translateY(-2px) scale(1.04); box-shadow:0 6px 16px rgba(27,94,166,.25);}
+button:active{transform:translateY(0) scale(.96); box-shadow:0 1px 3px rgba(0,0,0,.2); transition-duration:.08s;}
+button.ico{padding:7px 11px; font-size:16px; line-height:1;}
+button.tert:hover, button.danger:hover{box-shadow:none;}
+@media (prefers-reduced-motion:reduce){button, button:hover, button:active{transition:none; transform:none;}}
+button.primary, button.on{background:var(--spk-blue); border-color:var(--spk-blue); color:#fff;}
+button.primary:hover, button.on:hover{background:var(--spk-blue-dark); border-color:var(--spk-blue-dark);}
+button.cta{background:var(--ct-red); border-color:var(--ct-red); color:#fff; text-transform:uppercase; letter-spacing:.12em; border-radius:2px; padding:8px 18px;}
+button.cta:hover{background:var(--ct-red-dark); border-color:var(--ct-red-dark);}
+button.tert{border-color:transparent; background:transparent; padding:7px 8px;}
+button.tert:hover{background:var(--spk-blue-light);}
+button.danger{border-color:transparent; background:transparent; color:var(--ct-red);}
+button.danger:hover{background:var(--ct-red-light);}
+button:disabled{opacity:.4; cursor:default; pointer-events:none;}
+button:focus-visible, select:focus-visible, input:focus-visible{outline:2px solid var(--spk-blue); outline-offset:1px;}
+header button{background:transparent; border-color:rgba(255,255,255,.55); color:#fff;}
+header button:hover{background:rgba(255,255,255,.14); box-shadow:0 6px 16px rgba(0,0,0,.28);}
+header button.cta{background:var(--ct-red); border-color:var(--ct-red);}
+header button.cta:hover{background:var(--ct-red-dark);}
+header button.tert{border-color:transparent;}
+select, input[type=text], input[type=number]{background:#fff; color:var(--ct-black); border:1px solid var(--ct-gray-300);
+  border-bottom:1px solid var(--ct-gray-700); border-radius:var(--radius); padding:6px 9px; font:inherit; font-size:13px;}
+input[type=number]{width:84px;}
+input[type=color]{width:40px; height:30px; padding:2px; border:1px solid var(--ct-gray-300); border-radius:var(--radius); background:#fff; cursor:pointer;}
+
+/* ── barre d'outils : barre blanche, filet bleu 3 px (nav du guide), libellés en capitales ── */
+#toolbar > .lbl{display:none !important;}
+#toolbar{display:flex; align-items:center; gap:6px; padding:8px 16px; background:#fff; border-bottom:3px solid var(--spk-blue); flex-wrap:wrap; box-shadow:0 2px 8px rgba(0,0,0,.10);}
+#toolbar .lbl{font-size:10px; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:var(--spk-blue); display:flex; align-items:center; gap:8px;}
+#toolbar .lbl::after{content:''; width:22px; height:2px; background:var(--ct-red);}
+#toolbar .sep{width:1px; height:24px; background:var(--ct-gray-300);}
+#toolbar label.chk{display:flex; align-items:center; gap:5px; font-size:12px; color:var(--ct-gray-700);}
+
+main{flex:1; display:flex; min-height:0;}
+#viewport{flex:1; overflow:auto; background:#1a1a1a; position:relative; display:flex;}
+#stage{margin:auto; position:relative; flex:none; line-height:0;}
+#cv, #video{display:block; background:#000;}
+#cv{touch-action:none;}
+#viewport.tool-active #cv{cursor:crosshair;}
+#viewport.tool-text #cv{cursor:text;}
+#viewport.tool-del #cv{cursor:not-allowed;}
+#empty{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#cfd6df; font-size:14px; text-align:center; padding:30px; pointer-events:none;}
+#hud{position:absolute; right:14px; bottom:12px; text-align:right; pointer-events:none; z-index:6; color:#fff; background:var(--spk-blue); border-top:3px solid var(--ct-red); border-radius:var(--radius); padding:5px 12px 6px; line-height:1.35;}
+#hud b{display:block; font-family:var(--font-cond); font-size:18px; font-weight:700;}
+#hud span{font-size:12px;}
+#textIn{position:absolute; z-index:10; font-size:15px; padding:5px 9px; min-width:220px; line-height:1.3; border:2px solid var(--spk-blue); border-radius:var(--radius);}
+
+aside{width:350px; background:#e8eaed; padding:12px; overflow-y:auto; overflow-x:hidden; display:flex; flex-direction:column; gap:10px;}
+.card{background:#fff; border:1px solid var(--ct-gray-200); border-top:3px solid var(--spk-blue); border-radius:var(--radius);
+  padding:14px 16px; display:flex; flex-direction:column; gap:9px; box-shadow:var(--shadow-sm);}
+.card h2{font-size:10px; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:var(--spk-blue); display:flex; align-items:center; gap:8px;}
+.card h2::after{content:''; width:28px; height:2px; background:var(--ct-red);}
+.hint{color:var(--ct-gray-600); font-size:12px; line-height:1.5;}
+.badge{display:inline-block; padding:3px 9px; border-radius:2px; font-size:11px; font-weight:700; letter-spacing:.06em;}
+.badge.ok{background:var(--ct-green); color:#fff;}
+.badge.ko{background:var(--ct-amber); color:#fff;}
+.status{color:var(--ct-gray-700); font-size:12px; min-height:16px;}
+.status.err{color:var(--ct-red); font-weight:600;}
+#list{list-style:none; display:flex; flex-direction:column; gap:4px; max-height:240px; overflow:auto;}
+#list li{display:flex; align-items:center; gap:8px; background:var(--ct-gray-50); border:1px solid var(--ct-gray-200); border-radius:var(--radius); padding:4px 9px; font-size:13px;}
+#list .sw{width:10px; height:10px; border-radius:2px; flex:none;}
+#list .lbl{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+#list .val{font-family:var(--font-cond); font-size:15px; font-weight:700; color:var(--ct-black);}
+#list .val.over{color:var(--ct-red);}
+#list .del{background:none; border:none; color:var(--ct-gray-500); padding:0 4px; font-size:14px; cursor:pointer;}
+#list .del:hover{color:var(--ct-red); background:none;}
+.row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+kbd{background:var(--ct-gray-100); border:1px solid var(--ct-gray-200); border-radius:2px; padding:0 5px; font-size:11.5px;}
+.ctl{display:flex; align-items:center; gap:8px;}
+.ctl label{flex:0 0 118px; font-size:12px; color:var(--ct-gray-700); font-weight:600;}
+.ctl input[type=range]{flex:1; accent-color:var(--spk-blue);}
+.ctl .v{flex:0 0 52px; text-align:right; font-size:12px; color:var(--ct-gray-600); font-weight:600;}
+.ctl button{padding:2px 8px; font-size:11px;}
+footer{font-size:10px; letter-spacing:.06em; color:var(--ct-gray-600); padding:5px 20px; background:#fff; border-top:1px solid var(--ct-gray-200); display:flex; justify-content:space-between; text-transform:uppercase; font-weight:600;}
+@media (max-width:900px){ main{flex-direction:column;} aside{width:auto; max-height:40vh;} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div><b>Microscope</b><small>Contrôle d’usure des plaquettes</small></div></div>
+  <div class="grp"><label for="camSel">Caméra</label> <select id="camSel"></select> <button id="btnRefresh" class="tert" title="Rafraîchir la liste">⟳</button></div>
+  <div class="grp"><button id="btnFreeze" class="cta">📸 Figer l'image</button> <button id="btnLive" disabled>Reprendre le live</button> <button id="btnOpen" title="Ouvrir une photo existante">📂 Ouvrir une image</button><input type="file" id="fileIn" accept="image/*" hidden></div>
+  <div class="spacer"></div>
+  <div class="grp"><span class="hint">Zoom</span> <button id="zOut" class="tert">−</button> <button id="zIn" class="tert">+</button> <button id="zFit" class="tert">Ajuster</button></div>
+  <button id="btnInstall" class="primary" hidden>⬇ Installer l'app</button>
+  <span id="resInfo" class="hint"></span>
+</header>
+
+<div id="toolbar">
+  <span class="lbl">Outils</span>
+  <button data-tool="measure" id="tMeasure">📏 Mesurer</button>
+  <select id="mType" aria-label="Type de mesure">
+    <option value="VB">VB — usure en dépouille</option>
+    <option value="entaille">Entaille (notch)</option>
+    <option value="long">Longueur</option>
+  </select>
+  <button data-tool="cal" id="tCal">⚖ Calibrer</button>
+  <span class="sep"></span>
+  <button data-tool="text" id="tText">🅣 Texte</button>
+  <button data-tool="oval" id="tOval" class="ico" title="Ovale" aria-label="Ovale">◯</button>
+  <button data-tool="rect" id="tRect" class="ico" title="Rectangle" aria-label="Rectangle">▢</button>
+  <button data-tool="free" id="tFree" class="ico" title="Tracé libre" aria-label="Tracé libre">✎</button>
+  <span class="sep"></span>
+  <button data-tool="del" id="tDel">✕ Effacer au clic</button>
+  <button id="btnUndo" class="tert">↶ Annuler</button>
+  <button id="btnClearAll" class="danger">Tout effacer</button>
+  <span class="sep"></span>
+  <button id="btnAuto">⚡ Auto-contraste</button>
+  <button id="btnOriginal" class="tert">Original</button>
+  <label class="chk" title="Applique l'auto-contraste dès que l'image est figée ou ouverte"><input type="checkbox" id="autoOn" checked> auto-contraste au figé</label>
+</div>
+
+<main>
+  <div id="viewport">
+    <div id="stage">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="cv" class="hidden"></canvas>
+    </div>
+    <div id="empty">Caméra en cours de démarrage…<br>Branche le microscope USB ou ouvre une image.</div>
+    <div id="hud"><b id="hudScale">Non calibré</b><span id="hudLast"></span></div>
+  </div>
+
+  <aside>
+    <div class="card">
+      <h2>⚖ Échelle</h2>
+      <div id="calBadge"><span class="badge ko">Non calibré</span></div>
+      <div class="hint">Réglet au niveau de la plaquette → Figer → Calibrer → trace sur le réglet → saisis la longueur réelle.</div>
+      <div class="row" id="calInput" hidden>
+        <label class="hint" for="calMm">Longueur réelle (mm)</label> <input type="number" id="calMm" step="0.01" min="0.001" value="10">
+        <button id="btnCalOk" class="primary">OK</button>
+      </div>
+      <div class="status" id="calInfo"></div>
+    </div>
+
+    <div class="card">
+      <h2>🎯 Critère d'usure</h2>
+      <div class="row"><label class="hint" for="vbMax">Seuil VB fin de vie (mm)</label> <input type="number" id="vbMax" step="0.01" min="0.01" value="0.30"></div>
+      <div class="hint">Une mesure VB au-dessus du seuil passe en rouge dans la liste.</div>
+    </div>
+
+    <div class="card">
+      <h2>🎨 Style des annotations</h2>
+      <div class="ctl"><label for="stLw">Épaisseur du trait</label><input type="range" id="stLw" min="1" max="16" step="1" value="5"><span class="v" id="stLwV"></span></div>
+      <div class="ctl"><label for="stFs">Taille du texte</label><input type="range" id="stFs" min="10" max="80" step="1" value="26"><span class="v" id="stFsV"></span></div>
+      <div class="ctl"><label for="stTc">Couleur du texte</label><input type="color" id="stTc" value="#ffffff"></div>
+      <div class="ctl"><label for="stSc">Couleur des formes</label><input type="color" id="stSc" value="#ff3347"></div>
+      <div class="row"><button id="btnStyleAll">Appliquer à toutes les annotations</button></div>
+      <div class="hint">Les réglages s'appliquent aux prochaines annotations ; le bouton restyle aussi celles déjà posées.</div>
+    </div>
+
+    <div class="card">
+      <h2>💡 Lumière &amp; image</h2>
+      <div id="imgControls" class="hint">Chargement des réglages du pilote…</div>
+      <button id="btnCaps">📋 Copier les réglages disponibles</button>
+      <div class="status" id="capStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>📝 Annotations &amp; mesures</h2>
+      <ul id="list"></ul>
+      <div class="hint"><kbd>Ctrl</kbd>+<kbd>Z</kbd> annule · outil ✕ + clic sur un tracé pour l'effacer · <kbd>Échap</kbd> désarme l'outil.</div>
+    </div>
+
+    <div class="card">
+      <h2>💾 Export</h2>
+      <button id="btnExport" class="primary">Image annotée (PNG)</button>
+      <button id="btnCopy">Copier le tableau des mesures</button>
+      <div class="status" id="expStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>🏁 Mode d'emploi</h2>
+      <div class="hint">
+        1. Caméra « USB Microscope » → Figer (auto-contraste appliqué).<br>
+        2. Calibrer sur le réglet → l'échelle est enregistrée.<br>
+        3. Mesurer (VB / entaille / longueur), ou Texte / Ovale / Rectangle / Tracé libre pour entourer une zone — ovale et rectangle acceptent un libellé.<br>
+        4. Exporter l'image + le tableau.<br><br>
+        ⚠️ Recalibre si tu changes la mise au point ou la hauteur.
+      </div>
+    </div>
+  </aside>
+</main>
+<footer><span>Module microscope — destiné à l'intégration dans Suivi d'optimisation</span><span id="ver"></span></footer>
+
+<script>
+'use strict';
+const VERSION = '2.1.1';
+const $ = id => document.getElementById(id);
+const video = $('video'), cv = $('cv'), ctx = cv.getContext('2d');
+const viewport = $('viewport'), stage = $('stage');
+$('ver').textContent = 'v' + VERSION;
+
+const COLORS = { VB:'#ffb020', entaille:'#35d0ff', long:'#5ee08a', cal:'#ff6b6b',
+                 oval:'#ff6b6b', rect:'#35d0ff', free:'#5ee08a', text:'#ffffff' };
+let stream = null, frozen = false, tool = null, drag = null, freePts = null;
+let cal = null, calLine = null, lut = null;
+let annotations = [];   // {kind:'line'|'text'|'oval'|'rect'|'free', ...}
+let counters = { VB:0, entaille:0, long:0 };
+let zoom = 1;
+let originalCanvas = null, displayCanvas = null;
+let pendingCal = null;
+/* style : épaisseur et taille exprimées en millièmes de la largeur d'image → même rendu à l'écran quelle que soit la résolution */
+let STYLE = { lw:5, fs:26, tc:'#ffffff', sc:'#ff3347' };
+try { Object.assign(STYLE, JSON.parse(localStorage.getItem('mp_style') || '{}')); } catch {}
+const sty = () => ({ lw:STYLE.lw, fs:STYLE.fs, tc:STYLE.tc, sc:STYLE.sc });
+function saveStyle() { try { localStorage.setItem('mp_style', JSON.stringify(STYLE)); } catch {} }
+function syncStyleUI() {
+  $('stLw').value = STYLE.lw; $('stFs').value = STYLE.fs; $('stTc').value = STYLE.tc; $('stSc').value = STYLE.sc;
+  $('stLwV').textContent = STYLE.lw; $('stFsV').textContent = STYLE.fs;
+}
+for (const [id, key, num] of [['stLw','lw',1],['stFs','fs',1],['stTc','tc',0],['stSc','sc',0]]) {
+  $(id).addEventListener('input', () => { STYLE[key] = num ? +$(id).value : $(id).value; $('stLwV').textContent = STYLE.lw; $('stFsV').textContent = STYLE.fs; saveStyle(); render(); });
+}
+$('btnStyleAll').onclick = () => {
+  annotations.forEach(a => Object.assign(a, sty()));
+  render(); refreshList(); setExpStatus('Style appliqué à toutes les annotations.');
+};
+
+/* ================= caméra ================= */
+async function listCams() {
+  try { (await navigator.mediaDevices.getUserMedia({ video:true })).getTracks().forEach(t => t.stop()); } catch {}
+  const devs = await navigator.mediaDevices.enumerateDevices();
+  const cams = devs.filter(d => d.kind === 'videoinput');
+  $('camSel').innerHTML = cams.map((d,i) =>
+    `<option value="${d.deviceId}">${esc(d.label || ('Caméra '+(i+1)))}</option>`).join('');
+  const usb = cams.find(d => /microscope/i.test(d.label));
+  if (usb) $('camSel').value = usb.deviceId;
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+async function startCam() {
+  stopCam();
+  const id = $('camSel').value;
+  const cons = { video: { deviceId: id ? { exact: id } : undefined,
+                          width: { ideal: 2048 }, height: { ideal: 1536 } }, audio: false };
+  try {
+    stream = await navigator.mediaDevices.getUserMedia(cons);
+    video.srcObject = stream;
+    await video.play();
+    $('empty').hidden = true;
+    const set = stream.getVideoTracks()[0].getSettings();
+    if (!frozen) $('resInfo').textContent = `LIVE ${set.width}×${set.height}`;
+    buildImageControls(); applyZoom();
+  } catch (e) {
+    $('empty').hidden = false;
+    $('empty').textContent = /Could not start|NotReadable|in use/i.test(e.message + e.name)
+      ? 'Caméra occupée : ferme l\'autre application qui utilise le microscope (Windows Caméra, etc.), puis ⟳.'
+      : 'Accès caméra impossible : ' + e.message;
+  }
+}
+function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
+$('btnRefresh').onclick = async () => { await listCams(); await startCam(); };
+$('camSel').onchange = () => startCam();
+video.addEventListener('loadedmetadata', applyZoom);
+video.addEventListener('resize', applyZoom);
+
+/* ================= figer / live / ouvrir ================= */
+function enterFrozen(source, w, h, label) {
+  originalCanvas = document.createElement('canvas');
+  originalCanvas.width = w; originalCanvas.height = h;
+  originalCanvas.getContext('2d').drawImage(source, 0, 0);
+  displayCanvas = document.createElement('canvas');
+  displayCanvas.width = w; displayCanvas.height = h;
+  displayCanvas.getContext('2d').drawImage(originalCanvas, 0, 0);
+  cv.width = w; cv.height = h;
+  annotations = []; counters = { VB:0, entaille:0, long:0 }; lut = null; calLine = null; pendingCal = null;
+  $('calInput').hidden = true; removeTextInput();
+  if ($('autoOn').checked) applyAutoContrast(true);
+  frozen = true;
+  video.classList.add('hidden'); cv.classList.remove('hidden'); $('empty').hidden = true;
+  $('btnFreeze').disabled = true; $('btnLive').disabled = false;
+  $('resInfo').textContent = `${label} ${w}×${h}`;
+  zoom = 1; applyZoom(); refreshList(); render(); updateHud(); updateCalBadge();
+}
+$('btnFreeze').onclick = () => {
+  if (!stream) { setExpStatus('Pas de flux caméra.', true); return; }
+  const w = video.videoWidth, h = video.videoHeight;
+  if (!w) return;
+  enterFrozen(video, w, h, 'FIGÉ');
+};
+$('btnOpen').onclick = () => $('fileIn').click();
+$('fileIn').onchange = () => {
+  const f = $('fileIn').files[0]; if (!f) return;
+  if (annotations.length && !confirm('Remplacer l\'image ? Les annotations en cours seront perdues.')) { $('fileIn').value = ''; return; }
+  const img = new Image();
+  img.onload = () => { enterFrozen(img, img.naturalWidth, img.naturalHeight, 'IMAGE'); URL.revokeObjectURL(img.src); };
+  img.onerror = () => setExpStatus('Image illisible.', true);
+  img.src = URL.createObjectURL(f); $('fileIn').value = '';
+};
+$('btnLive').onclick = () => {
+  if (annotations.length && !confirm('Reprendre le live ? Les annotations et mesures de cette image seront perdues (pense à exporter).')) return;
+  frozen = false; tool = null; drag = null; freePts = null; removeTextInput();
+  annotations = []; originalCanvas = null; displayCanvas = null; lut = null; calLine = null; pendingCal = null;
+  $('calInput').hidden = true;
+  cv.classList.add('hidden'); video.classList.remove('hidden');
+  $('btnFreeze').disabled = false; $('btnLive').disabled = true;
+  if (!stream) startCam();
+  setToolButtons(); refreshList(); updateHud(); applyZoom();
+  const set = stream && stream.getVideoTracks()[0].getSettings();
+  $('resInfo').textContent = set ? `LIVE ${set.width}×${set.height}` : '';
+};
+
+/* ================= zoom : l'image remplit la zone, jamais en petit ================= */
+function natSize() {
+  return frozen ? { w: cv.width, h: cv.height } : { w: video.videoWidth, h: video.videoHeight };
+}
+function applyZoom() {
+  const { w, h } = natSize();
+  if (!w) return;
+  const el = frozen ? cv : video;
+  const vw = Math.max(120, viewport.clientWidth - 16), vh = Math.max(120, viewport.clientHeight - 16);
+  const fit = Math.min(vw / w, vh / h);              // plafond 1 retiré : on agrandit jusqu'à remplir
+  const scale = fit * zoom;
+  el.style.width = Math.round(w * scale) + 'px';
+  el.style.height = Math.round(h * scale) + 'px';
+  stage.style.margin = (w * scale > vw || h * scale > vh) ? '8px' : 'auto';
+}
+function fitZoom() { zoom = 1; applyZoom(); }
+$('zIn').onclick = () => { zoom = Math.min(zoom * 1.25, 12); applyZoom(); };
+$('zOut').onclick = () => { zoom = Math.max(zoom / 1.25, 1); applyZoom(); };
+$('zFit').onclick = fitZoom;
+window.addEventListener('resize', applyZoom);
+if (window.ResizeObserver) new ResizeObserver(applyZoom).observe(viewport);
+viewport.addEventListener('wheel', e => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  zoom = e.deltaY < 0 ? Math.min(zoom * 1.15, 12) : Math.max(zoom / 1.15, 1); applyZoom();
+}, { passive:false });
+
+/* ================= coordonnées ================= */
+function toImg(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width * cv.width,
+           y: (e.clientY - r.top) / r.height * cv.height };
+}
+function screenTol() { const r = cv.getBoundingClientRect(); return 14 * (cv.width / r.width); }
+/* l'échelle suit la résolution : une calibration faite à 2048 reste juste sur une image 1024 */
+function pxPerMm() { return cal ? cal.pxPerMm * (cv.width && frozen ? cv.width / cal.srcW : 1) : 0; }
+
+/* ================= outils ================= */
+function setToolButtons() {
+  document.querySelectorAll('#toolbar button[data-tool]').forEach(b => {
+    b.classList.toggle('on', b.dataset.tool === tool);
+  });
+  viewport.classList.toggle('tool-active', !!tool);
+  viewport.classList.toggle('tool-text', tool === 'text');
+  viewport.classList.toggle('tool-del', tool === 'del');
+}
+function setTool(t) {
+  tool = (tool === t) ? null : t;
+  drag = null; freePts = null; removeTextInput();
+  setToolButtons(); render();
+}
+document.querySelectorAll('#toolbar button[data-tool]').forEach(b =>
+  b.onclick = () => {
+    if (!frozen) { setExpStatus('Fige d\'abord l\'image (📸) ou ouvre une image.', true); return; }
+    setTool(b.dataset.tool);
+  });
+$('btnClearAll').onclick = () => {
+  if (annotations.length && !confirm('Tout effacer (mesures et annotations) ?')) return;
+  annotations = []; counters = { VB:0, entaille:0, long:0 }; calLine = null; refreshList(); render();
+};
+$('btnUndo').onclick = () => undo();
+document.addEventListener('keydown', e => {
+  const typing = /^(INPUT|SELECT|TEXTAREA)$/.test((e.target.tagName || ''));
+  if (e.key === 'Escape') { setTool(null); tool = null; setToolButtons(); removeTextInput(); }
+  if (e.ctrlKey && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); undo(); }
+});
+function undo() {
+  if (drag || freePts) { drag = null; freePts = null; render(); return; }
+  annotations.pop(); refreshList(); render();
+}
+
+/* ---- saisie de texte : valide sur Entrée OU quand on clique ailleurs (blur) ---- */
+let textCommit = null;
+function removeTextInput() { const t = $('textIn'); textCommit = null; if (t) { t.onblur = null; t.remove(); } }
+function askText(clientX, clientY, placeholder, onDone) {
+  removeTextInput();
+  const vr = stage.getBoundingClientRect();
+  const inp = document.createElement('input');
+  inp.id = 'textIn'; inp.type = 'text'; inp.placeholder = placeholder;
+  inp.style.left = Math.max(0, Math.min(clientX - vr.left, vr.width - 210)) + 'px';
+  inp.style.top  = Math.max(0, Math.min(clientY - vr.top,  vr.height - 30)) + 'px';
+  stage.appendChild(inp);
+  let done = false;
+  const finish = ok => {
+    if (done) return; done = true;
+    const v = inp.value.trim();
+    inp.onblur = null; inp.remove(); textCommit = null;
+    onDone(ok ? v : null);
+  };
+  textCommit = () => finish(true);
+  inp.onkeydown = ev => {
+    ev.stopPropagation();
+    if (ev.key === 'Enter') finish(true);
+    else if (ev.key === 'Escape') finish(false);
+  };
+  inp.onblur = () => finish(true);                    // ne perd plus le texte au clic ailleurs
+  setTimeout(() => inp.focus(), 0);                   // après le clic : le focus n'est plus volé
+}
+
+/* ---- pointeur : mousedown/move/up sur le canvas, avec capture (le relâchement hors image compte) ---- */
+cv.addEventListener('pointerdown', e => {
+  if (!frozen || e.button !== 0) return;
+  if (textCommit) textCommit();
+  const p = toImg(e);
+  if (tool === 'text') {
+    e.preventDefault();
+    askText(e.clientX, e.clientY, 'Texte — Entrée pour valider', v => {
+      if (v) { annotations.push({ kind:'text', x:p.x, y:p.y, text:v, ...sty() }); refreshList(); render(); }
+    });
+    return;
+  }
+  if (tool === 'del') {
+    const tol = screenTol();
+    let best = -1, bestD = Infinity;
+    annotations.forEach((a,i) => { const d = distToAnnotation(a, p.x, p.y); if (d < bestD) { bestD = d; best = i; } });
+    if (best >= 0 && bestD <= tol) { annotations.splice(best,1); refreshList(); render(); }
+    return;
+  }
+  if (!tool) return;
+  cv.setPointerCapture(e.pointerId);
+  if (tool === 'free') freePts = [p];
+  else drag = { x1:p.x, y1:p.y, x2:p.x, y2:p.y, cx:e.clientX, cy:e.clientY };
+});
+cv.addEventListener('pointermove', e => {
+  if (!frozen) return;
+  const p = toImg(e);
+  if (drag) { drag.x2 = p.x; drag.y2 = p.y; render(); }
+  else if (freePts) {
+    const last = freePts[freePts.length-1];
+    if (Math.hypot(p.x-last.x, p.y-last.y) > 3) { freePts.push(p); render(); }
+  }
+});
+cv.addEventListener('pointerup', e => {
+  if (!frozen) return;
+  if (drag) {
+    const d = drag; drag = null;
+    const len = Math.hypot(d.x2-d.x1, d.y2-d.y1);
+    if (len >= 5) {
+      if (tool === 'cal') {
+        pendingCal = { x1:d.x1, y1:d.y1, x2:d.x2, y2:d.y2 };
+        $('calInput').hidden = false; $('calMm').focus(); $('calMm').select();
+      } else if (tool === 'measure') {
+        const type = $('mType').value;
+        counters[type]++;
+        const label = (type==='VB'?'VB':type==='entaille'?'E':'L') + counters[type];
+        annotations.push({ kind:'line', x1:d.x1, y1:d.y1, x2:d.x2, y2:d.y2, type, label, ...sty() });
+        refreshList();
+      } else if (tool === 'oval' || tool === 'rect') {
+        // BUG corrigé : ovale/rectangle n'étaient jamais ajoutés à la liste → ils disparaissaient au relâchement.
+        const a = { kind:tool, x1:d.x1, y1:d.y1, x2:d.x2, y2:d.y2, text:'', ...sty() };
+        annotations.push(a); refreshList();
+        askText(e.clientX, e.clientY, 'Libellé (facultatif) — Entrée', v => { a.text = v || ''; refreshList(); render(); });
+      }
+    }
+    render();
+  } else if (freePts) {
+    if (freePts.length > 1) annotations.push({ kind:'free', pts:freePts, ...sty() });
+    freePts = null; refreshList(); render();
+  }
+});
+cv.addEventListener('pointercancel', () => { drag = null; freePts = null; render(); });
+
+function distToAnnotation(a, x, y) {
+  const d2seg = (x1,y1,x2,y2) => {
+    const dx = x2-x1, dy = y2-y1, L2 = dx*dx + dy*dy;
+    let t = L2 ? ((x-x1)*dx + (y-y1)*dy)/L2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(x - (x1+t*dx), y - (y1+t*dy));
+  };
+  if (a.kind === 'line') return d2seg(a.x1,a.y1,a.x2,a.y2);
+  if (a.kind === 'free') {
+    let d = Infinity;
+    for (let i = 0; i < a.pts.length-1; i++) d = Math.min(d, d2seg(a.pts[i].x,a.pts[i].y,a.pts[i+1].x,a.pts[i+1].y));
+    return d;
+  }
+  if (a.kind === 'rect') {
+    const x1=Math.min(a.x1,a.x2), x2=Math.max(a.x1,a.x2), y1=Math.min(a.y1,a.y2), y2=Math.max(a.y1,a.y2);
+    // distance au CONTOUR (le clic à l'intérieur d'un grand rectangle ne doit pas l'effacer)
+    const inside = x>=x1 && x<=x2 && y>=y1 && y<=y2;
+    if (inside) return Math.min(x-x1, x2-x, y-y1, y2-y);
+    return Math.hypot(Math.max(x1-x, 0, x-x2), Math.max(y1-y, 0, y-y2));
+  }
+  if (a.kind === 'oval') {
+    const cx=(a.x1+a.x2)/2, cy=(a.y1+a.y2)/2, rx=Math.abs(a.x2-a.x1)/2, ry=Math.abs(a.y2-a.y1)/2;
+    if (!rx || !ry) return Math.hypot(x-cx, y-cy);
+    const ang = Math.atan2((y-cy)/ry, (x-cx)/rx);
+    return Math.hypot(x-(cx+rx*Math.cos(ang)), y-(cy+ry*Math.sin(ang)));
+  }
+  if (a.kind === 'text') {
+    const w = textBox(a);
+    return Math.hypot(Math.max(a.x-4-x, 0, x-(a.x-4+w.w)), Math.max(w.top-y, 0, y-(w.top+w.h)));
+  }
+  return Infinity;
+}
+function textBox(a) {
+  const fs = fontPx(a);
+  ctx.save(); ctx.font = `700 ${fs}px "Open Sans","Segoe UI",sans-serif`;
+  const w = ctx.measureText(a.text).width + 10; ctx.restore();
+  return { w, h: fs + 10, top: a.y - fs + 2 };
+}
+const fontPx = a => Math.max(11, (a.fs || STYLE.fs) * cv.width / 1000);
+
+/* ================= calibration ================= */
+$('btnCalOk').onclick = () => {
+  const mm = parseFloat($('calMm').value);
+  if (!mm || mm <= 0 || !pendingCal) return;
+  const px = Math.hypot(pendingCal.x2-pendingCal.x1, pendingCal.y2-pendingCal.y1);
+  cal = { pxPerMm: px/mm, srcW: cv.width, srcH: cv.height, when: new Date().toLocaleString('fr-FR') };
+  calLine = { ...pendingCal };
+  try { localStorage.setItem('mp_cal', JSON.stringify(cal)); } catch {}
+  updateCalBadge(); $('calInput').hidden = true; pendingCal = null;
+  setTool(null);
+  refreshList(); render(); updateHud();
+  setExpStatus('Calibration enregistrée. Mesures fiables à ce grossissement.');
+};
+$('calMm').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnCalOk').click(); });
+function updateCalBadge() {
+  $('calBadge').innerHTML = cal
+    ? `<span class="badge ok">Calibré : 1 px = ${(1000/cal.pxPerMm).toFixed(2)} µm</span>`
+    : '<span class="badge ko">Non calibré</span>';
+  $('calInfo').textContent = cal ? `Le ${cal.when} · à ${cal.srcW}×${cal.srcH}` : '';
+}
+
+/* ================= auto-contraste ================= */
+function applyAutoContrast(silent) {
+  if (!originalCanvas) return;
+  const w = originalCanvas.width, h = originalCanvas.height;
+  const d = originalCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+  const hist = new Uint32Array(256);
+  let n = 0, sum = 0;
+  for (let i = 0; i < d.length; i += 32) {
+    const l = (d[i]*3 + d[i+1]*6 + d[i+2]) / 10 | 0;
+    hist[l]++; n++; sum += l;
+  }
+  const total = n;
+  const lo = total * 0.004, hi = total * 0.996;
+  let acc = 0, low = 0, high = 255;
+  for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= lo) { low = v; break; } }
+  acc = 0;
+  for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= total-hi) { high = v; break; } }
+  if (high - low < 10) high = Math.min(255, low + 10);
+  const mean = sum / n;
+  let g = 1;
+  const stretchedMid = (mean - low) / (high - low);
+  if (stretchedMid > 0.03 && stretchedMid < 0.97) g = Math.log(0.45) / Math.log(stretchedMid);
+  g = Math.max(0.35, Math.min(2.6, g));
+  const LUT = new Uint8Array(256);
+  for (let v = 0; v < 256; v++) {
+    let s = (v - low) / (high - low);
+    s = Math.max(0, Math.min(1, s));
+    LUT[v] = Math.round(255 * Math.pow(s, g));
+  }
+  const dg = displayCanvas.getContext('2d');
+  dg.drawImage(originalCanvas, 0, 0);
+  const im = dg.getImageData(0, 0, w, h);
+  const px = im.data;
+  for (let i = 0; i < px.length; i += 4) { px[i] = LUT[px[i]]; px[i+1] = LUT[px[i+1]]; px[i+2] = LUT[px[i+2]]; }
+  dg.putImageData(im, 0, 0);
+  lut = { low, high, gamma: +g.toFixed(2) };
+  if (!silent) setExpStatus(`Auto-contraste : niveaux ${low}–${high} étirés, gamma ${g.toFixed(2)}.`);
+}
+$('btnAuto').onclick = () => { if (!frozen) { setExpStatus('Fige d\'abord l\'image.', true); return; } applyAutoContrast(false); render(); };
+$('btnOriginal').onclick = () => {
+  if (!displayCanvas || !originalCanvas) return;
+  displayCanvas.getContext('2d').drawImage(originalCanvas, 0, 0);
+  lut = null; render(); setExpStatus('Image originale (sans auto-contraste).');
+};
+
+/* ================= rendu ================= */
+function render() {
+  if (!frozen || !displayCanvas) return;
+  ctx.drawImage(displayCanvas, 0, 0);
+  if (calLine) drawAnnotation(ctx, { kind:'line', ...calLine, type:'cal', label:'réf' });
+  for (const a of annotations) drawAnnotation(ctx, a);
+  if (drag) {
+    if (tool === 'oval' || tool === 'rect') drawAnnotation(ctx, { kind:tool, x1:drag.x1, y1:drag.y1, x2:drag.x2, y2:drag.y2 }, true);
+    else drawAnnotation(ctx, { kind:'line', x1:drag.x1, y1:drag.y1, x2:drag.x2, y2:drag.y2, previewColor:'#fff' }, true);
+  }
+  if (freePts && freePts.length > 1) drawAnnotation(ctx, { kind:'free', pts:freePts }, true);
+}
+function drawTag(g, text, x, y, color, fs) {
+  g.font = `700 ${fs}px "Open Sans","Segoe UI",sans-serif`;
+  const tw = g.measureText(text).width, hgt = fs + 12;
+  g.fillStyle = 'rgba(18,22,27,.88)';
+  g.fillRect(x - tw/2 - 8, y - hgt/2, tw + 16, hgt);
+  g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, x, y + 1);
+}
+function drawAnnotation(g, a, preview) {
+  const S = g.canvas.width;
+  const lw = Math.max(2, (a.lw || STYLE.lw) * S / 1000);
+  const fs = Math.max(11, (a.fs || STYLE.fs) * S / 1000);
+  const tc = a.tc || STYLE.tc, sc = a.sc || STYLE.sc;
+  g.save();
+  g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (a.kind === 'line') {
+    const color = a.previewColor || COLORS[a.type] || '#fff';
+    // liseré sombre sous le trait : lisible sur fond clair comme sur fond sombre
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = lw + Math.max(2, lw * .6);
+    g.beginPath(); g.moveTo(a.x1, a.y1); g.lineTo(a.x2, a.y2); g.stroke();
+    g.strokeStyle = color; g.lineWidth = lw;
+    g.beginPath(); g.moveTo(a.x1, a.y1); g.lineTo(a.x2, a.y2); g.stroke();
+    const s2 = Math.max(6, lw * 2.2);
+    for (const [x, y] of [[a.x1, a.y1], [a.x2, a.y2]]) {
+      g.beginPath(); g.moveTo(x-s2, y-s2); g.lineTo(x+s2, y+s2); g.moveTo(x-s2, y+s2); g.lineTo(x+s2, y-s2); g.stroke();
+    }
+    if (!preview) {
+      const label = a.label === 'réf' ? `réf ${cal ? pxPerMm().toFixed(1) + ' px/mm' : ''}` : labelOf(a);
+      drawTag(g, label, (a.x1+a.x2)/2, (a.y1+a.y2)/2 - fs*0.9, color, fs);
+    }
+  } else if (a.kind === 'text') {
+    g.font = `700 ${fs}px "Open Sans","Segoe UI",sans-serif`;
+    const tw = g.measureText(a.text).width;
+    g.fillStyle = 'rgba(18,22,27,.88)';
+    g.fillRect(a.x - 4, a.y - fs + 2, tw + 12, fs + 12);
+    g.fillStyle = tc; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.fillText(a.text, a.x + 2, a.y + 2);
+  } else if (a.kind === 'oval' || a.kind === 'rect') {
+    const trace = () => { g.beginPath();
+      if (a.kind === 'oval') g.ellipse((a.x1+a.x2)/2, (a.y1+a.y2)/2, Math.abs(a.x2-a.x1)/2, Math.abs(a.y2-a.y1)/2, 0, 0, Math.PI*2);
+      else g.rect(Math.min(a.x1,a.x2), Math.min(a.y1,a.y2), Math.abs(a.x2-a.x1), Math.abs(a.y2-a.y1));
+      g.stroke(); };
+    g.setLineDash([lw*3.5, lw*2.2]);
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = lw + Math.max(2, lw*.6); trace();
+    g.strokeStyle = sc; g.lineWidth = lw; trace();
+    g.setLineDash([]);
+    if (a.text) drawTag(g, a.text, (a.x1+a.x2)/2, Math.min(a.y1,a.y2) - fs*0.9, tc, fs);
+  } else if (a.kind === 'free') {
+    const trace = () => { g.beginPath(); g.moveTo(a.pts[0].x, a.pts[0].y);
+      for (let i = 1; i < a.pts.length; i++) g.lineTo(a.pts[i].x, a.pts[i].y); g.stroke(); };
+    g.setLineDash([lw*3.5, lw*2.2]);
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = lw + Math.max(2, lw*.6); trace();
+    g.strokeStyle = sc; g.lineWidth = lw; trace();
+  }
+  g.restore();
+}
+function lenMm(a) { return Math.hypot(a.x2-a.x1, a.y2-a.y1) / pxPerMm(); }
+function lenText(a) {
+  const px = Math.hypot(a.x2-a.x1, a.y2-a.y1);
+  return cal ? fmtMm(px / pxPerMm()) : px.toFixed(0)+' px';
+}
+function labelOf(a) { return `${a.label} = ${lenText(a)}`; }
+function fmtMm(mm) { return mm >= 1 ? mm.toFixed(2)+' mm' : (mm*1000).toFixed(0)+' µm'; }
+
+/* ================= liste ================= */
+function refreshList() {
+  const vbMax = parseFloat($('vbMax').value) || 0.3;
+  $('list').innerHTML = annotations.map((a,i) => {
+    let sw, lbl, val = '', over = false;
+    if (a.kind === 'line') {
+      sw = COLORS[a.type];
+      const name = a.type==='VB'?'VB dépouille':a.type==='entaille'?'Entaille':'Longueur';
+      lbl = `${a.label} · ${name}`;
+      val = lenText(a);
+      over = cal && a.type === 'VB' && lenMm(a) >= vbMax;
+    } else if (a.kind === 'text') { sw = a.tc || STYLE.tc; lbl = 'Texte « '+a.text+' »'; }
+    else { sw = a.sc || STYLE.sc; lbl = ({oval:'Ovale',rect:'Rectangle',free:'Tracé libre'})[a.kind] + (a.text ? ' « '+a.text+' »' : ''); }
+    return `<li><span class="sw" style="background:${sw}"></span><span class="lbl" title="${esc(lbl)}">${esc(lbl)}</span><span class="val${over?' over':''}">${over?'⚠ ':''}${val}</span>
+      <button class="del" data-i="${i}" title="Supprimer">✕</button></li>`;
+  }).join('') || '<li class="hint" style="border:none;background:none">Aucune annotation.</li>';
+  document.querySelectorAll('#list .del').forEach(b => b.onclick = ev => {
+    annotations.splice(+ev.currentTarget.dataset.i, 1); refreshList(); render();
+  });
+  updateHud();
+}
+$('vbMax').addEventListener('input', refreshList);
+
+function updateHud() {
+  $('hudScale').textContent = cal ? `1 px = ${(1000/cal.pxPerMm).toFixed(2)} µm` : 'Non calibré';
+  const lines = annotations.filter(a => a.kind === 'line');
+  $('hudLast').textContent = lines.length ? 'Dernière : ' + labelOf(lines[lines.length-1]) : '';
+}
+
+/* ================= lumière & image ================= */
+const CAP_KEYS = {
+  brightness: 'Luminosité', contrast: 'Contraste', saturation: 'Saturation',
+  sharpness: 'Netteté', gamma: 'Gamma', gain: 'Gain', exposureTime: 'Exposition',
+  exposureCompensation: 'Comp. exposition', colorTemperature: 'Température couleur',
+  whiteBalanceTemperature: 'Balance des blancs', zoom: 'Zoom'
+};
+function trackNow() { return stream ? stream.getVideoTracks()[0] : null; }
+async function applyOne(constraint) {
+  const t = trackNow(); if (!t) return;
+  try { await t.applyConstraints({ advanced: [constraint] }); }
+  catch (e) { setCapStatus('Réglage refusé : ' + e.message, true); }
+}
+function buildImageControls() {
+  const box = $('imgControls'); box.innerHTML = '';
+  const t = trackNow();
+  if (!t) { box.innerHTML = '<div class="hint">Pas de flux actif.</div>'; return; }
+  let caps = {}, settings = {};
+  try { caps = t.getCapabilities() || {}; } catch {}
+  try { settings = t.getSettings() || {}; } catch {}
+  let count = 0;
+  for (const [k, label] of Object.entries(CAP_KEYS)) {
+    const c = caps[k];
+    if (!c || typeof c !== 'object' || c.min === undefined || c.max === c.min) continue;
+    const val = settings[k] !== undefined ? settings[k] : (c.ideal !== undefined ? c.ideal : (c.min + c.max) / 2);
+    const step = c.step || (c.max - c.min) / 100;
+    count++;
+    const row = document.createElement('div'); row.className = 'ctl';
+    row.innerHTML = `<label>${label}</label><input type="range" min="${c.min}" max="${c.max}" step="${step}" value="${val}"><span class="v"></span>`;
+    const inp = row.querySelector('input'), v = row.querySelector('.v');
+    const fmt = n => (k === 'exposureTime') ? (n/10).toFixed(1)+' ms' : n;
+    v.textContent = fmt(val);
+    inp.addEventListener('input', async () => {
+      const nv = parseFloat(inp.value); v.textContent = fmt(nv);
+      const adv = {};
+      if (k === 'exposureTime' && caps.exposureMode) adv.exposureMode = 'manual';
+      adv[k] = nv;
+      await applyOne(adv);
+    });
+    if (k === 'exposureTime' && caps.exposureMode && caps.exposureMode.indexOf('continuous') >= 0) {
+      const b = document.createElement('button'); b.textContent = 'Auto';
+      b.onclick = () => applyOne({ exposureMode: 'continuous' });
+      row.appendChild(b);
+    }
+    box.appendChild(row);
+  }
+  if (caps.torch !== undefined) {
+    count++;
+    const row = document.createElement('div'); row.className = 'ctl';
+    row.innerHTML = `<label>Éclairage LED</label><button id="torchBtn">${settings.torch ? 'Éteindre' : 'Allumer'}</button>`;
+    row.querySelector('#torchBtn').onclick = async ev => {
+      const on = !(trackNow().getSettings().torch);
+      await applyOne({ torch: on });
+      ev.target.textContent = on ? 'Éteindre' : 'Allumer';
+    };
+    box.appendChild(row);
+  }
+  if (!count) {
+    box.innerHTML = '<div class="hint">Le pilote n\'expose aucun réglage : LED à intensité fixe, exposition auto non réglable. Utilise ⚡ Auto-contraste après le figé (toujours disponible) — ou un calque sur l\'objectif pour diffuser la LED.</div>';
+  } else {
+    setCapStatus(count + ' réglage(s) du pilote — s\'appliquent au live. ⚡ Auto-contraste complète au figé.');
+  }
+}
+function setCapStatus(msg, err) { const el = $('capStatus'); el.textContent = msg || ''; el.classList.toggle('err', !!err); }
+$('btnCaps').onclick = async () => {
+  const t = trackNow(); if (!t) return;
+  let caps = {}; try { caps = t.getCapabilities() || {}; } catch {}
+  const keys = Object.keys(caps).join(', ');
+  try { await navigator.clipboard.writeText(keys); setCapStatus('Copié : ' + keys); }
+  catch { setCapStatus(keys); }
+};
+
+/* ================= export ================= */
+$('btnExport').onclick = () => {
+  if (!frozen) { setExpStatus('Fige d\'abord l\'image.', true); return; }
+  const W = cv.width, H = cv.height, BAND = Math.max(52, Math.round(W / 28));
+  const out = document.createElement('canvas');
+  out.width = W; out.height = H + BAND;
+  const c = out.getContext('2d');
+  c.drawImage(displayCanvas, 0, 0);
+  if (calLine) drawAnnotation(c, { kind:'line', ...calLine, type:'cal', label:'réf' });
+  for (const a of annotations) drawAnnotation(c, a);
+  c.fillStyle = '#1B5EA6'; c.fillRect(0, H, W, BAND);
+  c.fillStyle = '#E2001A'; c.fillRect(0, H, W, Math.max(4, BAND*0.08));
+  const f1 = Math.max(16, BAND * 0.32), f2 = Math.max(13, BAND * 0.26);
+  const d = new Date();
+  c.fillStyle = '#ffffff'; c.font = `700 ${f1}px "Open Sans","Segoe UI",sans-serif`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  c.fillText(cal ? `Microscope · 1 px = ${(1000/cal.pxPerMm).toFixed(2)} µm (cal. ${cal.when})` : 'Microscope · NON CALIBRÉ — mesures en pixels', 14, H + BAND*0.46);
+  c.fillStyle = 'rgba(255,255,255,.78)'; c.font = `${f2}px "Open Sans","Segoe UI",sans-serif`;
+  const ms = annotations.filter(a => a.kind === 'line').map(a => labelOf(a).replace(' = ', '=')).join('  ·  ');
+  c.fillText(`${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR')}  ·  ${W}×${H}${lut ? ' · auto-contraste' : ''}  ·  ${ms || 'aucune mesure'}`, 14, H + BAND*0.82);
+  const a = document.createElement('a');
+  a.download = 'plaquette-' + d.toISOString().slice(0,16).replace(/[-:T]/g,'') + '.png';
+  a.href = out.toDataURL('image/png'); a.click();
+  setExpStatus('Image exportée.');
+};
+$('btnCopy').onclick = async () => {
+  const lines = annotations.filter(a => a.kind === 'line' && a.type !== 'cal');
+  if (!lines.length) { setExpStatus('Aucune mesure à copier.', true); return; }
+  const rows = ['Mesure\tType\tValeur (mm)'];
+  for (const a of lines) {
+    const name = a.type==='VB'?'VB dépouille':a.type==='entaille'?'Entaille (notch)':'Longueur';
+    rows.push(`${a.label}\t${name}\t${cal ? lenMm(a).toFixed(3).replace('.', ',') : lenText(a)}`);
+  }
+  try { await navigator.clipboard.writeText(rows.join('\n')); setExpStatus('Tableau copié — colle-le dans Excel ou ton rapport.'); }
+  catch { setExpStatus('Copie refusée par le navigateur.', true); }
+};
+function setExpStatus(msg, err) { const el = $('expStatus'); el.textContent = msg || ''; el.classList.toggle('err', !!err); }
+
+/* ================= PWA ================= */
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; $('btnInstall').hidden = false; });
+$('btnInstall').onclick = async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt(); await deferredPrompt.userChoice;
+  deferredPrompt = null; $('btnInstall').hidden = true;
+};
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ================= démarrage ================= */
+(async () => {
+  try { const saved = JSON.parse(localStorage.getItem('mp_cal') || 'null'); if (saved && saved.pxPerMm && saved.srcW) cal = saved; } catch {}
+  syncStyleUI(); updateCalBadge(); updateHud(); refreshList(); setToolButtons();
+  if (!navigator.mediaDevices) { $('empty').textContent = 'Caméra indisponible (ouvre l\'app en http://localhost ou https).'; return; }
+  await listCams();
+  await startCam();
+})();
+</script>
+</body>
+</html>
