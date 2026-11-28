@@ -5,6 +5,16 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.168.0] — 2026-11-28 · Courbe d'usure VB selon le nombre de pièces · Claude Code
+
+Suite du microscope relié aux essais (4.167.0).
+
+- **Microscope v2.3.0** : champ « Pièces produites » dans la carte « Enregistrer dans l'essai » (nombre de pièces usinées par l'arête au moment de la photo) ; envoyé avec la photo.
+- **Photo** : `pieces` rangé avec `mesures`, `logementId`… ; légende « VB1 = 0,24 mm — T521 · D1 · 600 pièces » ; champ « pièces produites » **éditable sous chaque vignette microscope** (corriger un oubli).
+- **Courbe** (`courbeVBHTML`, SVG, polices du système) sous la grille de photos de l'essai : une série par logement, **VB = la plus grande VB mesurée sur la photo**, seuil de fin de vie en rouge pointillé (le seuil saisi dans le microscope), points rouges au-dessus du seuil, infobulle par point. Les photos sans pièces, sans VB étalonnée ou hors microscope ne sont pas tracées.
+- **Projection** (`vbProjection`) : droite des moindres carrés, **pièces estimées au seuil** par logement (≥ 2 points, pente positive), prolongée en pointillé jusqu'au seuil. Mention explicite : indication, pas garantie.
+- Tests : +8 (séries, tri, VB max, projection, usure décroissante, un point, dessin, légende).
+
 ## [4.167.0] — 2026-11-28 · Microscope relié aux essais : photo rapide ou image mesurée · Claude Code
 
 Demande Benjamin : ouvrir le microscope depuis un essai, et pouvoir prendre de simples photos d'aperçu sans mesure.

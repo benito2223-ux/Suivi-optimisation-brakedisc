@@ -176,6 +176,7 @@ footer{font-size:10px; letter-spacing:.06em; color:var(--ct-gray-600); padding:5
       <h2>📥 Enregistrer dans l'essai</h2>
       <div class="hint" id="hostCtx"></div>
       <div class="row"><label class="hint" for="hostLog">Logement</label> <select id="hostLog"></select></div>
+      <div class="row"><label class="hint" for="hostPieces" title="Nombre de pièces usinées par cette arête au moment de la photo : c'est l'abscisse de la courbe d'usure VB.">Pièces produites</label> <input type="number" id="hostPieces" min="0" step="1" placeholder="ex. 600" style="width:90px"></div>
       <div class="row"><button id="btnHostQuick" class="primary" title="Prend l'image telle quelle, sans mesure ni annotation : un simple aperçu. Sur le live, la caméra reste allumée pour enchaîner.">⚡ Photo rapide (aperçu, sans mesure)</button></div>
       <div class="row"><button id="btnHostSend" title="Envoie l'image figée avec ses annotations et ses mesures (VB, entaille, longueur).">📥 Ajouter l'image annotée + mesures</button></div>
       <div class="status" id="hostStatus"></div>
@@ -244,7 +245,7 @@ footer{font-size:10px; letter-spacing:.06em; color:var(--ct-gray-600); padding:5
 
 <script>
 'use strict';
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 const $ = id => document.getElementById(id);
 const video = $('video'), cv = $('cv'), ctx = cv.getContext('2d');
 const viewport = $('viewport'), stage = $('stage');
@@ -884,7 +885,8 @@ function envoyerHote(mode) {
     type: 'mc:photo', mode: mode === 'apercu' ? 'apercu' : (mesures.length ? 'mesure' : 'annote'),
     image: canvas.toDataURL('image/jpeg', 0.92), w: canvas.width, h: canvas.height, mesures,
     calibration: cal ? { pxPerMm: cal.pxPerMm, when: cal.when } : null,
-    seuilVB: parseFloat($('vbMax').value) || 0.3, logementId: $('hostLog').value || ''
+    seuilVB: parseFloat($('vbMax').value) || 0.3, logementId: $('hostLog').value || '',
+    pieces: $('hostPieces').value === '' ? null : Math.max(0, Math.round(+$('hostPieces').value))
   }, '*');
 }
 $('btnHostQuick').onclick = () => envoyerHote('apercu');
