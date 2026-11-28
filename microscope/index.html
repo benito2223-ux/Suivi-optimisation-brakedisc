@@ -65,7 +65,7 @@ button.danger:hover{background:var(--ct-red-light);}
 button:disabled{opacity:.4; cursor:default; pointer-events:none;}
 button:focus-visible, select:focus-visible, input:focus-visible{outline:2px solid var(--spk-blue); outline-offset:1px;}
 header button{background:transparent; border-color:rgba(255,255,255,.55); color:#fff;}
-header button:hover{background:rgba(255,255,255,.14); box-shadow:0 6px 16px rgba(0,0,0,.28);}
+header button:hover, header button.tert:hover{background:rgba(255,255,255,.16); box-shadow:0 6px 16px rgba(0,0,0,.28);}
 header button.cta{background:var(--ct-red); border-color:var(--ct-red);}
 header button.cta:hover{background:var(--ct-red-dark);}
 header button.tert{border-color:transparent;}
@@ -118,9 +118,9 @@ aside{width:350px; background:#e8eaed; padding:12px; overflow-y:auto; overflow-x
 .row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
 kbd{background:var(--ct-gray-100); border:1px solid var(--ct-gray-200); border-radius:2px; padding:0 5px; font-size:11.5px;}
 .ctl{display:flex; align-items:center; gap:8px;}
-.ctl label{flex:0 0 118px; font-size:12px; color:var(--ct-gray-700); font-weight:600;}
-.ctl input[type=range]{flex:1; accent-color:var(--spk-blue);}
-.ctl .v{flex:0 0 52px; text-align:right; font-size:12px; color:var(--ct-gray-600); font-weight:600;}
+.ctl label{flex:0 0 100px; font-size:12px; color:var(--ct-gray-700); font-weight:600;}
+.ctl input[type=range]{flex:1; min-width:0; accent-color:var(--spk-blue);}
+.ctl .v{flex:0 0 46px; text-align:right; font-size:12px; color:var(--ct-gray-600); font-weight:600;}
 .ctl button{padding:2px 8px; font-size:11px;}
 footer{font-size:10px; letter-spacing:.06em; color:var(--ct-gray-600); padding:5px 20px; background:#fff; border-top:1px solid var(--ct-gray-200); display:flex; justify-content:space-between; text-transform:uppercase; font-weight:600;}
 @media (max-width:900px){ main{flex-direction:column;} aside{width:auto; max-height:40vh;} }
@@ -428,7 +428,16 @@ document.addEventListener('keydown', e => {
 });
 function undo() {
   if (drag || freePts) { drag = null; freePts = null; render(); return; }
+  /* annuler une suppression : on remet l'annotation effacée à sa place (si rien n'a été ajouté depuis) */
+  const s = pileSuppr[pileSuppr.length - 1];
+  if (s && s.len === annotations.length) { pileSuppr.pop(); annotations.splice(s.i, 0, s.a); refreshList(); render(); return; }
   annotations.pop(); refreshList(); render();
+}
+const pileSuppr = [];
+function supprimerAnnotation(i) {
+  const a = annotations.splice(i, 1)[0];
+  if (a) pileSuppr.push({ i, a, len: annotations.length });
+  refreshList(); render();
 }
 
 /* ---- saisie de texte : valide sur Entrée OU quand on clique ailleurs (blur) ---- */
@@ -475,7 +484,7 @@ cv.addEventListener('pointerdown', e => {
     const tol = screenTol();
     let best = -1, bestD = Infinity;
     annotations.forEach((a,i) => { const d = distToAnnotation(a, p.x, p.y); if (d < bestD) { bestD = d; best = i; } });
-    if (best >= 0 && bestD <= tol) { annotations.splice(best,1); refreshList(); render(); }
+    if (best >= 0 && bestD <= tol) { supprimerAnnotation(best); }
     return;
   }
   if (!tool) return;
@@ -500,7 +509,7 @@ cv.addEventListener('pointerup', e => {
     if (len >= 5) {
       if (tool === 'cal') {
         pendingCal = { x1:d.x1, y1:d.y1, x2:d.x2, y2:d.y2 };
-        $('calInput').hidden = false; $('calMm').focus(); $('calMm').select();
+        $('calInput').hidden = false; render(); $('calMm').focus(); $('calMm').select();
       } else if (tool === 'measure') {
         const type = $('mType').value;
         counters[type]++;
@@ -634,6 +643,8 @@ function render() {
   ctx.drawImage(displayCanvas, 0, 0);
   etiquettesPosees = [];
   if (calLine) drawAnnotation(ctx, { kind:'line', ...calLine, type:'cal', label:'réf' });
+  /* le trait tracé reste visible pendant la saisie de sa longueur réelle */
+  if (pendingCal && !$('calInput').hidden) drawAnnotation(ctx, { kind:'line', ...pendingCal, previewColor:'#fff' }, true);
   for (const a of annotations) drawAnnotation(ctx, a);
   if (drag) {
     if (tool === 'oval' || tool === 'rect') drawAnnotation(ctx, { kind:tool, x1:drag.x1, y1:drag.y1, x2:drag.x2, y2:drag.y2 }, true);
@@ -756,7 +767,7 @@ function refreshList() {
       <button class="del" data-i="${i}" title="Supprimer">✕</button></li>`;
   }).join('') || '<li class="hint" style="border:none;background:none">Aucune annotation.</li>';
   document.querySelectorAll('#list .del').forEach(b => b.onclick = ev => {
-    annotations.splice(+ev.currentTarget.dataset.i, 1); refreshList(); render();
+    supprimerAnnotation(+ev.currentTarget.dataset.i);
   });
   updateHud();
 }

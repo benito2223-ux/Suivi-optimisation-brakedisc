@@ -5,6 +5,18 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.168.2] — 2026-11-28 · Microscope : correctifs avant mise en prod · Claude Code
+
+Suite à une revue de la 4.168.1 sur le DEV (6 points confirmés dans le code et corrigés).
+
+- **Plein écran** : `#microscopePanel > .mc-fs-out { width:auto }` — la règle `.panel-large > *` lui imposait 1280 px et masquait la barre d'outils.
+- **Bandeau** : `header button.tert:hover` en blanc translucide (était blanc sur bleu très clair).
+- **Curseurs** : `min-width:0`, étiquette 100 px, valeur 46 px — valeurs plus rognées.
+- **Calibration** : le trait tracé reste affiché (`pendingCal`) pendant la saisie de la longueur en mm.
+- **Annuler** : `Ctrl+Z` restaure une annotation effacée (pile `pileSuppr`) tant que rien n'a été ajouté depuis.
+- **Barre d'outils embarquée** : liste déroulante 170 px (libellé « VB — usure en dépouille » complet).
+- Non traités : échelle du cartouche PNG après changement de résolution (à vérifier), outils inertes en direct, écran étroit, pastille blanche.
+
 ## [4.168.1] — 2026-11-28 · Microscope : étiquettes des mesures décalées du point de départ · Claude Code
 
 Demande Benjamin : le texte des usures et autres mesures doit être un peu décalé du point de départ.

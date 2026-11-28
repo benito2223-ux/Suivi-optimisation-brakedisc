@@ -44,7 +44,7 @@ embed_css = ("<style>/* version embarquee (Outils > Microscope) */\n"
              "html,body{height:100%;} .brand{display:none;} footer{display:none;}\n"
              "header{padding-top:12px;}\n"
              "#toolbar{gap:4px; padding:6px 10px;} #toolbar button{padding:6px 8px;} #toolbar .ico{padding:6px 9px;}\n"
-             "#toolbar select{max-width:120px; font-size:12px;} #toolbar .sep{display:none;} #toolbar button.tert{padding:6px 5px;}\n"
+             "#toolbar select{max-width:170px; font-size:12px;} #toolbar .sep{display:none;} #toolbar button.tert{padding:6px 5px;}\n"
              "#toolbar label.chk{font-size:0;} #toolbar label.chk input{margin-right:4px;} #toolbar label.chk::after{content:'auto'; font-size:11px;}</style>\n")
 if '</head>' not in html:
     echec('</head> introuvable')
