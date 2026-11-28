@@ -352,6 +352,21 @@ table .num, table td.num{ text-align:right; font-variant-numeric:tabular-nums;
 #microscopePanel > iframe.mc-frame { display:block; width:calc(100% - 2 * clamp(8px, 1vw, 14px)); max-width:none;
   height:calc(100dvh - 190px); min-height:460px; margin:14px auto 0; border:1px solid var(--border);
   border-top:3px solid var(--blue); border-radius:var(--radius); background:#e8eaed; }
+/* v4.166.1 — PLEIN ÉCRAN du microscope : l'iframe prend toute la fenêtre (API plein écran du navigateur quand elle existe,
+   sinon simple recouvrement) ; un bouton « Quitter » reste toujours visible. La caméra n'est jamais coupée : l'iframe n'est pas recréée. */
+#microscopePanel > iframe.mc-frame.mc-pleine { position:fixed; inset:0; z-index:400; width:100vw; height:100dvh; min-height:0;
+  max-width:none; margin:0; border:0; border-radius:0; }
+#microscopePanel .mc-fs { position:absolute; right:clamp(112px, 14vw, 210px); top:50%; transform:translateY(-50%);
+  min-height:36px; padding:0 14px; font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase;
+  background:var(--blue); color:var(--surface); border:0; border-radius:8px; cursor:pointer; }
+#microscopePanel .mc-fs:hover { filter:brightness(1.12); }
+.mc-fs-out { display:none; position:fixed; top:12px; right:12px; z-index:410; min-height:40px; padding:0 16px; font-size:12px; font-weight:600;
+  letter-spacing:.06em; text-transform:uppercase; background:#fff; color:#1a1a1a; border:1px solid var(--border); border-radius:8px; cursor:pointer;
+  box-shadow:0 8px 24px rgba(15,20,25,.35); }
+body.mc-plein-actif .mc-fs-out { display:block; }
+body.mc-plein-actif .spk-rail, body.mc-plein-actif .spk-workspace-close { display:none !important; }
+/* le fondu d'ouverture des panneaux (transform) ferait du panneau le repère du « fixed » : on le coupe pendant le plein écran */
+body.mc-plein-actif #microscopePanel { animation:none !important; transform:none !important; }
 .ck-table tr.ck-ec .ck-st { color:var(--amber); }
 .simul-resultat { margin-top:16px; padding:13px 16px; background:#f0f7ee; border:1px solid #cfe3c8; border-radius:4px; font-size:15px; }
 /* v4.87 — plein écran GÉNÉRIQUE : tout .panel peut passer maxi (accueil,
@@ -15475,6 +15490,9 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.166.1", date:"28/11/2026", points:[
+    "<b>Microscope : plein écran.</b> Un bouton « ⛶ Plein écran » dans le titre du panneau : l'image occupe toute la fenêtre, un bouton « Quitter » reste visible, Échap sort aussi. La caméra reste allumée pendant le passage."
+  ]},
   { version:"4.166.0", date:"28/11/2026", points:[
     "<b>Nouveau : Outils › Microscope.</b> Branche le microscope USB (ou ouvre une photo), fige l'image et contrôle l'usure d'une plaquette sans quitter l'outil.",
     "<b>Mesures calibrées</b> : on trace un réglet une fois pour étalonner, puis VB (usure en dépouille), entaille et longueur se lisent en mm ; une VB au-dessus du seuil fin de vie passe en rouge.",
@@ -16474,7 +16492,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.166.0";
+const TOOL_VERSION = "4.166.1";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -20943,14 +20961,39 @@ function mcDocument(){
   return mcSource().replace("</head>", () => "<style>" + polices + "</style></head>");
 }
 function mcFermer(){
+  mcPleinEcran(false);
   const fr = document.querySelector("#microscopePanel iframe");
   if(fr) fr.remove();
 }
+/* v4.166.1 — plein écran : natif si le navigateur sait (barre d'adresse masquée), sinon recouvrement de la fenêtre */
+function mcPleinEcran(on){
+  const fr = document.querySelector("#microscopePanel iframe");
+  if(!fr){ document.body.classList.remove("mc-plein-actif"); return; }
+  if(on === undefined) on = !fr.classList.contains("mc-pleine");
+  fr.classList.toggle("mc-pleine", on);
+  document.body.classList.toggle("mc-plein-actif", on);
+  if(on){
+    try{ const p = fr.requestFullscreen && fr.requestFullscreen(); if(p && p.catch) p.catch(() => {}); }catch(e){}
+  } else if(document.fullscreenElement){
+    try{ document.exitFullscreen(); }catch(e){}
+  }
+}
+document.addEventListener("fullscreenchange", () => {
+  /* Échap pendant le plein écran natif : on sort aussi du recouvrement */
+  if(!document.fullscreenElement && document.body.classList.contains("mc-plein-actif")) mcPleinEcran(false);
+});
+/* Échap pendant le plein écran : on sort du plein écran SEULEMENT (capture + stop : le panneau ne se ferme pas avec) */
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape" && document.body.classList.contains("mc-plein-actif")){ e.stopImmediatePropagation(); e.preventDefault(); mcPleinEcran(false); }
+}, true);
 function ouvrirMicroscope(){
   const pan = document.getElementById("microscopePanel");
   if(!pan) return;
   fermerPanneaux();
-  pan.innerHTML = "<h3>🔬 Microscope — contrôle d'usure</h3>";
+  pan.innerHTML = "<h3>🔬 Microscope — contrôle d'usure<button type=\"button\" class=\"mc-fs\" id=\"mcFs\" title=\"Passer le microscope en plein écran\">⛶ Plein écran</button></h3>"
+    + "<button type=\"button\" class=\"mc-fs-out\" id=\"mcFsOut\">✕ Quitter le plein écran</button>";
+  pan.querySelector("#mcFs").addEventListener("click", () => mcPleinEcran(true));
+  pan.querySelector("#mcFsOut").addEventListener("click", () => mcPleinEcran(false));
   const fr = document.createElement("iframe");
   fr.className = "mc-frame";
   fr.title = "Microscope : contrôle d'usure des plaquettes";

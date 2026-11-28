@@ -5,6 +5,14 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.166.1] — 2026-11-28 · Microscope : plein écran · Claude Code
+
+Retour Benjamin : le microscope ne se mettait pas en plein écran (le microscope embarqué n'avait aucun bouton plein écran ; l'attribut `allow="fullscreen"` de l'iframe n'y suffisait pas).
+
+- **Bouton « ⛶ Plein écran »** dans le titre du panneau (côté outil, donc indépendant de la source du microscope) : l'iframe passe en `position:fixed` plein fenêtre et demande l'API plein écran native quand le navigateur la fournit (barre d'adresse masquée). Sur un navigateur qui ne sait pas (iPhone), le recouvrement suffit.
+- **Sortie** : bouton « ✕ Quitter le plein écran » toujours visible, Échap, ou fin du plein écran natif. Le rail de navigation et la pastille Retour sont masqués pendant le plein écran.
+- **La caméra n'est jamais coupée** : l'iframe n'est pas recréée, seul son style change. Fermer le panneau sort du plein écran puis détruit l'iframe (caméra éteinte), comme avant.
+
 ## [4.166.0] — 2026-11-28 · Outils › Microscope · SeptFons-Dev
 
 Demande Benjamin (28/11) : intégrer son microscope de contrôle d'usure à l'outil. Ligne `prod-163-hotfix` (numéro 4.166 : les 4.164-4.165 appartiennent à la branche `ux-rail` abandonnée). **DEV seulement.**
