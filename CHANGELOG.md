@@ -5,6 +5,18 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.167.0] — 2026-11-28 · Microscope relié aux essais : photo rapide ou image mesurée · Claude Code
+
+Demande Benjamin : ouvrir le microscope depuis un essai, et pouvoir prendre de simples photos d'aperçu sans mesure.
+
+- **Entrée** : bouton « 🔬 Microscope » dans le bloc photos de chaque essai (visible si un dossier photos est connecté ou si le cloud l'est — comme « ＋ Ajouter des photos »). Le panneau s'ouvre sur CET essai.
+- **Deux modes dans le microscope** (carte « Enregistrer dans l'essai », absente hors de l'outil) : **⚡ Photo rapide** = l'image telle quelle, sans mesure ni annotation (sur le live, la caméra reste allumée) ; **📥 Image annotée + mesures** = l'image figée avec ses annotations, plus les mesures VB / entaille / longueur (mm si étalonné, sinon px). Un sélecteur « Logement » (parmi ceux du scénario, ou « aucun ») rattache la photo.
+- **Rangement** : `stockerPhotoEssai()` — un seul chemin pour toutes les photos (import classique inclus, refactoré sans changement de comportement) : compression cloud 1280 px / 75 % ou dossier local 1600 px / 82 %. La fiche de la photo reçoit `source:"microscope"`, `mesures[]`, `calibration`, `seuilVB`, `logementId`, `logementLib` et une **légende automatique**. Poids : ≈ 100–250 Ko par image, comme une photo d'essai ; les mesures ne pèsent que quelques octets (la précision vient du calcul fait à la prise, pas des pixels).
+- **Vignette** : pastille « 🔬 VB 0,31 mm (+2) », rouge si une VB dépasse le seuil.
+- **Échanges** par `postMessage` (la source est vérifiée : seul l'iframe du panneau est écouté). Source du microscope : v2.2.0 (`microscope/index.html`, régénérée par `outils/inclure_microscope.py`).
+- Non fait (suite possible) : courbe VB selon le nombre de pièces par logement ; raccourci depuis la tuile logement.
+- Tests : +6 (résumé, légende, décodage).
+
 ## [4.166.1] — 2026-11-28 · Microscope : plein écran · Claude Code
 
 Retour Benjamin : le microscope ne se mettait pas en plein écran (le microscope embarqué n'avait aucun bouton plein écran ; l'attribut `allow="fullscreen"` de l'iframe n'y suffisait pas).

@@ -172,6 +172,15 @@ footer{font-size:10px; letter-spacing:.06em; color:var(--ct-gray-600); padding:5
   </div>
 
   <aside>
+    <div class="card" id="hostCard" hidden>
+      <h2>📥 Enregistrer dans l'essai</h2>
+      <div class="hint" id="hostCtx"></div>
+      <div class="row"><label class="hint" for="hostLog">Logement</label> <select id="hostLog"></select></div>
+      <div class="row"><button id="btnHostQuick" class="primary" title="Prend l'image telle quelle, sans mesure ni annotation : un simple aperçu. Sur le live, la caméra reste allumée pour enchaîner.">⚡ Photo rapide (aperçu, sans mesure)</button></div>
+      <div class="row"><button id="btnHostSend" title="Envoie l'image figée avec ses annotations et ses mesures (VB, entaille, longueur).">📥 Ajouter l'image annotée + mesures</button></div>
+      <div class="status" id="hostStatus"></div>
+    </div>
+
     <div class="card">
       <h2>⚖ Échelle</h2>
       <div id="calBadge"><span class="badge ko">Non calibré</span></div>
@@ -235,7 +244,7 @@ footer{font-size:10px; letter-spacing:.06em; color:var(--ct-gray-600); padding:5
 
 <script>
 'use strict';
-const VERSION = '2.1.1';
+const VERSION = '2.2.0';
 const $ = id => document.getElementById(id);
 const video = $('video'), cv = $('cv'), ctx = cv.getContext('2d');
 const viewport = $('viewport'), stage = $('stage');
@@ -831,6 +840,69 @@ $('btnCopy').onclick = async () => {
   catch { setExpStatus('Copie refusée par le navigateur.', true); }
 };
 function setExpStatus(msg, err) { const el = $('expStatus'); el.textContent = msg || ''; el.classList.toggle('err', !!err); }
+
+/* ================= intégration à un essai (hôte = Suivi d'optimisation) =================
+   Hors de l'outil (fichier autonome), rien de tout cela n'apparaît : la carte « Enregistrer dans l'essai »
+   reste cachée tant que l'hôte n'a pas envoyé son contexte. Échanges par postMessage :
+     iframe → hôte : {type:'mc:pret'} · {type:'mc:photo', mode, image(JPEG dataURL), mesures[], calibration, seuilVB, logementId}
+     hôte → iframe : {type:'mc:ctx', essai, scenario, logements[{id,lib}]} · {type:'mc:ok', n} · {type:'mc:err', msg} */
+const HOTE = (window.parent && window.parent !== window) ? window.parent : null;
+function setHostStatus(msg, err) { const el = $('hostStatus'); el.textContent = msg || ''; el.classList.toggle('err', !!err); }
+function mesuresActuelles() {
+  const vbMax = parseFloat($('vbMax').value) || 0.3;
+  return annotations.filter(a => a.kind === 'line' && a.type !== 'cal').map(a => ({
+    label: a.label, type: a.type,
+    mm: cal ? +lenMm(a).toFixed(4) : null,
+    px: +Math.hypot(a.x2 - a.x1, a.y2 - a.y1).toFixed(1),
+    depasse: !!(cal && a.type === 'VB' && lenMm(a) >= vbMax)
+  }));
+}
+function canvasAnnote() {
+  const out = document.createElement('canvas');
+  out.width = cv.width; out.height = cv.height;
+  const c = out.getContext('2d');
+  c.drawImage(displayCanvas, 0, 0);
+  if (calLine) drawAnnotation(c, { kind:'line', ...calLine, type:'cal', label:'réf' });
+  for (const a of annotations) drawAnnotation(c, a);
+  return out;
+}
+function canvasApercu() {
+  if (frozen && originalCanvas) return originalCanvas;               // image figée : l'originale, sans annotation
+  const w = video.videoWidth, h = video.videoHeight;
+  if (!w || !h) return null;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').drawImage(video, 0, 0);                         // live : une image, la caméra reste allumée
+  return c;
+}
+function envoyerHote(mode) {
+  if (!HOTE) return;
+  const canvas = mode === 'apercu' ? canvasApercu() : (frozen && displayCanvas ? canvasAnnote() : null);
+  if (!canvas) { setHostStatus(mode === 'apercu' ? "Pas d’image : branche la caméra ou ouvre une image." : "Fige d’abord l’image.", true); return; }
+  const mesures = mode === 'apercu' ? [] : mesuresActuelles();
+  setHostStatus('Envoi…');
+  HOTE.postMessage({
+    type: 'mc:photo', mode: mode === 'apercu' ? 'apercu' : (mesures.length ? 'mesure' : 'annote'),
+    image: canvas.toDataURL('image/jpeg', 0.92), w: canvas.width, h: canvas.height, mesures,
+    calibration: cal ? { pxPerMm: cal.pxPerMm, when: cal.when } : null,
+    seuilVB: parseFloat($('vbMax').value) || 0.3, logementId: $('hostLog').value || ''
+  }, '*');
+}
+$('btnHostQuick').onclick = () => envoyerHote('apercu');
+$('btnHostSend').onclick = () => envoyerHote('annote');
+window.addEventListener('message', e => {
+  if (!HOTE || e.source !== HOTE) return;
+  const d = e.data || {};
+  if (d.type === 'mc:ctx') {
+    $('hostCard').hidden = false;
+    $('hostCtx').textContent = (d.essai || 'Essai') + (d.scenario ? ' — ' + d.scenario : '');
+    $('hostLog').innerHTML = '<option value="">— aucun (aperçu général)</option>' + (d.logements || []).map(l => `<option value="${esc(l.id)}">${esc(l.lib)}</option>`).join('');
+  } else if (d.type === 'mc:ok') {
+    setHostStatus("✓ Ajoutée à l’essai (" + d.n + ' photo' + (d.n > 1 ? 's' : '') + ' au total).');
+  } else if (d.type === 'mc:err') {
+    setHostStatus(d.msg || "Échec de l’enregistrement.", true);
+  }
+});
+if (HOTE) HOTE.postMessage({ type: 'mc:pret' }, '*');
 
 /* ================= PWA ================= */
 let deferredPrompt = null;
