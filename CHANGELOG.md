@@ -5,6 +5,16 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.163.3] — 2026-11-28 · en-tête du scénario, Bilan de l'OP, coupe pure dépliable, fil d'Ariane · Claude Code
+
+Demande Benjamin (28/11). Ligne de production `prod-163-hotfix`.
+
+- **Boutons Variante · Dupliquer · Supprimer** visibles dans l'en-tête du scénario (`spk-shell.js` : seul « ☆ Scénario réf. » reste dans le menu ⋯). **Suppression à double validation** : deux dialogues successifs (le second : « Dernière confirmation… irréversible »).
+- **Tuile « Réponse » → « Bilan de l'OP »** (le nom « Vue d'ensemble » est déjà celui de l'écran d'accueil du rail). Ajout du bloc **« Temps de coupe pure de l'OP »** : un jeton par scénario dont tous les logements sont renseignés, avec l'écart signé à la base (`heroCyclesHTML`, lecture seule). Rien si rien n'est saisi.
+- **Cellule « Temps de coupe pure »** : au clic (ou Entrée / Espace), elle se déplie sur le détail par logement : bâtonnets colorés, secondes, **% de la somme**, mention « ≈ » pour un temps calculé, cycle retenu si des outils sont simultanés. État conservé aux re-rendus (`tcDetailOuvert`).
+- **Fil d'Ariane** : pastilles de 44 px, texte 16 px gras, l'étape scénario en bleu plein, survol marqué.
+- Tests : +4 (bilan : temps affichés, écart signé, base marquée, aucun bloc sans temps). CSS : `spk-app.css`.
+
 ## [4.163.2] — 2026-11-28 · onglets de la fiche visibles, bandeau de chiffres rééquilibré, survol · Claude Code
 
 Demande Benjamin (28/11). Ligne de production `prod-163-hotfix`.

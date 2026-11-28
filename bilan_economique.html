@@ -3732,6 +3732,7 @@ let outilsOuverts = new Set();
 let apDetailsOuverts = new Set();
 /* v4.29 — détail du coût annuel GÉNÉRAL déplié (pied du scénario affiché). */
 let coutAnnuelDetailOuvert = false;
+let tcDetailOuvert = false;   /* v4.163.3 : détail « coupe pure » déplié (survit aux re-rendus) */
 /* v4.30 — contextes d'essai ouverts manuellement (clé "scId|essaiId") : le bloc « Contexte »
    (but, observations, rédaction, programme) est ouvert tant qu'il est vide, replié dès qu'il
    est rempli — sauf si l'utilisateur l'a ouvert ou replié lui-même. */
@@ -8612,12 +8613,33 @@ function heroReponseHTML(){
       + (bprod && bprod.id === base.id ? '<span class="hero-tag">en production ★</span>' : '<span class="hero-tag alt">base choisie</span>')
       + "</div>" : "";
   return '<section class="hero ' + (gagne ? "hero-gain" : "") + '">'
-    + '<div class="hero-eyebrow">1 · Réponse</div>'
+    + '<div class="hero-eyebrow">1 · Bilan de l’OP</div>'
     + '<div class="hero-main"><div class="hero-big">' + big + "</div>"
     + '<div class="hero-txt"><p class="hero-verdict">' + verdict + '</p><p class="hero-sub">' + sub + "</p></div>"
     + '<div class="hero-cta">' + cta + "</div></div>" + (gagne ? troisGainsHTML(g3) : "")
     + (gagne ? (() => { try { const dm = demultiplication({ ligne: getActiveLigne(), ref: getActiveReference(), op: getActiveOp(), sc: best.sc, base }); return demultiplicationHTML(dm, best.sc); } catch(e) { return ""; } })() : "")
-    + comp + "</section>";
+    + heroCyclesHTML() + comp + "</section>";
+}
+/* v4.163.3 — les temps de coupe pure des scénarios de l'OP, côte à côte et comparés à la base
+   (uniquement ceux dont tous les logements sont renseignés : jamais un total partiel). */
+function heroCyclesHTML(){
+  try{
+    const base = data.length ? baseComparaison() : null;
+    const items = data.map(sc => ({ sc, st: cycleDetailStatus(sc, config) })).filter(x => x.st.complete && x.st.secs > 0);
+    if(!items.length) return "";
+    const stBase = base ? cycleDetailStatus(base, config) : null;
+    const t0 = (stBase && stBase.complete) ? stBase.secs : null;
+    const puces = items.map(({ sc, st }) => {
+      const estBase = !!(base && sc.id === base.id);
+      let delta = "";
+      if(!estBase && t0 !== null){
+        const d = st.secs - t0, cls = d > 0.05 ? "pos" : d < -0.05 ? "neg" : "zero";
+        delta = `<span class="hc-d ${cls}">${d > 0 ? "+" : ""}${fmt(d,1)} s</span>`;
+      }
+      return `<div class="hc-puce${estBase ? " hc-base" : ""}"><span class="hc-n">${escapeAttr(sc.name)}${estBase ? " · base" : ""}</span><span class="hc-v">${fmt(st.secs,1)}<small> s</small></span>${delta}</div>`;
+    }).join("");
+    return `<div class="hero-cycles"><div class="hc-t">Temps de coupe pure de l'OP</div><div class="hc-liste">${puces}</div></div>`;
+  }catch(e){ return ""; }
 }
 function heroBind(el){
   const b = el.querySelector("#heroCta");
@@ -9375,9 +9397,33 @@ function scenarioBlockHTML(sc, interactive){
       </div>`;
     }).join("") : "";
     const tot = t ? (t.total !== null ? `<div style="margin-top:4px;font-weight:800;">Total ligne : ${fmt(t.total,1)} s par disque</div>` : `<div style="margin-top:4px;color:#8a4b00;font-weight:700;">total non calculable — à renseigner : ${t.manquantes.map(escapeAttr).join(", ")}</div>`) : "";
+    /* v4.163.3 — le détail par logement (bâtonnets + % de l'OP), déplié au clic sur la cellule */
+    const detTc = (() => {
+      const rows = []; let somme = 0;
+      (sc.outils||[]).forEach(o => (o.logements||[]).forEach(l => {
+        const e = tempsCoupeEffectifLogement(sc, o, l);
+        if(e){ rows.push({ nom:(o.numero || "outil") + " · " + (l.nom || "logement"), secs:e.secs, calcule:e.calcule }); somme += e.secs; }
+      }));
+      if(!rows.length) return "";
+      const tri = rows.slice().sort((a,b) => b.secs - a.secs);
+      tri.forEach((r,i) => { r.u = tri.length > 1 ? i/(tri.length-1) : 0; });
+      const mx = Math.max(1e-9, tri[0].secs);
+      const lignes = rows.map(r => {
+        const coul = "hsl(" + teinte(r.u) + ",68%,38%)";
+        const pct = somme > 0 ? r.secs/somme*100 : 0;
+        return `<div class="tc-l"><span class="tc-n" title="${escapeAttr(r.nom)}">${escapeAttr(r.nom)}</span>
+          <span class="tc-b"><span style="width:${(r.secs/mx*100).toFixed(1)}%;background:${coul};"></span></span>
+          <span class="tc-v">${r.calcule ? "≈ " : ""}${fmt(r.secs,2)} s</span><span class="tc-p">${fmt(pct,1)} %</span></div>`;
+      }).join("");
+      const retenu = (stCycle.complete && Math.abs(stCycle.secs - somme) > 0.05)
+        ? `<div class="tc-note">Cycle retenu : <b>${fmt(stCycle.secs,1)} s</b> (outils simultanés : le plus long de chaque groupe compte une fois)</div>` : "";
+      return `<div class="tc-detail"${tcDetailOuvert ? "" : " hidden"}>
+        <div class="tc-titre">Détail par logement — ${escapeAttr(sc.name)}</div>${lignes}
+        <div class="tc-note">Somme des logements : <b>${fmt(somme,1)} s</b> · pourcentage = part de la somme${rows.some(r => r.calcule) ? " · ≈ : calculé depuis la référence" : ""}</div>${retenu}</div>`;
+    })();
     const note = t ? `<div style="margin-top:3px;font-size:11px;color:#3b4658;">${t.completOk ? "classement sur le temps complet (coupe + hors coupe)" : "classé sur la coupe seule · hors coupe (hachuré) : à venir"}</div>` : "";
     return `
-      <div class="foot-cell foot-cell-tc" title="Temps de coupe pure d'après les programmes CN : sans chargement, rapides ni changement d'outil, donc plus court que le cycle relevé au pupitre.">
+      <div class="foot-cell foot-cell-tc${tcDetailOuvert ? " ouvert" : ""}"${detTc ? ` tabindex="0" role="button" aria-expanded="${tcDetailOuvert ? "true" : "false"}"` : ""} title="${detTc ? "Cliquer pour déplier le détail par logement. " : ""}Temps de coupe pure d'après les programmes CN : sans chargement, rapides ni changement d'outil, donc plus court que le cycle relevé au pupitre.">
         <div class="l">Temps de coupe pure${stCycle.complete ? "" : " — incomplet"}</div>
         <div style="background:#fff;color:#1a2433;border-radius:6px;padding:8px 10px;font-size:12.5px;line-height:1.35;">
           <div style="font-size:26px;font-weight:800;line-height:1.1;">${val}<small style="font-size:14px;font-weight:700;"> s</small></div>
@@ -9387,6 +9433,7 @@ function scenarioBlockHTML(sc, interactive){
           ${(stCycle.incomputables||[]).length ? `<div style="color:#8a4b00;font-weight:700;">⚠ ${stCycle.incomputables.map(escapeAttr).join(" · ")}</div>` : ""}
           <div style="margin-top:6px;">${bars}</div>
           ${tot}${note}
+          ${detTc ? `<div class="tc-hint"><span class="tc-chev" aria-hidden="true">›</span> Détail par logement</div>${detTc}` : ""}
         </div>
       </div>`;
   })();
@@ -14104,6 +14151,11 @@ function attachDetailHandlers(sc){
       if(data.length <= 1) return;
       const n = (sc.essais||[]).length;
       dialogueConfirmer("Supprimer le scénario « " + sc.name + " » ?" + (n ? "\n\nIl contient " + n + " essai(s) qui seront perdus." : ""), { titre: "Supprimer le scénario ?", danger: true, okLabel: "Supprimer" }).then(ok => {
+        if(!ok) return null;
+        /* v4.163.3 — DOUBLE VALIDATION : une suppression ne part qu'après une seconde confirmation explicite */
+        return dialogueConfirmer("Dernière confirmation : « " + sc.name + " » sera définitivement supprimé" + ((sc.essais||[]).length ? " avec ses " + (sc.essais||[]).length + " essai(s)" : "") + ".\n\nCette suppression est irréversible depuis cet écran.",
+          { titre: "Supprimer définitivement ?", danger: true, okLabel: "Oui, supprimer définitivement" });
+      }).then(ok => {
         if(!ok) return;
         const wasBaseline = sc.baseline;
         data = data.filter(s => s.id !== sc.id);
@@ -14352,6 +14404,18 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
     });
   });
   /* v4.29 — détail du coût annuel GÉNÉRAL (pied de scénario) */
+  /* v4.163.3 — « Temps de coupe pure » : la cellule se déplie sur le détail par logement */
+  root.querySelectorAll(".foot-cell-tc[role=button]").forEach(cell => {
+    const basculer = () => {
+      tcDetailOuvert = !tcDetailOuvert;
+      const det = cell.querySelector(".tc-detail");
+      if(det) det.hidden = !tcDetailOuvert;
+      cell.classList.toggle("ouvert", tcDetailOuvert);
+      cell.setAttribute("aria-expanded", tcDetailOuvert ? "true" : "false");
+    };
+    cell.addEventListener("click", basculer);
+    cell.addEventListener("keydown", e => { if(e.target === cell && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); basculer(); } });
+  });
   root.querySelectorAll(".foot-cell-annuel").forEach(cell => {
     cell.addEventListener("click", () => {
       coutAnnuelDetailOuvert = !coutAnnuelDetailOuvert;
@@ -15406,6 +15470,12 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.163.3", date:"28/11/2026", points:[
+    "<b>Variante, Dupliquer, Supprimer sont visibles dans l'en-tête du scénario</b> ; la suppression demande <b>deux confirmations</b> successives.",
+    "<b>La tuile « Réponse » devient « Bilan de l'OP »</b> et compare les <b>temps de coupe pure</b> des scénarios à la base (quand tous les logements sont renseignés).",
+    "<b>Clic sur « Temps de coupe pure » : la cellule se déplie</b> sur un graphique à bâtonnets par logement, avec le pourcentage de chacun.",
+    "<b>Le chemin Ligne › Disque › OP › Scénario</b> est plus grand, en pastilles, l'étape active en bleu plein."
+  ]},
   { version:"4.163.2", date:"28/11/2026", points:[
     "<b>Les onglets Essais · Composition · Suivi se voient enfin</b> : barre teintée, onglets en relief, l'onglet actif plein bleu, survol marqué.",
     "<b>Le bandeau de chiffres du scénario est rééquilibré</b> : le temps de coupe pure (celui qui sert) prend la place, la référence de production et la validation se font plus compactes.",
@@ -16390,7 +16460,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.163.2";
+const TOOL_VERSION = "4.163.3";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -26899,6 +26969,18 @@ function runTests(){
           ok("4.163.1 tuile : un essai au temps copié affiche le temps recalculé (étiqueté calculé)", [Math.round(sc1.secs*10)/10, sc1.calcule], [22.4, true]);
           ok("4.163.1 tuile : un essai au temps saisi garde sa mesure", [sc2.secs, sc2.calcule], [30, false]);
           ok("4.163.1 tuile : sans aucun temps -> null (la tuile affiche —)", tempsCoupeEffectifLogement({ baseline:true, outils:[{ numero:"T1", logements:[{ nom:"D1" }] }] }, { numero:"T1" }, { nom:"D1" }), null);
+          /* v4.163.3 — la tuile « Bilan de l'OP » compare les temps de coupe pure des scénarios */
+          {
+            const dSave2 = data; sbase.name = "Base"; ssai.name = "Essai"; scop.name = "Copie"; sbase.id = "sB"; ssai.id = "sS"; scop.id = "sC";
+            data = [sbase, ssai];
+            const h = heroCyclesHTML();
+            ok("4.163.3 bilan : les deux temps de coupe pure sont affichés (base 21,8 s, essai 30,0 s)", [/21,8/.test(h), /30,0/.test(h)], [true, true]);
+            ok("4.163.3 bilan : l'écart de l'essai vs la base est signé (+8,2 s)", /\+8,2 s/.test(h), true);
+            ok("4.163.3 bilan : la base est marquée", /· base/.test(h), true);
+            data = [{ id:"vide", name:"Vide", baseline:true, outils:[{ numero:"T1", logements:[{ nom:"D1", tempsCoupe:"" }] }] }];
+            ok("4.163.3 bilan : sans temps saisi, aucun bloc (jamais un total partiel)", heroCyclesHTML(), "");
+            data = dSave2;
+          }
           data = dSave;
         }
       }

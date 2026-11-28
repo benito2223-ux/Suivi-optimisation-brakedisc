@@ -527,15 +527,17 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
     sc.dataset.epure = "1";
     const head = sc.querySelector(":scope > .scenario-head");
     if (head) {
+      /* v4.163.3 — Variante / Dupliquer / Supprimer restent VISIBLES dans l'en-tête (demande Benjamin) ;
+         seul « ☆ Scénario réf. » (geste rare) passe dans le menu « ⋯ ». */
       const actions = head.querySelector(".sc-actions");
       const pill = head.querySelector(".baseline-pill:not(.active)");
-      if (actions || pill) {
+      if (actions) actions.classList.add("spk-sc-actions");
+      if (pill) {
         const m = document.createElement("details");
         m.className = "spk-plus-menu";
         m.innerHTML = '<summary aria-label="Autres actions" title="Autres actions">⋯</summary><div class="spk-plus-corps"></div>';
         const corps = m.querySelector(".spk-plus-corps");
         if (pill) corps.appendChild(pill);
-        if (actions) [...actions.children].forEach((c) => corps.appendChild(c));
         const navSc = head.querySelector(".spk-sc-nav");
         head.insertBefore(m, navSc || null);
         document.addEventListener("click", (e) => { if (m.open && !m.contains(e.target)) m.open = false; });
