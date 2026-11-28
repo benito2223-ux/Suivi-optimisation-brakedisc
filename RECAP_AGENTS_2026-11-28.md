@@ -1,3 +1,5 @@
+> **Mis à jour le 28/11 au soir : lire `RECAP_REPRISE_2026-11-28.md` pour l'état exact des versions (DEV 4.168.1, branche `microscope-4.166`, PROD 4.163.1).**
+
 # RECAP POUR TOUS LES AGENTS — état réel au 28/11/2026 (soir)
 
 **À lire AVANT toute écriture et tout déploiement. Ce fichier prévaut sur tout VERROU / ECHANGES / briefing antérieur en cas de contradiction (il est vérifié par curl + git). Rédigé par Claude Code sur demande de Benjamin.**
