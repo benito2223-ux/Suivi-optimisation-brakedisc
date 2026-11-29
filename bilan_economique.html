@@ -6036,6 +6036,7 @@ function ouvrirChoixImport(){
 function appliquerImport(mode){
   const { parsed, nouvellesLignes, nouveauxProjets, nouveauxResponsables, nouveauBacklog, revisionEntrante } = importEnAttente;
   backupSnapshot((mode === "fusion" ? "Fusionner" : "Importer") + " (révision " + (revisionEntrante || "—") + ")");
+  if(mode !== "fusion" && typeof syMem !== "undefined") syMem.importLe = Date.now();   // v4.168.3 : voir syPousser
 
   let bilan = null;
   if(mode === "fusion"){
@@ -15534,6 +15535,10 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.168.3", date:"29/11/2026", points:[
+    "<b>Importer « Remplacer tout » ne se fait plus défaire par la synchro.</b> Avant, les données importées (temps de coupe, Vc, f…) apparaissaient puis disparaissaient quelques secondes après : la protection anti-suppression du cloud refusait l'envoi et rechargeait l'ancien état. Maintenant l'outil <b>demande</b> : « Supprimer N éléments du cloud ? ». Oui : l'import part et reste. Non : rien n'est modifié dans le cloud.",
+    "La protection reste inchangée pour tout le reste (un poste qui envoie des suppressions sans que vous ayez importé)."
+  ]},
   { version:"4.168.2", date:"28/11/2026", points:[
     "<b>Microscope : plusieurs défauts corrigés</b> — bouton « Quitter le plein écran » à sa taille normale, boutons du bandeau lisibles au survol, valeurs des curseurs entières, trait de calibration visible pendant la saisie de la longueur, libellés de la barre d'outils complets.",
     "<b>Annuler (Ctrl+Z) remet une mesure effacée</b> au lieu de supprimer la précédente."
@@ -16552,7 +16557,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.168.2";
+const TOOL_VERSION = "4.168.3";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -25138,7 +25143,7 @@ function syFusion(base, local, distant, conflits, chemin, prefere){
 
 /* ---------- état de synchro de CE poste (persisté) ---------- */
 let syEtat = { espace: SY_ESPACE, curseur: 0, shards: {}, sales: {}, bases: {}, premier: false };
-const syMem = { dec: null, base: {}, blobs: {}, verrou: false, relance: false, timer: null, timerPoll: null,
+const syMem = { dec: null, base: {}, blobs: {}, verrou: false, relance: false, timer: null, timerPoll: null, importLe: 0,
                 erreur: "", membre: null, dernierOK: null, conflits: [], attente: 0 };
 try{
   const brut = JSON.parse(localStorage.getItem(SY_CLE) || "null");
@@ -25347,8 +25352,8 @@ function syGardeEnvoi(items){
   const sup = items.filter(it => it.supprime).map(it => it.id);
   const vides = items.filter(it => !it.supprime && it.base_rev > 0 && syCorpsVide(it.body) && syMem.base[it.id] !== undefined && !syCorpsVide(syMem.base[it.id])
                                     && JSON.stringify(syMem.base[it.id]).length > 20).map(it => it.id);
-  if(sup.length > SY_MAX_SUPPR) return { motif: sup.length + " suppressions d'un coup", ids: sup.concat(vides) };
-  if(vides.length > SY_MAX_VIDES) return { motif: vides.length + " enregistrements remplis vidés d'un coup", ids: sup.concat(vides) };
+  if(sup.length > SY_MAX_SUPPR) return { motif: sup.length + " suppressions d'un coup", ids: sup.concat(vides), nbSup: sup.length, nbVides: vides.length };
+  if(vides.length > SY_MAX_VIDES) return { motif: vides.length + " enregistrements remplis vidés d'un coup", ids: sup.concat(vides), nbSup: sup.length, nbVides: vides.length };
   return null;
 }
 async function syPousser(){
@@ -25360,7 +25365,19 @@ async function syPousser(){
     const rec = syEtat.shards[id];
     return { id, kind: sup ? ((rec && rec.kind) || "") : dec.shards[id].kind, body: sup ? null : dec.shards[id].body, base_rev: rec ? rec.rev : 0, supprime: sup };
   });
-  const garde = syGardeEnvoi(items);
+  let garde = syGardeEnvoi(items);
+  /* v4.168.3 — « Remplacer tout » supprime du cloud tout ce que le fichier n'a pas : la garde (plus de 5 suppressions)
+     refusait l'envoi puis RESTAURAIT le cloud, c'est-à-dire qu'elle défaisait l'import que l'utilisateur venait de
+     confirmer (les temps de coupe apparaissaient, puis disparaissaient). Désormais, juste après un import de ce type, on
+     DEMANDE : si oui, les suppressions partent par paquets de 5 (la limite du serveur) ; si non, le comportement
+     d'avant (rien d'envoyé, cloud rechargé). Hors import, la garde est inchangée. */
+  let suppAutorisees = false;
+  if(garde && !garde.tout && garde.nbSup > 0 && garde.nbVides <= SY_MAX_VIDES && syMem.importLe && (Date.now() - syMem.importLe) < 600000){
+    const ok = await dialogueConfirmer("Votre import « Remplacer tout » supprime " + garde.nbSup + " éléments du cloud : ce sont des scénarios ou des essais que le fichier reçu ne contient pas.\n\nSi vous refusez, l'import reste sur ce poste mais le cloud n'est pas modifié, et ce poste est resynchronisé avec lui (l'import est alors annulé ici aussi).\n\nLes anciennes versions restent dans l'historique du cloud.",
+      { titre: "Supprimer " + garde.nbSup + " éléments du cloud ?", okLabel: "Supprimer et envoyer", danger: true });
+    syMem.importLe = 0;
+    if(ok){ suppAutorisees = true; garde = null; journaliser("sync", "import confirmé par l'utilisateur : " + items.filter(it => it.supprime).length + " suppressions autorisées"); }
+  }
   if(garde){
     journaliser("sync", "envoi refusé par la garde : " + garde.motif + " (" + garde.ids.length + " enregistrement(s))");
     if(garde.tout){ syMem.erreur = "rien envoyé : " + garde.motif; syMem.attente = Object.keys(syEtat.sales).length; return true; }
@@ -25392,12 +25409,16 @@ async function syPousser(){
   }
   // envois par paquets d'environ 1,5 Mo
   const lots = []; let lot = [], poids = 0;
-  items.forEach(it => {
+  (suppAutorisees ? items.filter(it => !it.supprime) : items).forEach(it => {
     const p = JSON.stringify(it).length;
     if(lot.length && poids + p > 1500000){ lots.push(lot); lot = []; poids = 0; }
     lot.push(it); poids += p;
   });
   if(lot.length) lots.push(lot);
+  if(suppAutorisees){
+    const suppr = items.filter(it => it.supprime);
+    for(let i = 0; i < suppr.length; i += SY_MAX_SUPPR) lots.push(suppr.slice(i, i + SY_MAX_SUPPR));
+  }
   const conflitsServeur = [];
   for(const l of lots){
     const res = await syRpc("sync_push", { p_espace: SY_ESPACE, p_items: l });
@@ -30139,6 +30160,17 @@ function runTests(){
     const changes = Object.keys(d2.shards).filter(id => syHash(syCanon(d2.shards[id].body)) !== syHash(syCanon(d.shards[id].body)));
     ok("sync : modifier un champ d'essai ne change qu'UN enregistrement (celui du scénario)", changes, ["sc:O1:s1"]);
     ok("sync : l'empreinte ne dépend pas de l'ordre des clés", syHash(syCanon({ a:1, b:{ c:2, d:3 } })), syHash(syCanon({ b:{ d:3, c:2 }, a:1 })));
+    /* v4.168.3 — la garde d'envoi dit COMBIEN de suppressions elle refuse (la demande de confirmation après un import en dépend) */
+    {
+      const avantEx = syLocalEstExemple; syLocalEstExemple = () => false;
+      const sup = n => Array.from({ length: n }, (_, i) => ({ id: "x" + i, supprime: true, body: null, base_rev: 1 }));
+      const g7 = syGardeEnvoi(sup(7)), g5 = syGardeEnvoi(sup(5));
+      syLocalEstExemple = avantEx;
+      ok("sync garde 4.168.3 : 7 suppressions refusées avec leur nombre, 5 passent (limite du serveur)", [g7 && g7.nbSup, g7 && g7.nbVides, g5], [7, 0, null]);
+      ok("sync garde 4.168.3 : un import « Remplacer tout » note l'heure, et syPousser demande confirmation puis envoie par paquets de 5",
+         [typeof syMem.importLe, String(appliquerImport).indexOf("syMem.importLe = Date.now()") !== -1,
+          String(syPousser).indexOf("dialogueConfirmer") !== -1, String(syPousser).indexOf("SY_MAX_SUPPR") !== -1], ["number", true, true, true]);
+    }
     const fus = (b, l, di, pref) => { const c = []; return { v: syFusion(b, l, di, c, "", pref), c }; };
     let r = fus({ a:1, b:2 }, { a:1, b:3 }, { a:5, b:2 });
     ok("sync fusion : des champs différents modifiés des deux côtés se cumulent", [r.v, r.c.length], [{ a:5, b:3 }, 0]);

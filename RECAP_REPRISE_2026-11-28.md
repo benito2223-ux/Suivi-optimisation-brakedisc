@@ -6,11 +6,11 @@
 | Quoi | Valeur |
 |---|---|
 | **PROD** `suivi-optimisation-septfons.surge.sh` | **4.163.1** + checkup `2026-11-25.3` (16 fichiers vérifiés le 28/11) |
-| **DEV** `suivi-optimisation-projet.surge.sh` | **4.168.2** (déployé le 28/11 ; 6 fichiers identiques au build) |
+| **DEV** `suivi-optimisation-projet.surge.sh` | **4.168.2** déployé le 28/11 ; **4.168.3 commitée, PAS encore déployée** (import « Remplacer tout » vs garde de synchro) |
 | **Branche de travail** (dossier principal `C:\Users\Admin\Desktop\Stellantis_SeptFons`) | **`microscope-4.166`**, bâtie sur `prod-163-hotfix` (4.163.4) — poussée sur GitHub (dernier commit : v4.168.2, `625c9ac` + commit de documentation) |
 | 165 / `ux-rail` | **abandonnée** (moteur Conditions de coupe développé à part par Benjamin) |
 
-**Pas encore en PROD** (tout est sur DEV seulement) : 4.163.2 (onglets + bandeau), 4.163.3 (boutons Variante/Dupliquer/Supprimer à double validation, tuile « Bilan de l'OP », coupe pure dépliable, fil d'Ariane), 4.163.4 (alignement typographique), 4.166.0/.1 (Outils › Microscope + plein écran), 4.167.0 (microscope depuis un essai : photo rapide / image mesurée), 4.168.0 (courbe d'usure VB selon pièces + projection), 4.168.1 (étiquettes de mesures décalées du point de départ), 4.168.2 (correctifs microscope issus d'une revue : plein écran, survol bandeau, curseurs, trait de calibration, annuler une suppression, libellés). Détail de chaque version : `CHANGELOG.md`.
+**Pas encore en PROD** (tout est sur DEV seulement) : 4.163.2 (onglets + bandeau), 4.163.3 (boutons Variante/Dupliquer/Supprimer à double validation, tuile « Bilan de l'OP », coupe pure dépliable, fil d'Ariane), 4.163.4 (alignement typographique), 4.166.0/.1 (Outils › Microscope + plein écran), 4.167.0 (microscope depuis un essai : photo rapide / image mesurée), 4.168.0 (courbe d'usure VB selon pièces + projection), 4.168.1 (étiquettes de mesures décalées du point de départ), 4.168.2 (correctifs microscope issus d'une revue : plein écran, survol bandeau, curseurs, trait de calibration, annuler une suppression, libellés), 4.168.3 (import « Remplacer tout » : la garde de synchro demande confirmation au lieu de défaire l'import). Détail de chaque version : `CHANGELOG.md`.
 
 ## 2. Passer en PROD (quand Benjamin dit « oui »)
 Jeu complet de **16 fichiers** (pas moins !) : `node outils/build-coque.mjs` (créer un dossier `fonts/` vide avant, le supprimer après) → dossier de préparation = 10 fichiers de `dist/` + 6 fichiers checkup (`checkup.html`, `checkup.webmanifest`, `checkup-version.json`, `icons/checkup-192.png`, `checkup-512.png`, `checkup-512-maskable.png`, **blobs du commit `0ab66a5`**, build 2026-11-25.3) ; `index.html`/`service-worker.js`/`manifest.webmanifest`/icônes `icon-*` = tels qu'en ligne (curl) → `surge <dossier> suivi-optimisation-septfons.surge.sh` → **curl des 16 fichiers : 200 + md5 identiques** ; `ECHANGES.md`/`VERROU.md`/`.git/config` doivent rester en 404. Conseil donné à Benjamin : **essayer d'abord la caméra réelle sur le DEV**.
@@ -25,6 +25,8 @@ Restes de la revue de la 4.168.1 : **échelle du cartouche PNG après changement
 Courbe VB agrégée par scénario · raccourci microscope depuis la tuile logement · évolution « temps saisi figé » (mémoriser Vc/f à la mesure et recalculer) · restaurer sur le DEV l'OP30 et l'essai OP20 de 304x28 (seuls OP10/20/40 de base ont été recopiés depuis la PROD le 28/11 ; anciennes versions dans `sync_historique`).
 
 **Déployer le DEV** : `mkdir fonts` → `node outils/build-coque.mjs` → `rmdir fonts` → `surge dist suivi-optimisation-projet.surge.sh` (le DEV n'a PAS les fichiers checkup : `dist/` seul) → curl + md5 des 6 fichiers. `dist/` n'est pas versionné.
+
+**Piège n°8 (29/11)** — « Remplacer tout » sur le DEV : la garde de synchro (> 5 suppressions) annulait l'import en silence ; corrigé en 4.168.3 (confirmation puis suppressions par paquets de 5). Le cloud DEV porte 5 scénarios EMAG1 304x28RPE absents de la PROD : **exporter le DEV avant tout remplacement**. Les 4 scénarios de base PCI4 268 du cloud DEV ont été recopiés depuis la PROD le 29/11.
 
 ## 5. Sauvegardes (Benjamin veut « que les données ne se perdent jamais »)
 - **Automatique** : tâche Windows « SeptFons Backup Supabase » (12h30, 18h30, ouverture de session, rattrapage) → `scripts/backup_supabase_auto.py` → copie locale `C:\Users\Admin\SeptFons_Backups_local` **et** Google Drive `CERAMTEC/Suivi optimisation Sept Fons - Sauvegardes/auto` ; `STATUS.txt` doit dire OK. Doc : `BACKUP_AUTOMATIQUE.md`.

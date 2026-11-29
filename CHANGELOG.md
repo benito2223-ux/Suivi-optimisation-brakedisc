@@ -5,6 +5,15 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.168.3] — 2026-11-29 · Import « Remplacer tout » : la synchro ne le défait plus · Claude Code
+
+Signalé par Benjamin : sur le DEV, après import du JSON de la PROD, les temps de coupe de PCI 4 268 apparaissent puis disparaissent presque aussitôt.
+
+- **Cause** : `syGardeEnvoi` (v4.145, incident du 09/11) refuse un envoi de plus de 5 suppressions. « Remplacer tout » supprime du cloud tout ce que le fichier n'a pas ; la garde refusait l'envoi ENTIER puis re-tirait le cloud (`syEtat.curseur = 0`), c'est-à-dire qu'elle défaisait l'import confirmé. Message dans Options › cloud : « protection : N suppressions d'un coup — non envoyé, restauré depuis le cloud ». Reproduit dans le navigateur avec un faux serveur cloud (état réel du DEV).
+- **Correctif** (`syPousser`, `appliquerImport`) : un import « Remplacer tout » note l'heure (`syMem.importLe`). Si la garde se déclenche dans les 10 minutes, l'outil DEMANDE « Supprimer N éléments du cloud ? ». Oui : les suppressions partent **par paquets de 5** (limite du serveur `sync_push`, inchangée) ; non : comportement d'avant (rien d'envoyé, cloud rechargé). Hors import, la garde est strictement inchangée ; le seuil de 5 aussi, côté client et serveur.
+- **Données** : les 4 scénarios de base de PCI 4 268 (OP10/20/30/40) du cloud DEV ont été recopiés depuis la PROD (rev +1, 6/5/4/4 temps de coupe) ; anciennes versions dans `sync_historique`.
+- Tests : +2 (la garde rend `nbSup` / `nbVides` ; l'import note l'heure et `syPousser` confirme puis envoie par paquets) ; porte 4.145 du harnais adaptée (`let garde`). **1040 tests | 0 échec ×2.** Comportement vérifié sur faux serveur : oui → 116 suppressions envoyées par paquets de 5, temps conservés, cloud à jour ; non → comme avant.
+
 ## [4.168.2] — 2026-11-28 · Microscope : correctifs avant mise en prod · Claude Code
 
 Suite à une revue de la 4.168.1 sur le DEV (6 points confirmés dans le code et corrigés).

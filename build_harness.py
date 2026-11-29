@@ -1610,7 +1610,7 @@ try {
     const lire = function(f){ try { return fs.readFileSync(path.join(REPO, f), 'utf8'); } catch (e) { return ''; } };
     const html = lire('bilan_economique.html');
     if (html.indexOf('function syGardeEnvoi(') === -1) echecs.push('la garde d envoi a disparu');
-    if (html.indexOf('const garde = syGardeEnvoi(items);') === -1) echecs.push('syPousser n appelle plus la garde');
+    if (html.indexOf('let garde = syGardeEnvoi(items);') === -1) echecs.push('syPousser n appelle plus la garde');   /* 4.168.3 : let (confirmation après import) */
     if (html.indexOf('SY_MAX_SUPPR = 5') === -1) echecs.push('le plafond de suppressions a changé');
     if (!/syGardeEnvoi[\s\S]{0,200}syLocalEstExemple/.test(html)) echecs.push('la garde n interdit plus tout envoi depuis le jeu d exemple');
     const sql = lire('supabase/migrations/20261109_garde_suppression.sql');
