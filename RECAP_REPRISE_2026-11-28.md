@@ -6,7 +6,7 @@
 | Quoi | Valeur |
 |---|---|
 | **PROD** `suivi-optimisation-septfons.surge.sh` | **4.163.1** + checkup `2026-11-25.3` (16 fichiers vérifiés le 28/11) |
-| **DEV** `suivi-optimisation-projet.surge.sh` | **4.168.2** déployé le 28/11 ; **4.168.3 commitée, PAS encore déployée** (import « Remplacer tout » vs garde de synchro) |
+| **DEV** `suivi-optimisation-projet.surge.sh` | **4.168.2** déployé le 28/11 ; **4.168.3 déployée sur le DEV le 29/11** (6 fichiers identiques md5) (import « Remplacer tout » vs garde de synchro) |
 | **Branche de travail** (dossier principal `C:\Users\Admin\Desktop\Stellantis_SeptFons`) | **`microscope-4.166`**, bâtie sur `prod-163-hotfix` (4.163.4) — poussée sur GitHub (dernier commit : v4.168.2, `625c9ac` + commit de documentation) |
 | 165 / `ux-rail` | **abandonnée** (moteur Conditions de coupe développé à part par Benjamin) |
 
