@@ -7733,3 +7733,6 @@ Acte annoncé AVANT exécution : `surge dist suivi-optimisation-projet.surge.sh`
 
 ### 29/11/2026 — SeptFons-Dev (TIMON) — v4.170.0 : traces microscope plafonnées à 100 Ko sur le cloud (non déployé)
 Demande Benjamin (traces cloud partagées avec Matis, poids très réduit, original resté sur le PC). Écrit : `bilan_economique.html` (`compresserSousBudget`, `budgetDecision`, `BUDGET_PALIERS`, branchement dans `stockerPhotoEssai` pour `source === "microscope"` en mode cloud uniquement), CHANGELOG, NOUVEAUTES, 5 tests. Mesuré navigateur : 706 Ko → 91 Ko ; pire cas 2,3 Mo → 99 Ko. Circuit cloud/essai d'avant inchangé. DEV/PROD non touchées (DEV 4.169.0, PROD 4.163.1).
+
+### 29/11/2026 — Claude Code — DEV 4.170.0 déployé (ordre explicite de Benjamin : « oui »)
+Tests 1047 | 0 échec ×2 avant build. `surge dist suivi-optimisation-projet.surge.sh` : 7 fichiers 200 + md5 identiques, ECHANGES/VERROU/.git en 404. **DEV = 4.170.0 ; PROD inchangée : 4.163.1.**
