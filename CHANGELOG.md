@@ -5,6 +5,18 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.169.0] — 2026-11-29 · Microscope v2.4.0 : menu Export, critère d'usure repliable · SeptFons-Dev
+
+Demande Benjamin (29/11). **DEV seulement.** Fusionné sur le microscope 2.3.2 de la ligne (liaison aux essais, courbe d'usure, étiquettes conservées).
+
+### Ajouté
+- **Menu Export** (bouton « 💾 Export ▾ » en haut, remplace la carte Export) : format PNG / JPEG / WebP, taille (originale, 75 %, 50 %, 25 %, largeur 1600 ou 1024 px), qualité (JPEG/WebP), **bandeau oui/non**. Dimensions et poids estimés en direct (encodage réel). Réglages mémorisés (`mp_export`). « Copier le tableau » y est rangé.
+- **Critère d'usure repliable** (replié par défaut, seuil affiché sur la ligne).
+
+### Notes
+- Source : `microscope/index.html` (2.4.0), bloc embarqué régénéré par `outils/inclure_microscope.py`. L'envoi vers l'essai (`canvasAnnote`) est inchangé.
+- Le bandeau n'est retiré que de l'export fichier ; la photo envoyée à l'essai garde son comportement.
+
 ## [4.168.3] — 2026-11-29 · Import « Remplacer tout » : la synchro ne le défait plus · Claude Code
 
 Signalé par Benjamin : sur le DEV, après import du JSON de la PROD, les temps de coupe de PCI 4 268 apparaissent puis disparaissent presque aussitôt.

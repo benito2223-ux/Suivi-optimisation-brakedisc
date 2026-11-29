@@ -4,7 +4,7 @@
 | **Pris le** | — |
 | **Écrit dans** | — |
 | **Version visée** | — |
-| **Sujet** | *Personne n'écrit dans `bilan_economique.html`. Outil gelé. Dernier chantier : 4.166.0 Outils › Microscope (branche `microscope-4.166`, non déployé).* |
+| **Sujet** | *Personne n'écrit dans `bilan_economique.html`. Outil gelé. Dernier chantier : 4.169.0 Microscope (menu Export), branche `microscope-4.166`, non déployé.* |
 
 ---
 
