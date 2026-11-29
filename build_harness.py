@@ -2606,9 +2606,11 @@ try {
      Ecrit sans antislash : ce bloc traverse une chaine Python. */
   (function checkupAtelier(){
     const cp = require('child_process');
+    const path = require('path');
+    const REPO = __REPO__;
     let sortie = '', passe = true;
-    try { sortie = cp.execFileSync('node', ['scripts/test_checkup.js'], { encoding: 'utf8', timeout: 60000 }); }
-    catch (e) { passe = false; sortie = String(e.stdout || '') + String(e.stderr || ''); }
+    try { sortie = cp.execFileSync(process.execPath, [path.join(REPO, 'scripts', 'test_checkup.js')], { cwd: REPO, encoding: 'utf8', timeout: 60000 }); }
+    catch (e) { passe = false; sortie = String(e.stdout || '') + String(e.stderr || '') + String(e.message || ''); }
     const nl = String.fromCharCode(10);
     const lignes = sortie.split(nl).filter(l => l.indexOf('ECHEC') !== -1);
     if (!passe) r.echecs += Math.max(1, lignes.length);

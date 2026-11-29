@@ -23,6 +23,7 @@ Suite à l'audit de la 4.169.0 (constats vérifiés dans le code). **DEV uniquem
 
 ### Tests
 - +13 tests unitaires (`4.172 …`) couvrant `parseNombre`, bornes métier, battement/VE négatifs, défaut signé, total partiel + exclusion « moins cher », calculs témoins (`0,0750` vs `0,0725 €/pièce`, `8 700 €`, `+300 €`, `20,0 s` → `180 pièces/h`), et « Bilan de l'OP » replié par défaut.
+- La porte externe `checkup atelier` lance désormais son script par chemin absolu depuis le dépôt (`process.execPath` + `__REPO__`) : le harnais généré dans `%TEMP%` ne dépend plus du répertoire courant ni de la résolution de `node`.
 
 ### Benjamicro 2.6.0 (`microscope/`)
 - **Débrandage complet de la PWA autonome** : nom `Benjamicro`, éditeur « Développement Benjamin Rouquette », suppression de toutes les occurrences SPK/CeramTec, y compris les noms de variables CSS et le filigrane.
