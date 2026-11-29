@@ -316,6 +316,14 @@ for (const nom of ['index.html', 'manifest.webmanifest', 'service-worker.js']) {
   const src = path.join(RACINE, nom);
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(DIST, nom));
 }
+/* Benjamicro est une PWA autonome publiée sous /microscope/. On ne copie que
+   son paquet exécutable : l'image source haute définition reste dans le dépôt. */
+const microscopeDist = path.join(DIST, 'microscope');
+fs.rmSync(microscopeDist, { recursive: true, force: true });
+fs.mkdirSync(microscopeDist, { recursive: true });
+for (const nom of ['index.html', 'manifest.webmanifest', 'sw.js', 'icon-192.png', 'icon-512.png']) {
+  fs.copyFileSync(path.join(RACINE, 'microscope', nom), path.join(microscopeDist, nom));
+}
 fs.mkdirSync(path.join(DIST, 'icons'), { recursive: true });
 for (const f of fs.readdirSync(path.join(RACINE, 'icons'))) {
   fs.copyFileSync(path.join(RACINE, 'icons', f), path.join(DIST, 'icons', f));
@@ -345,6 +353,13 @@ const SURGEIGNORE = `# Deploiement verrouille (genere par outils/build-coque.mjs
 !icons/icon-192.png
 !icons/icon-512.png
 !icons/icon-512-maskable.png
+# Benjamicro : PWA autonome, sans marque tierce
+!microscope
+!microscope/index.html
+!microscope/manifest.webmanifest
+!microscope/sw.js
+!microscope/icon-192.png
+!microscope/icon-512.png
 # Polices : v4.112 — les 8 fichiers de la coque d'origine sont retires
 # (Barlow/Public Sans/IBM Plex mortes, l'app embarque ses polices en base64).
 # La ligne !fonts reste pour le jour ou une police de marque revient.

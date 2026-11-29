@@ -24,6 +24,10 @@ Suite à l'audit de la 4.169.0 (constats vérifiés dans le code). **DEV uniquem
 ### Tests
 - +13 tests unitaires (`4.172 …`) couvrant `parseNombre`, bornes métier, battement/VE négatifs, défaut signé, total partiel + exclusion « moins cher », calculs témoins (`0,0750` vs `0,0725 €/pièce`, `8 700 €`, `+300 €`, `20,0 s` → `180 pièces/h`), et « Bilan de l'OP » replié par défaut.
 
+### Benjamicro 2.6.0 (`microscope/`)
+- **Débrandage complet de la PWA autonome** : nom `Benjamicro`, éditeur « Développement Benjamin Rouquette », suppression de toutes les occurrences SPK/CeramTec, y compris les noms de variables CSS et le filigrane.
+- **Installation PWA complète** : manifeste, service worker hors ligne et icônes 192/512 dérivées du logo rétro. Le build publie désormais le paquet autonome sous `/microscope/` ; installation finale à faire depuis l'URL HTTPS DEV, pas depuis localhost.
+
 ## [4.171.2] — 2026-11-29 · Bandeau du scénario en mode Atelier · SeptFons-Dev
 
 Cause de « toujours beaucoup trop gros » (constatée dans le Chrome de Benjamin, mode Atelier mémorisé) : la règle générale du mode Atelier impose `min-height:56px !important` à tous les boutons, et écrasait la 4.171.1 (30 px, vue en mode Bureau seulement). **Non déployé.**
