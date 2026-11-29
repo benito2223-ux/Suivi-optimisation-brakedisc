@@ -6,7 +6,7 @@
 | Quoi | Valeur |
 |---|---|
 | **PROD** `suivi-optimisation-septfons.surge.sh` | **4.163.1** + checkup `2026-11-25.3` (16 fichiers vérifiés le 28/11) |
-| **DEV** `suivi-optimisation-projet.surge.sh` | **4.171.0 déployé le 29/11** (7 fichiers identiques md5 ; contient 4.166→4.171 : menu Export, traces cloud ≤ 100 Ko, tiroir Photos du logement). |
+| **DEV** `suivi-optimisation-projet.surge.sh` | **4.171.1 déployé le 29/11** (7 fichiers identiques md5 ; contient 4.166→4.171.1 : menu Export, traces cloud ≤ 100 Ko, tiroir Photos du logement). |
 | **Branche de travail** (dossier principal `C:\Users\Admin\Desktop\Stellantis_SeptFons`) | **`microscope-4.166`**, bâtie sur `prod-163-hotfix` (4.163.4) — poussée sur GitHub (dernier commit : v4.170.0, `2f98dd6`) |
 | 165 / `ux-rail` | **abandonnée** (moteur Conditions de coupe développé à part par Benjamin) |
 
