@@ -29,6 +29,11 @@ Suite à l'audit de la 4.169.0 (constats vérifiés dans le code). **DEV uniquem
 - **Débrandage complet de la PWA autonome** : nom `Benjamicro`, éditeur « Développement Benjamin Rouquette », suppression de toutes les occurrences SPK/CeramTec, y compris les noms de variables CSS et le filigrane.
 - **Installation PWA complète** : manifeste, service worker hors ligne et icônes 192/512 dérivées du logo rétro. Le build publie désormais le paquet autonome sous `/microscope/` ; installation finale à faire depuis l'URL HTTPS DEV, pas depuis localhost.
 
+## [4.172.0] — 2026-11-29 · MISE EN PRODUCTION de la ligne 4.163.2 → 4.171.2 · SeptFons-Dev
+
+Ordre explicite de Benjamin : passer la version DEV en PROD sous le numéro 4.172.0. Aucun changement de code par rapport à la 4.171.2 (numéro seul). Contenu : onglets + bandeau (4.163.2), boutons Variante/Dupliquer/Supprimer et Bilan de l'OP (4.163.3), alignement typographique (4.163.4), Outils › Microscope (4.166-4.170 : plein écran, liaison aux essais, courbe d'usure VB, menu Export, traces cloud ≤ 100 Ko), import « Remplacer tout » (4.168.3), tiroir Photos du logement (4.171.0), bandeau scénario compact (4.171.1-2).
+**Retour arrière** : la PROD d'avant (4.163.1) est sauvegardée octet pour octet dans `C:/Users/Admin/SeptFons_Backups_local/prod_4.163.1_2026-11-29` (16 fichiers + MD5.txt) et étiquetée `prod-4.163.1` dans git (code). Les données écrites par la 4.172 (champs `photos` des logements) sont ignorées sans dommage par la 4.163.1.
+
 ## [4.171.2] — 2026-11-29 · Bandeau du scénario en mode Atelier · SeptFons-Dev
 
 Cause de « toujours beaucoup trop gros » (constatée dans le Chrome de Benjamin, mode Atelier mémorisé) : la règle générale du mode Atelier impose `min-height:56px !important` à tous les boutons, et écrasait la 4.171.1 (30 px, vue en mode Bureau seulement). **Non déployé.**
