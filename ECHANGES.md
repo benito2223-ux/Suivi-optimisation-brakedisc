@@ -7748,3 +7748,6 @@ Demande Benjamin (tuiles Variante/Dupliquer/Supprimer trop grosses, sans lien av
 
 ### 29/11/2026 — Claude Code — DEV 4.171.1 déployé (ordre explicite de Benjamin : « Oui, DEV »)
 Tests 1057 | 0 échec. 7 fichiers identiques md5, ECHANGES/VERROU/.git en 404. **DEV = 4.171.1 ; PROD inchangée : 4.163.1.**
+
+### 29/11/2026 — Claude Code — v4.171.2 : bandeau scénario en mode Atelier (non déployé)
+Retour Benjamin « toujours beaucoup trop gros » ; relu dans son Chrome (DEV 4.171.1). **Cause** : son navigateur est en mode Atelier (mémorisé), dont la règle `min-height:56px !important` sur tout bouton écrasait la 4.171.1 (30 px, vue en mode Bureau). Correctif `spk-app.css` : en Atelier, les 3 boutons + le sélecteur de statut du scénario plafonnés à 36 px. Aperçu injecté dans son onglet (36 px, retiré ensuite, rien changé dans ses réglages). Harnais 1057 | 0 échec ×2. **DEV 4.171.1 ; PROD 4.163.1.**

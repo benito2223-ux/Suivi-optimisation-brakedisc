@@ -5,6 +5,13 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.171.2] — 2026-11-29 · Bandeau du scénario en mode Atelier · SeptFons-Dev
+
+Cause de « toujours beaucoup trop gros » (constatée dans le Chrome de Benjamin, mode Atelier mémorisé) : la règle générale du mode Atelier impose `min-height:56px !important` à tous les boutons, et écrasait la 4.171.1 (30 px, vue en mode Bureau seulement). **Non déployé.**
+
+### Modifié (`spk-app.css`)
+- En mode Atelier, Variante / Dupliquer / Supprimer et le sélecteur de statut du scénario sont plafonnés à 36 px (sélecteur à ID, `!important`). Mode Bureau inchangé (30 px).
+
 ## [4.171.1] — 2026-11-29 · Bandeau du scénario : boutons uniformisés · SeptFons-Dev
 
 Demande Benjamin : les tuiles Variante / Dupliquer / Supprimer étaient beaucoup trop grosses et sans lien graphique avec le chemin Ligne › Disque › OP › Scénario. **Non déployé.**

@@ -4544,6 +4544,10 @@ body.atelier-on #bandeauPremiere, body.atelier-on .spk-conseil-ios{ display:none
 #scenarioDetail .scenario-head .sc-actions button:active{ transform:scale(.97); box-shadow:0 1px 2px rgba(15,20,25,.06); }
 #scenarioDetail .scenario-head .sc-actions button:focus-visible{ outline:2px solid var(--blue); outline-offset:2px; }
 #scenarioDetail .scenario-head .sc-actions button:disabled{ opacity:.4; transform:none; box-shadow:none; cursor:not-allowed; }
+/* v4.171.2 — en MODE ATELIER, la règle générale impose 56 px à TOUT bouton (gants) : ces trois actions de gestion du scénario n'ont pas besoin d'une cible de gant, et rendaient le bandeau énorme. On les plafonne à 36 px, comme le sélecteur de statut voisin. */
+html[data-mode="atelier"] #scenarioDetail .scenario-head .sc-actions button,
+html[data-mode="atelier"] #scenarioDetail .scenario-head .statut-select{ min-height:36px !important; }
+html[data-mode="atelier"] #scenarioDetail .scenario-head .sc-actions button{ padding:0 14px; }
 @media (max-width:640px){ #scenarioDetail .scenario-head .sc-actions{ width:100%; } #scenarioDetail .scenario-head .sc-actions button{ flex:1 1 0; padding:0 8px; } }
 
 /* B. Tuile « Bilan de l'OP » : les temps de coupe pure des scénarios, comparés à la base */
