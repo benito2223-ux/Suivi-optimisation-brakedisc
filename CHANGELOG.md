@@ -5,6 +5,20 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.171.0] — 2026-11-29 · Tiroir « Photos du logement » + microscope depuis un logement ou un scénario · SeptFons-Dev
+
+Demande Benjamin : exporter directement une image du microscope à l'endroit où on l'a ouvert (logement, scénario), avec un tiroir indépendant des essais. **Non déployé.**
+
+### Ajouté
+- **Tiroir « 📷 Photos du logement »** au bas de chaque fiche logement (`photosLogementHTML`) : vignettes, légende, pièces produites (photos microscope), suppression, agrandissement, ajout de fichiers, courbe d'usure VB selon les pièces. Les photos vivent dans `l.photos` (donc dans le scénario : cloud, export, sauvegardes), stockées comme celles d'un essai (`stockerPhotoDans`, partagé avec `stockerPhotoEssai`).
+- **Bouton 🔬 Microscope** sur le logement et sur la barre du scénario : l'image part dans le tiroir du logement (choisi dans la liste côté scénario). `mcCtx` accepte `{scId, logementId}` en plus de `{scId, essaiId}`.
+- **Microscope v2.5.0** (fichier autonome inchangé dans son usage) : l'hôte peut demander un logement (`logementRequis`, `logementId`) ; la carte devient « Enregistrer dans le logement », sans l'option « aucun ». Sans hôte, rien ne change.
+
+### Garde-fous
+- Variante / déclinaison de scénario : `photos: []` sur les logements copiés (un fichier, un seul propriétaire). Fusion de doublons de logements : les photos des deux sont conservées.
+- Non couvert : la fusion classeur Matis (`fusionAppaireLogements`) et la duplication simple d'un scénario partagent les références de photos comme elles le faisaient déjà pour les essais ; supprimer un logement laisse les fichiers dans le bucket (l'annulation doit pouvoir les restaurer).
+- Tests : +8 (`tiroir logement`, `variante`, `doublons de logements`).
+
 ## [4.170.0] — 2026-11-29 · Microscope : traces cloud plafonnées à 100 Ko · SeptFons-Dev
 
 Demande Benjamin : traces synchronisées entre Matis et lui, images très légères pour ne jamais saturer le stockage, original de bonne qualité resté sur le PC. **Non déployé.**

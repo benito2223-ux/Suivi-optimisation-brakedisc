@@ -204,7 +204,7 @@ details.fold .fold-body{display:flex; flex-direction:column; gap:9px; padding:2p
 
   <aside>
     <div class="card" id="hostCard" hidden>
-      <h2>📥 Enregistrer dans l'essai</h2>
+      <h2 id="hostTitre">📥 Enregistrer dans l'essai</h2>
       <div class="hint" id="hostCtx"></div>
       <div class="row"><label class="hint" for="hostLog">Logement</label> <select id="hostLog"></select></div>
       <div class="row"><label class="hint" for="hostPieces" title="Nombre de pièces usinées par cette arête au moment de la photo : c'est l'abscisse de la courbe d'usure VB.">Pièces produites</label> <input type="number" id="hostPieces" min="0" step="1" placeholder="ex. 600" style="width:90px"></div>
@@ -271,7 +271,7 @@ details.fold .fold-body{display:flex; flex-direction:column; gap:9px; padding:2p
 
 <script>
 'use strict';
-const VERSION = '2.4.0';
+const VERSION = '2.5.0';
 const $ = id => document.getElementById(id);
 const video = $('video'), cv = $('cv'), ctx = cv.getContext('2d');
 const viewport = $('viewport'), stage = $('stage');
@@ -983,8 +983,9 @@ function setExpStatus(msg, err) { const el = $('expStatus'); el.textContent = ms
    Hors de l'outil (fichier autonome), rien de tout cela n'apparaît : la carte « Enregistrer dans l'essai »
    reste cachée tant que l'hôte n'a pas envoyé son contexte. Échanges par postMessage :
      iframe → hôte : {type:'mc:pret'} · {type:'mc:photo', mode, image(JPEG dataURL), mesures[], calibration, seuilVB, logementId}
-     hôte → iframe : {type:'mc:ctx', essai, scenario, logements[{id,lib}]} · {type:'mc:ok', n} · {type:'mc:err', msg} */
+     hôte → iframe : {type:'mc:ctx', essai, scenario, logements[{id,lib}], logementId?, logementRequis?} · {type:'mc:ok', n} · {type:'mc:err', msg} */
 const HOTE = (window.parent && window.parent !== window) ? window.parent : null;
+let cibleLogement = false;   // vrai quand l'hôte demande un logement (tiroir photos du logement)
 function setHostStatus(msg, err) { const el = $('hostStatus'); el.textContent = msg || ''; el.classList.toggle('err', !!err); }
 function mesuresActuelles() {
   const vbMax = parseFloat($('vbMax').value) || 0.3;
@@ -1015,6 +1016,7 @@ function canvasApercu() {
 }
 function envoyerHote(mode) {
   if (!HOTE) return;
+  if (cibleLogement && !$('hostLog').value) { setHostStatus('Choisis le logement dans la liste.', true); return; }
   const canvas = mode === 'apercu' ? canvasApercu() : (frozen && displayCanvas ? canvasAnnote() : null);
   if (!canvas) { setHostStatus(mode === 'apercu' ? "Pas d’image : branche la caméra ou ouvre une image." : "Fige d’abord l’image.", true); return; }
   const mesures = mode === 'apercu' ? [] : mesuresActuelles();
@@ -1035,9 +1037,13 @@ window.addEventListener('message', e => {
   if (d.type === 'mc:ctx') {
     $('hostCard').hidden = false;
     $('hostCtx').textContent = (d.essai || 'Essai') + (d.scenario ? ' — ' + d.scenario : '');
-    $('hostLog').innerHTML = '<option value="">— aucun (aperçu général)</option>' + (d.logements || []).map(l => `<option value="${esc(l.id)}">${esc(l.lib)}</option>`).join('');
+    /* v2.5.0 — destination « logement » : l'hôte range la photo dans le tiroir du logement choisi (pas d'essai). */
+    cibleLogement = !!d.logementRequis;
+    $('hostTitre').textContent = cibleLogement ? '📥 Enregistrer dans le logement' : "📥 Enregistrer dans l'essai";
+    $('hostLog').innerHTML = (cibleLogement ? '<option value="">— choisis le logement</option>' : '<option value="">— aucun (aperçu général)</option>') + (d.logements || []).map(l => `<option value="${esc(l.id)}">${esc(l.lib)}</option>`).join('');
+    if (d.logementId) $('hostLog').value = d.logementId;
   } else if (d.type === 'mc:ok') {
-    setHostStatus("✓ Ajoutée à l’essai (" + d.n + ' photo' + (d.n > 1 ? 's' : '') + ' au total).');
+    setHostStatus((cibleLogement ? "✓ Ajoutée au logement (" : "✓ Ajoutée à l’essai (") + d.n + ' photo' + (d.n > 1 ? 's' : '') + ' au total).');
   } else if (d.type === 'mc:err') {
     setHostStatus(d.msg || "Échec de l’enregistrement.", true);
   }
