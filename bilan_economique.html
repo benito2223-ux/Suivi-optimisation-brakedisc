@@ -3513,7 +3513,9 @@ async function stockerPhotoEssai(sc, es, fichier, extras){
   const versCloud = !photosDirHandle && !!cloudSession;
   if(!photosDirHandle && !versCloud) throw new Error("ni dossier photos connecté ni cloud : connecte l'un des deux (Options)");
   if(!es.photos) es.photos = [];
-  const blob = await compressImageFile(fichier, photosDirHandle ? 1600 : 1280, photosDirHandle ? 0.82 : 0.75);
+  const blob = (versCloud && extras && extras.source === "microscope")
+    ? await compresserSousBudget(fichier, CLOUD_BUDGET_MICRO_KO)
+    : await compressImageFile(fichier, photosDirHandle ? 1600 : 1280, photosDirHandle ? 0.82 : 0.75);
   const stamp = Date.now() + "-" + Math.random().toString(36).slice(2,6);
   let filename, photo;
   if(photosDirHandle){
@@ -3550,6 +3552,25 @@ function compressImageFile(file, maxDim, quality){
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("lecture image échouée")); };
     img.src = url;
   });
+}
+/* v4.170.0 — BUDGET DE POIDS pour les traces du microscope sur le cloud : le stockage ne doit jamais
+   saturer. On essaie des paliers de plus en plus légers jusqu'à passer sous le plafond (100 Ko) ; si
+   même le dernier palier le dépasse, on garde le plus léger. Les mesures (VB, entaille…) sont dans
+   la fiche de la photo sous forme de chiffres : l'image n'a pas besoin d'être lourde. L'original de
+   bonne qualité reste sur l'ordinateur (export du microscope). */
+const CLOUD_BUDGET_MICRO_KO = 100;
+const BUDGET_PALIERS = [[1280, 0.75], [1280, 0.62], [1280, 0.5], [1024, 0.6], [1024, 0.5], [800, 0.55], [800, 0.45]];
+function budgetDecision(taille, maxOctets, i){
+  if(taille <= maxOctets) return "garder";
+  return i >= BUDGET_PALIERS.length - 1 ? "dernier" : "suivant";
+}
+async function compresserSousBudget(fichier, maxKo){
+  let blob = null;
+  for(let i = 0; i < BUDGET_PALIERS.length; i++){
+    blob = await compressImageFile(fichier, BUDGET_PALIERS[i][0], BUDGET_PALIERS[i][1]);
+    if(budgetDecision(blob.size, maxKo * 1024, i) !== "suivant") break;
+  }
+  return blob;
 }
 async function connectPhotosDir(){
   if(!fsPhotosSupported()){
@@ -15535,6 +15556,11 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.170.0", date:"29/11/2026", points:[
+    "<b>Microscope : les images envoyées dans l'essai (cloud) sont plafonnées à 100 Ko.</b> L'outil essaie des qualités et des tailles de plus en plus légères jusqu'à passer sous ce poids, pour ne jamais saturer le stockage partagé.",
+    "<b>Les mesures restent des chiffres</b> (VB, entaille, longueur, pièces produites) dans la fiche de la photo : Matis et vous les retrouvez à l'identique, sans dépendre de la finesse de l'image.",
+    "L'image d'origine en bonne qualité reste sur l'ordinateur : elle s'obtient par le bouton Export du microscope."
+  ]},
   { version:"4.169.0", date:"29/11/2026", points:[
     "<b>Microscope : l'export a son menu.</b> Le bouton « Export » est en haut de l'écran du microscope. Il propose le format (PNG, JPEG ou WebP), la taille (originale, 75 %, 50 %, 25 % ou une largeur fixe) et la qualité, avec le poids du fichier annoncé avant d'exporter.",
     "<b>Le bandeau (échelle, date, mesures) devient facultatif</b> : « oui » pour une image documentée, « non » pour l'image seule. Vos choix sont mémorisés.",
@@ -16562,7 +16588,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.169.0";
+const TOOL_VERSION = "4.170.0";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -26132,7 +26158,7 @@ const PROMESSES_UI = [
   { porte:"💰 Simulateur prix (accueil)", fns:["ouvrirSimul", "renderSimul", "plaquettesCommunes", "simulHTML", "simulRecalcul"] },
   { porte:"⇄ Réattribuer un essai", fns:["reattribuerEssai"] },
   { porte:"💶 Économie de la ligne (Outils)", fns:["ouvrirEconomie", "renderEconomie", "economieModele", "economieEcrire", "economieSaisies"] },
-  { porte:"🔬 Microscope (Outils) : contrôle d'usure des plaquettes", fns:["ouvrirMicroscope", "mcDocument", "mcSource", "mcFontFaces", "mcFermer"] },
+  { porte:"🔬 Microscope (Outils) : contrôle d'usure des plaquettes", fns:["ouvrirMicroscope", "compresserSousBudget", "budgetDecision", "mcDocument", "mcSource", "mcFontFaces", "mcFermer"] },
   { porte:"✅ Checkup (Outils) : consulter, filtrer, exporter Excel", fns:["ouvrirCheckup", "renderCheckup", "checkupCharger", "checkupVueHTML", "checkupFiltrer", "checkupKpi", "checkupGrouper", "checkupExporter", "checkupXlsx"] },
   { porte:"📚 Catalogue (accueil)", fns:["ouvrirCatalogue", "renderCatalogue", "catalogueSeed", "catalogueAppliquer", "catalogueCSV", "catalogueDepuisCSV"] },
   { porte:"⚔️ Plan de conversion (accueil)", fns:["ouvrirPlan", "renderPlan", "planLignes", "planHTML", "planCSV"] },
@@ -30165,6 +30191,16 @@ function runTests(){
     const changes = Object.keys(d2.shards).filter(id => syHash(syCanon(d2.shards[id].body)) !== syHash(syCanon(d.shards[id].body)));
     ok("sync : modifier un champ d'essai ne change qu'UN enregistrement (celui du scénario)", changes, ["sc:O1:s1"]);
     ok("sync : l'empreinte ne dépend pas de l'ordre des clés", syHash(syCanon({ a:1, b:{ c:2, d:3 } })), syHash(syCanon({ b:{ d:3, c:2 }, a:1 })));
+    /* v4.170.0 — budget de poids des traces microscope sur le cloud */
+    {
+      const mx = 100 * 1024;
+      ok("budget photo : sous le plafond on garde", budgetDecision(90 * 1024, mx, 0), "garder");
+      ok("budget photo : au-dessus on essaie un palier plus léger", budgetDecision(250 * 1024, mx, 2), "suivant");
+      ok("budget photo : le dernier palier est gardé même au-dessus (jamais de boucle infinie)", budgetDecision(250 * 1024, mx, BUDGET_PALIERS.length - 1), "dernier");
+      ok("budget photo : les paliers ne grossissent jamais (dimension puis qualité décroissantes)",
+        BUDGET_PALIERS.every((p, i) => i === 0 || p[0] < BUDGET_PALIERS[i - 1][0] || (p[0] === BUDGET_PALIERS[i - 1][0] && p[1] < BUDGET_PALIERS[i - 1][1])), true);
+      ok("budget photo : plafond du microscope = 100 Ko", CLOUD_BUDGET_MICRO_KO, 100);
+    }
     /* v4.168.3 — la garde d'envoi dit COMBIEN de suppressions elle refuse (la demande de confirmation après un import en dépend) */
     {
       const avantEx = syLocalEstExemple; syLocalEstExemple = () => false;

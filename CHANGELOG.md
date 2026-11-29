@@ -5,6 +5,18 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.170.0] — 2026-11-29 · Microscope : traces cloud plafonnées à 100 Ko · SeptFons-Dev
+
+Demande Benjamin : traces synchronisées entre Matis et lui, images très légères pour ne jamais saturer le stockage, original de bonne qualité resté sur le PC. **Non déployé.**
+
+### Ajouté
+- **Budget de poids** (`compresserSousBudget`, `budgetDecision`, `BUDGET_PALIERS`, `CLOUD_BUDGET_MICRO_KO = 100`) : une image du microscope envoyée dans un essai en mode cloud est compressée par paliers (1280→1024→800 px, qualité 75→45 %) jusqu'à passer sous 100 Ko ; si aucun palier n'y arrive, le plus léger est gardé. Mesuré dans le navigateur : image réaliste 2048×1536 de 706 Ko → **91 Ko** (1280×960) ; pire cas (bruit, 2,3 Mo) → **99 Ko** (800×600).
+- 5 tests (`budget photo : …`). Les photos hors microscope et le mode « dossier local » gardent leur compression d'avant (1280 px / 75 % cloud ; 1600 px / 82 % dossier).
+
+### Inchangé (déjà en place, vérifié dans le code)
+- Synchronisation Matis / Benjamin : la photo va dans le bucket cloud privé (`es.id/…`) et sa fiche (légende, mesures VB, pièces produites, calibration) dans l'essai, qui se synchronise comme le reste. Les mesures sont des chiffres : elles ne dépendent pas de la finesse de l'image.
+- L'original de bonne qualité : bouton Export du microscope (PNG/JPEG/WebP, taille et bandeau au choix), enregistré sur l'ordinateur.
+
 ## [4.169.0] — 2026-11-29 · Microscope v2.4.0 : menu Export, critère d'usure repliable · SeptFons-Dev
 
 Demande Benjamin (29/11). **DEV seulement.** Fusionné sur le microscope 2.3.2 de la ligne (liaison aux essais, courbe d'usure, étiquettes conservées).
