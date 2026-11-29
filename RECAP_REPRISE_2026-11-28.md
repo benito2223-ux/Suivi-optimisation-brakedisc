@@ -1,4 +1,4 @@
-# REPRISE DE SESSION — état exact au 28/11/2026 (fin de journée, mis à jour après la 4.168.2)
+# REPRISE DE SESSION — état exact au 28/11/2026 (fin de journée, mis à jour après la 4.170.0, 29/11)
 
 **À lire en premier par toute nouvelle session / tout agent.** Complète `RECAP_AGENTS_2026-11-28.md` (précautions générales, toujours valables) ; en cas de contradiction, CE fichier prévaut pour l'état des versions.
 
@@ -6,11 +6,11 @@
 | Quoi | Valeur |
 |---|---|
 | **PROD** `suivi-optimisation-septfons.surge.sh` | **4.163.1** + checkup `2026-11-25.3` (16 fichiers vérifiés le 28/11) |
-| **DEV** `suivi-optimisation-projet.surge.sh` | **4.168.2** déployé le 28/11 ; **4.168.3 déployée sur le DEV le 29/11** (6 fichiers identiques md5) (import « Remplacer tout » vs garde de synchro) |
-| **Branche de travail** (dossier principal `C:\Users\Admin\Desktop\Stellantis_SeptFons`) | **`microscope-4.166`**, bâtie sur `prod-163-hotfix` (4.163.4) — poussée sur GitHub (dernier commit : v4.168.2, `625c9ac` + commit de documentation) |
+| **DEV** `suivi-optimisation-projet.surge.sh` | **4.169.0 déployé le 29/11** (7 fichiers identiques md5 ; contient 4.166→4.169 : menu Export du microscope). **4.170.0 (traces microscope plafonnées à 100 Ko sur le cloud) : commitée, NON déployée.** |
+| **Branche de travail** (dossier principal `C:\Users\Admin\Desktop\Stellantis_SeptFons`) | **`microscope-4.166`**, bâtie sur `prod-163-hotfix` (4.163.4) — poussée sur GitHub (dernier commit : v4.170.0, `2f98dd6`) |
 | 165 / `ux-rail` | **abandonnée** (moteur Conditions de coupe développé à part par Benjamin) |
 
-**Pas encore en PROD** (tout est sur DEV seulement) : 4.163.2 (onglets + bandeau), 4.163.3 (boutons Variante/Dupliquer/Supprimer à double validation, tuile « Bilan de l'OP », coupe pure dépliable, fil d'Ariane), 4.163.4 (alignement typographique), 4.166.0/.1 (Outils › Microscope + plein écran), 4.167.0 (microscope depuis un essai : photo rapide / image mesurée), 4.168.0 (courbe d'usure VB selon pièces + projection), 4.168.1 (étiquettes de mesures décalées du point de départ), 4.168.2 (correctifs microscope issus d'une revue : plein écran, survol bandeau, curseurs, trait de calibration, annuler une suppression, libellés), 4.168.3 (import « Remplacer tout » : la garde de synchro demande confirmation au lieu de défaire l'import). Détail de chaque version : `CHANGELOG.md`.
+**Pas encore en PROD** (tout est sur DEV seulement) : 4.163.2 (onglets + bandeau), 4.163.3 (boutons Variante/Dupliquer/Supprimer à double validation, tuile « Bilan de l'OP », coupe pure dépliable, fil d'Ariane), 4.163.4 (alignement typographique), 4.166.0/.1 (Outils › Microscope + plein écran), 4.167.0 (microscope depuis un essai : photo rapide / image mesurée), 4.168.0 (courbe d'usure VB selon pièces + projection), 4.168.1 (étiquettes de mesures décalées du point de départ), 4.168.2 (correctifs microscope issus d'une revue : plein écran, survol bandeau, curseurs, trait de calibration, annuler une suppression, libellés), 4.168.3 (import « Remplacer tout » : la garde de synchro demande confirmation au lieu de défaire l'import), 4.169.0 (microscope v2.4.0 : menu Export, critère d'usure repliable — déjà sur DEV), 4.170.0 (traces cloud ≤ 100 Ko — pas encore sur DEV). Détail de chaque version : `CHANGELOG.md`.
 
 ## 2. Passer en PROD (quand Benjamin dit « oui »)
 Jeu complet de **16 fichiers** (pas moins !) : `node outils/build-coque.mjs` (créer un dossier `fonts/` vide avant, le supprimer après) → dossier de préparation = 10 fichiers de `dist/` + 6 fichiers checkup (`checkup.html`, `checkup.webmanifest`, `checkup-version.json`, `icons/checkup-192.png`, `checkup-512.png`, `checkup-512-maskable.png`, **blobs du commit `0ab66a5`**, build 2026-11-25.3) ; `index.html`/`service-worker.js`/`manifest.webmanifest`/icônes `icon-*` = tels qu'en ligne (curl) → `surge <dossier> suivi-optimisation-septfons.surge.sh` → **curl des 16 fichiers : 200 + md5 identiques** ; `ECHANGES.md`/`VERROU.md`/`.git/config` doivent rester en 404. Conseil donné à Benjamin : **essayer d'abord la caméra réelle sur le DEV**.
