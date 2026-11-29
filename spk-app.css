@@ -4645,3 +4645,167 @@ html[data-mode="atelier"] #scenarioDetail .scenario-head .sc-actions button{ pad
 /* tuiles logement : chiffres et libellés au pas */
 .ap-tuile .ap-c .ap-v{ font-weight:600; }
 .ap-tuile .ap-chevron{ font-family:var(--font-body); font-weight:400; }
+
+/* ==========================================================================
+   v4.172.0 — EFFETS APPLE-LIKE GÉNÉRALISÉS, BILAN DE L'OP REPLIABLE,
+   TUILES LOGEMENTS PROD 4.163 & VALIDATION SAISIE NUMÉRIQUE
+   Reprend le langage de scratch_design_apple_themes.html (verre dépoli,
+   ombres douces, élévation courte, cohérence clair/sombre, Mode Atelier intact).
+   ========================================================================== */
+:root {
+  --apple-dur-fast: 120ms;
+  --apple-dur-base: 200ms;
+  --apple-ease: cubic-bezier(.22, 1, .36, 1);
+  --apple-shadow-1: 0 1px 2px rgba(0, 0, 0, .05), 0 1px 1px rgba(0, 0, 0, .03);
+  --apple-shadow-2: 0 6px 18px rgba(0, 0, 0, .08), 0 2px 5px rgba(0, 0, 0, .05);
+  --apple-glass: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --apple-shadow-1: 0 1px 3px rgba(0, 0, 0, .45);
+    --apple-shadow-2: 0 8px 24px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .35);
+    --apple-glass: color-mix(in srgb, var(--surface) 86%, transparent);
+  }
+}
+:root[data-theme='dark'] {
+  --apple-shadow-1: 0 1px 3px rgba(0, 0, 0, .45);
+  --apple-shadow-2: 0 8px 24px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .35);
+  --apple-glass: color-mix(in srgb, var(--surface) 86%, transparent);
+}
+
+/* Chiffres tabulaires & champs numériques text/decimal */
+input[data-num="1"] { font-variant-numeric: tabular-nums; }
+input.input-invalide {
+  border-color: var(--red) !important;
+  background: var(--red-bg) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 28%, transparent) !important;
+}
+
+/* 1. Bilan de l'OP — replié par défaut, dépliable d'un clic */
+details.hero.hero-collapsible {
+  background: var(--apple-glass);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border-radius: 14px;
+  box-shadow: var(--apple-shadow-1);
+  transition: box-shadow var(--apple-dur-base) var(--apple-ease), border-color var(--apple-dur-base) ease;
+}
+details.hero.hero-collapsible:not([open]) {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+details.hero.hero-collapsible > summary.hero-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  padding: 2px 0;
+}
+details.hero.hero-collapsible > summary.hero-summary::-webkit-details-marker { display: none; }
+.hero-titre-bilan {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.hero-titre-bilan::after {
+  content: "";
+  width: 22px;
+  height: 2px;
+  background: var(--red);
+  border-radius: 2px;
+}
+.hero-summary-resume {
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-faint);
+  margin-left: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+details.hero.hero-collapsible[open] .hero-summary-resume { opacity: .65; }
+.hero-chevron {
+  margin-left: auto;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--ink-faint);
+  transition: transform var(--apple-dur-base) var(--apple-ease), color var(--apple-dur-fast) ease;
+}
+details.hero.hero-collapsible[open] .hero-chevron {
+  transform: rotate(90deg);
+  color: var(--blue);
+}
+details.hero.hero-collapsible > .hero-body {
+  padding-top: 12px;
+}
+
+/* 2. Langage Apple-like généralisé à TOUTES les tuiles & cartes
+   (scénarios, logements, outils, essais, tuiles de pied) */
+.tab-card,
+.ap-grille .ap-tuile,
+.outil-carte,
+.logement-bloc,
+.essai-card,
+.scenario-foot .foot-cell,
+.foot-sec-item {
+  background: var(--apple-glass);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: var(--apple-shadow-1);
+  border-radius: 12px;
+}
+.tab-card,
+.outil-carte,
+.logement-bloc,
+.essai-card,
+.scenario-foot .foot-cell,
+.foot-sec-item {
+  transition: transform var(--apple-dur-base) var(--apple-ease),
+              box-shadow var(--apple-dur-base) var(--apple-ease),
+              border-color var(--apple-dur-fast) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tab-card:hover,
+  .outil-carte:hover,
+  .essai-card:hover,
+  .scenario-foot .foot-cell:hover,
+  .foot-sec-item:hover,
+  details.hero.hero-collapsible:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--apple-shadow-2);
+  }
+  .tab-card:active,
+  .scenario-foot .foot-cell-annuel:active,
+  .scenario-foot .foot-cell-tc:active {
+    transform: translateY(0) scale(.992);
+    transition-duration: var(--apple-dur-fast);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  details.hero.hero-collapsible,
+  .hero-chevron,
+  .tab-card,
+  .outil-carte,
+  .logement-bloc,
+  .essai-card,
+  .scenario-foot .foot-cell,
+  .foot-sec-item {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* 3. Tuiles logements = rendu PROD 4.163 préservé (mise en forme + valeurs légèrement grises) */
+.ap-grille .ap-tuile { border-radius: 10px; }
+.ap-tuile .ap-c .ap-v { font-size: 17px; font-weight: 600; color: var(--ink-soft); }
+.ap-tuile .ap-c.ap-cout .ap-v { font-size: 24px; font-weight: 600; color: var(--blue); }
+.ap-tuile .ap-c .ap-v small { font-size: 10.5px; color: var(--ink-faint); }

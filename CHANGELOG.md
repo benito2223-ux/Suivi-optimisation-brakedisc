@@ -5,6 +5,25 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.172.0] — 2026-11-29 · Passe 1 fiabilité des chiffres + Habillage Apple-like / Bilan OP plié / Tuiles logements 4.163 · SeptFons-Dev
+
+Suite à l'audit de la 4.169.0 (constats vérifiés dans le code). **DEV uniquement — PROD non touchée (4.163.1).**
+
+### Fiabilité des chiffres (`bilan_economique.html`)
+- **Parseur numérique unique (`parseNombre`, `bornesChamp`, `lireChampNumerique`)** : toutes les saisies numériques (prix, arêtes, charnière, durées, cycles, cadences, volumes, prélèvements, limites, options, atelier, plan) passent par un seul helper acceptant virgule (`48,5`) et point (`48.5`) sans jamais perdre la virgule, et refusant les valeurs non numériques, non finies ou scientifiques (`1e100`). Les champs décimaux passent en `type="text" inputmode="decimal" data-num="1"` pour éviter que `<input type="number">` ne supprime silencieusement la virgule selon la locale.
+- **Validation métier à l'enregistrement et à l'évaluation** : battement et VE (amplitudes) ≥ 0 obligatoires (`-0.01`/`-0.02` refusés ou marqués `Invalide`, jamais `OK`) ; les critères déclarés « défaut signé » (`miniActif`) conservent leur logique min/max. Bornes générales : prix ≥ 0, durées > 0, production > 0, arêtes > 0, pièces/arête > 0.
+- **Total partiel explicite (`scenarioCoutInfo`, `coutsDetail.partiel`)** : si un logement manque de prix ou de charnière, la tuile total affiche explicitement `partiel` et le scénario est exclu du classement `meilleurCoutScenario()` (« moins cher »).
+- **Signe « Gain annuel » uniformisé** : une économie s'affiche toujours `Gain annuel +… €` (vert), un surcoût `Perte annuelle −… €` (rouge), y compris sur la sous-ligne « mesuré », le détail dépliable, la synthèse comparative, les tuiles scénarios et le rapport.
+- **Mention « coupe pure »** ajoutée à chaque cadence dérivée (`pièces/h (coupe pure)`) ainsi qu'au `Total ligne (coupe pure)`.
+
+### Habillage (`spk-app.css`, `bilan_economique.html`)
+- **Effets Apple-like généralisés** (repris de `scratch_design_apple_themes.html`) : verre dépoli, ombres douces, élévation au survol et transitions courtes appliqués à toutes les tuiles/cartes (scénarios, logements, outils, essais, tuiles de pied, Bilan de l'OP) en thèmes clair et sombre, sans casser le Mode Atelier ni `prefers-reduced-motion`.
+- **« Bilan de l'OP » plié par défaut** (`<details class="hero hero-collapsible">`, `bilanOpOuvert = false`) partout où il est rendu, toujours dépliable avec résumé sur une ligne.
+- **Tuiles logements = rendu PROD 4.163** : mise en forme (coins 10 px, filets verticaux, coût bleu 24 px, valeurs secondaires légèrement grises `var(--ink-soft)` en 17 px) explicitement préservée.
+
+### Tests
+- +13 tests unitaires (`4.172 …`) couvrant `parseNombre`, bornes métier, battement/VE négatifs, défaut signé, total partiel + exclusion « moins cher », calculs témoins (`0,0750` vs `0,0725 €/pièce`, `8 700 €`, `+300 €`, `20,0 s` → `180 pièces/h`), et « Bilan de l'OP » replié par défaut.
+
 ## [4.171.2] — 2026-11-29 · Bandeau du scénario en mode Atelier · SeptFons-Dev
 
 Cause de « toujours beaucoup trop gros » (constatée dans le Chrome de Benjamin, mode Atelier mémorisé) : la règle générale du mode Atelier impose `min-height:56px !important` à tous les boutons, et écrasait la 4.171.1 (30 px, vue en mode Bureau seulement). **Non déployé.**

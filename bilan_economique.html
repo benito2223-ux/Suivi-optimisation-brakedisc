@@ -2276,14 +2276,14 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
         <input type="text" id="optLimitLabel" style="width:190px; text-align:left; font-family:var(--font-body);" placeholder="Battement (mm)">
         <span style="color:var(--ink-faint);">≤</span>
-        <input type="number" step="0.01" min="0" id="optLimitValue" placeholder="0,12">
+        <input type="text" inputmode="decimal" data-num="1" id="optLimitValue" placeholder="0,12">
       </div>
       <span class="opt-note">Ex. « Battement (mm) ≤ 0,12 » en OP10, « Ra (µm) ≤ 1,6 » en OP40. Un 2e critère (ex. état de surface en plus d'une cote) et l'usure visuelle de la plaquette se règlent dans le bloc « Essais » de chaque scénario.</span>
     </div>
 
     <div class="opt-field on" style="padding-left:0;">
       <label for="optEcartCharniere">Marge avant d'afficher un écart de charnière (pièces) <i class="opt-scope">OP</i></label>
-      <input type="number" step="0.5" min="0" id="optEcartCharniere" placeholder="0,5">
+      <input type="text" inputmode="decimal" data-num="1" id="optEcartCharniere" placeholder="0,5">
       <span class="opt-note">Un logement n'est signalé « en dessous de la charnière visée » que si la durée de vie réelle observée manque la cible d'au moins cette marge. Sur une charnière courte (quelques dizaines de pièces), une marge de 0,5 est déjà significative ; sur une charnière longue (centaines de pièces), vous pouvez l'augmenter pour ignorer le bruit de mesure.</span>
     </div>
 
@@ -2335,7 +2335,7 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
     </label>
     <div class="opt-field" id="optCoutRebutField" hidden>
       <label for="optCoutDisque">Coût d'un disque rebuté (€)</label>
-      <input type="number" step="0.5" min="0" id="optCoutDisque" placeholder="ex. 14">
+      <input type="text" inputmode="decimal" data-num="1" id="optCoutDisque" placeholder="ex. 14">
       <span class="opt-note">Matière + valeur ajoutée perdue à l'OP40.</span>
     </div>
 
@@ -2356,16 +2356,16 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
     </label>
     <div class="opt-field" id="optCycleRefField">
       <label for="optCycleRefSec">Temps de cycle du scénario de référence (s) <i class="opt-scope">OP</i></label>
-      <input type="number" step="0.1" min="0" id="optCycleRefSec" placeholder="ex. 42">
+      <input type="text" inputmode="decimal" data-num="1" id="optCycleRefSec" placeholder="ex. 42">
       <span class="opt-note">Mesuré machine sur le scénario marqué ★.</span>
     </div>
     <div class="opt-field" id="optCoutMachineField" hidden>
       <div class="opt-statut ko" id="optCoutMachineStatut" hidden></div>
       <label for="optCoutHoraire">Coût horaire de la ligne (€/h) <i class="opt-scope">Ligne</i></label>
-      <input type="number" step="0.5" min="0" id="optCoutHoraire" placeholder="ex. 45">
+      <input type="text" inputmode="decimal" data-num="1" id="optCoutHoraire" placeholder="ex. 45">
       <span class="opt-note">Machine + opérateur. Partagé par toutes les références de cette ligne — le même champ reste accessible par l'icône ⚙ de son onglet.</span>
       <label for="optPartCoupante">Part réellement coupante de ce cycle (%) <i class="opt-scope">OP</i></label>
-      <input type="number" step="5" min="0" max="100" id="optPartCoupante" placeholder="100">
+      <input type="text" inputmode="decimal" data-num="1" id="optPartCoupante" placeholder="100">
       <span class="opt-note">L'indice de cycle se calcule sur Vc·f : il ne décrit que le temps de coupe. Chargement, approche et retrait ne bougent pas quand Vc ou f changent — les compter comme s'ils ralentissaient aussi surestimerait la pénalité. À 100 %, tout le cycle est considéré comme coupant.</span>
     </div>
 
@@ -2386,7 +2386,7 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
     </label>
     <div class="opt-field" id="optVolumeField">
       <label for="optProductionAnnuelle">Disques / an pour cette référence</label>
-      <input type="number" step="1000" min="0" id="optProductionAnnuelle" placeholder="ex. 200000">
+      <input type="text" inputmode="decimal" data-num="1" id="optProductionAnnuelle" placeholder="ex. 200000">
       <span class="opt-note">Se règle par référence disque (partagé entre toutes ses OP), pas par scénario.</span>
       <span class="opt-note" id="optVolumeTarget"></span>
     </div>
@@ -2410,9 +2410,9 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
       <label>Spécifications usine, disque fini (Marposs) <i class="opt-scope">Tous</i></label>
       <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
         <span>Battement ≤</span>
-        <input type="number" step="0.001" min="0" id="optUsineBatt" style="width:90px;" disabled>
+        <input type="text" inputmode="decimal" data-num="1" id="optUsineBatt" style="width:90px;" disabled>
         <span>VE ≤</span>
-        <input type="number" step="0.001" min="0" id="optUsineVE" style="width:90px;" disabled>
+        <input type="text" inputmode="decimal" data-num="1" id="optUsineVE" style="width:90px;" disabled>
         <button class="ghost" id="optUsineUnlock">Modifier</button>
       </div>
       <span class="opt-note">Références pour toute l'usine, affichées dans l'outil et dans les rapports d'essai. Elles ne changent normalement jamais : la modification déverrouille les champs après une confirmation explicite, et repart synchronisée chez l'autre poste. La tolérance d'un essai (souvent plus lâche en OP10) se règle dans le bloc « Essais » du scénario, indépendamment de ces valeurs.</span>
@@ -2703,7 +2703,7 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
     <h3 id="ligneInfoTitle">Informations de ligne</h3>
     <div class="opt-field on" style="padding-left:0;">
       <label for="ligneCoutHoraire">Coût horaire (€/h)</label>
-      <input type="number" step="0.5" min="0" id="ligneCoutHoraire" style="width:130px;" placeholder="ex. 45">
+      <input type="text" inputmode="decimal" data-num="1" id="ligneCoutHoraire" style="width:130px;" placeholder="ex. 45">
       <span class="opt-note">Coût machine + opérateur de cette ligne.</span>
     </div>
     <div class="opt-field on" style="padding-left:0;">
@@ -4289,15 +4289,78 @@ function switchReference(ligneId, refId){
    DÉCLARÉ AVANT loadAll() : loadAll écrit cette variable et son appel est silencieusement
    protégé par un try/catch — une déclaration après coup (TDZ) ferait repliquer tout le
    chargement sur les données d'exemple sans le moindre message. */
+/* v4.172.0 — parseur numérique unique (virgule et point décimal, refus des valeurs
+   non numériques, non finies, notation scientifique « 1e100 » et hors bornes métier).
+   Jamais de perte silencieuse de la virgule (« 48,5 » → 48.5, jamais 485). */
+function parseNombre(v, opts){
+  if(v === null || v === undefined) return null;
+  let n;
+  if(typeof v === "number"){
+    if(!Number.isFinite(v)) return null;
+    n = v;
+  } else {
+    let s = String(v).trim();
+    if(!s) return null;
+    s = s.replace(/[\s\u00a0\u202f]/g, "").replace(/\u2212/g, "-").replace(/,/g, ".");
+    if(!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(s)) return null;
+    n = Number(s);
+    if(!Number.isFinite(n)) return null;
+  }
+  const maxAbs = (opts && opts.maxAbs !== undefined) ? opts.maxAbs : 1e12;
+  if(Math.abs(n) > maxAbs) return null;
+  if(opts){
+    if(opts.min !== undefined && n < opts.min) return null;
+    if(opts.gt !== undefined && n <= opts.gt) return null;
+    if(opts.max !== undefined && n > opts.max) return null;
+  }
+  return n;
+}
+function bornesChamp(field, ctx){
+  switch(field){
+    case "prix": case "prixCible": case "coutDisque": case "coutHoraire":
+    case "limitValue": case "ecartCharniereTolerance": case "batt": case "battD": case "battG":
+    case "rebutees": case "tauxRebutAnnuel": case "maturiteBruts": case "rayonBec": case "apPiste":
+      return { min: 0 };
+    case "kappaR": return { min: 0, max: 90 };
+    case "partCoupante": return { min: 0, max: 100 };
+    case "jourCoulee": return { min: 1, max: 366 };
+    case "aretes": case "charniere": case "tempsCoupe": case "cycle": case "cycleRefSec":
+    case "vc": case "f": case "sBroche": case "rpm": case "productionAnnuelle":
+    case "validationThreshold": case "vieCible": case "piece": case "produites":
+      return { gt: 0 };
+    case "maxi": case "mini":
+      return (ctx && ctx.miniActif) ? {} : { min: 0 };
+    default:
+      return {};
+  }
+}
+function lireChampNumerique(el, field, ctx){
+  const raw = String(el && el.value != null ? el.value : "").trim();
+  if(raw === "") return { ok: true, val: "" };
+  const n = parseNombre(raw, bornesChamp(field, ctx));
+  if(n === null) return { ok: false, val: null };
+  return { ok: true, val: n };
+}
+function marquerChampInvalide(el, invalide){
+  if(!el || !el.classList) return;
+  if(invalide){
+    el.classList.add("input-invalide");
+    el.setAttribute("aria-invalid", "true");
+  } else {
+    el.classList.remove("input-invalide");
+    el.removeAttribute("aria-invalid");
+  }
+}
+
 let specsUsine = { battement: 0.04, ve: 0.01, defauts: [] };
 function normaliserSpecsUsine(s){
   s = s || {};
-  const nb = parseFloat(s.battement), nv = parseFloat(s.ve);
+  const nb = parseNombre(s.battement, { min: 0 }), nv = parseNombre(s.ve, { min: 0 });
   // v4.138 : défauts suivis à la Marposs, hors battement et VE (qui restent les specs ci-dessus)
-  const num = v => { const x = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(x) ? x : null; };
+  const num = v => parseNombre(v);
   const defauts = (Array.isArray(s.defauts) ? s.defauts : []).filter(d => d && d.id && d.id !== "battement" && d.id !== "ve")
     .map(d => ({ id: String(d.id), libelle: String(d.libelle || "Défaut"), min: num(d.min), max: num(d.max) }));
-  return { battement: isNaN(nb) ? 0.04 : nb, ve: isNaN(nv) ? 0.01 : nv, defauts };
+  return { battement: nb === null ? 0.04 : nb, ve: nv === null ? 0.01 : nv, defauts };
 }
 /* v4.10 — note de synchro : le bilan de la dernière fusion/dépôt, embarqué dans le suivi.
    L'autre poste le lit à sa prochaine ouverture (« Matis a fusionné : 3 essais ajoutés... »).
@@ -6189,19 +6252,39 @@ function fmtBatt(v){
 }
 
 function posCost(pos){
-  const p = parseFloat(pos.prix), a = parseFloat(pos.aretes), c = parseFloat(pos.charniere);
-  if(!p || !a || !c) return null;
+  if(!pos) return null;
+  const p = parseNombre(pos.prix, { min: 0 });
+  const a = parseNombre(pos.aretes, { gt: 0 });
+  const c = parseNombre(pos.charniere, { gt: 0 });
+  if(p === null || a === null || c === null) return null;
   return p / (a * c);
 }
 function posCostPerEdge(pos){
-  const p = parseFloat(pos.prix), a = parseFloat(pos.aretes);
-  if(!p || !a) return null;
+  if(!pos) return null;
+  const p = parseNombre(pos.prix, { min: 0 });
+  const a = parseNombre(pos.aretes, { gt: 0 });
+  if(p === null || a === null) return null;
   return p / a;
 }
+function scenarioCoutInfo(sc){
+  const logs = (sc && sc.outils ? sc.outils : []).flatMap(o => o.logements || []);
+  let somme = 0, renseignes = 0;
+  for(const l of logs){
+    const c = posCost(l);
+    if(c !== null){ somme += c; renseignes++; }
+  }
+  const total = logs.length;
+  const manquants = total - renseignes;
+  return {
+    cout: renseignes ? somme : null,
+    total,
+    renseignes,
+    manquants,
+    partiel: total > 0 && manquants > 0
+  };
+}
 function scenarioCost(sc){
-  const costs = sc.outils.flatMap(o => o.logements.map(l => posCost(l))).filter(v => v !== null);
-  if(!costs.length) return null;
-  return costs.reduce((a,b) => a+b, 0);
+  return scenarioCoutInfo(sc).cout;
 }
 function scenarioCostPerEdge(sc){
   return sc.outils.flatMap(o => o.logements).reduce((s,l) => s + (posCostPerEdge(l)||0), 0);
@@ -6449,20 +6532,50 @@ function checkConformPrincipal(sc, row){
   // un critère volontairement désactivé ne peut ni faire échouer, ni exempter.
   if(sc.battActif === false) return true;
   if(!toleranceRequisePour(sc, row)) return null; // ce logement ne suit que la charniere, pas la tolerance
-  const limit = parseFloat(limiteDe(sc));
-  if(isNaN(limit)) return null;
+  const limit = parseNombre(limiteDe(sc), { min: 0 });
+  if(limit === null) return null;
+  const estRempli = v => v !== "" && v !== null && v !== undefined;
   if(sc.emag1){
     // v4.9 : côtés sélectionnables par scénario — un essai peut ne porter qu'un seul côté
     const cotes = battCotesDe(sc);
     const vals = [];
-    if(cotes !== "G"){ const d = parseFloat(row.battD); if(!isNaN(d)) vals.push(d); }
-    if(cotes !== "D"){ const g = parseFloat(row.battG); if(!isNaN(g)) vals.push(g); }
+    if(cotes !== "G" && estRempli(row.battD)){
+      const d = parseNombre(row.battD, { min: 0 });
+      if(d === null) return false;
+      vals.push(d);
+    }
+    if(cotes !== "D" && estRempli(row.battG)){
+      const g = parseNombre(row.battG, { min: 0 });
+      if(g === null) return false;
+      vals.push(g);
+    }
     if(!vals.length) return null;
     return Math.max(...vals) <= limit;
   }
-  const b = parseFloat(row.batt);
-  if(isNaN(b)) return null;
+  if(!estRempli(row.batt)) return null;
+  const b = parseNombre(row.batt, { min: 0 });
+  if(b === null) return false;
   return b <= limit;
+}
+function prelevementInvalide(sc, row){
+  const estRempli = v => v !== "" && v !== null && v !== undefined;
+  if(sc.battActif !== false && toleranceRequisePour(sc, row)){
+    if(sc.emag1){
+      const cotes = battCotesDe(sc);
+      if(cotes !== "G" && estRempli(row.battD) && parseNombre(row.battD, { min: 0 }) === null) return true;
+      if(cotes !== "D" && estRempli(row.battG) && parseNombre(row.battG, { min: 0 }) === null) return true;
+    } else if(estRempli(row.batt) && parseNombre(row.batt, { min: 0 }) === null){
+      return true;
+    }
+  }
+  for(const c of criteresSupActifs(sc)){
+    const vals = (row.valeurs || {})[c.id] || {};
+    const opts = c.miniActif ? {} : { min: 0 };
+    for(const ax of axesDe(c)){
+      if(estRempli(vals[ax]) && parseNombre(vals[ax], opts) === null) return true;
+    }
+  }
+  return false;
 }
 /* côtés mesurés pour le battement : "DG" (défaut), "D" ou "G" (essai à un seul côté) ;
    "mono" quand la mesure droite/gauche n'est pas activée du tout */
@@ -6496,30 +6609,36 @@ function csupColonnes(sc){
 function evaluerCriteresSup(sc, row){
   const actifs = criteresSupActifs(sc);
   if(!actifs.length) return null;
+  const estRempli = v => v !== "" && v !== null && v !== undefined;
   let evalue = false, ok = true;
   for(const c of actifs){
     const vals = (row.valeurs || {})[c.id] || {};
+    const opts = c.miniActif ? {} : { min: 0 };
     for(const ax of axesDe(c)){
-      const v = parseFloat(vals[ax]);
-      if(isNaN(v)) continue;
+      if(!estRempli(vals[ax])) continue;
       evalue = true;
-      const maxi = parseFloat(c.maxi);
-      if(!isNaN(maxi) && v > maxi) ok = false;
-      if(c.miniActif){ const mini = parseFloat(c.mini); if(!isNaN(mini) && v < mini) ok = false; }
+      const v = parseNombre(vals[ax], opts);
+      if(v === null){ ok = false; continue; }
+      const maxi = parseNombre(c.maxi);
+      if(maxi !== null && v > maxi) ok = false;
+      if(c.miniActif){ const mini = parseNombre(c.mini); if(mini !== null && v < mini) ok = false; }
     }
   }
   return evalue ? ok : null;
 }
 /* première valeur hors bornes, pour nommer précisément la raison (critère + axe) */
 function premiereHorsBornesSup(sc, row){
+  const estRempli = v => v !== "" && v !== null && v !== undefined;
   for(const c of criteresSupActifs(sc)){
     const vals = (row.valeurs || {})[c.id] || {};
+    const opts = c.miniActif ? {} : { min: 0 };
     for(const ax of axesDe(c)){
-      const v = parseFloat(vals[ax]);
-      if(isNaN(v)) continue;
-      const maxi = parseFloat(c.maxi);
-      if(!isNaN(maxi) && v > maxi) return { label: c.label, axe: ax, v, borne: maxi, sens: "maxi" };
-      if(c.miniActif){ const mini = parseFloat(c.mini); if(!isNaN(mini) && v < mini) return { label: c.label, axe: ax, v, borne: mini, sens: "mini" }; }
+      if(!estRempli(vals[ax])) continue;
+      const v = parseNombre(vals[ax], opts);
+      if(v === null) return { label: c.label, axe: ax, v: vals[ax], borne: 0, sens: "invalide" };
+      const maxi = parseNombre(c.maxi);
+      if(maxi !== null && v > maxi) return { label: c.label, axe: ax, v, borne: maxi, sens: "maxi" };
+      if(c.miniActif){ const mini = parseNombre(c.mini); if(mini !== null && v < mini) return { label: c.label, axe: ax, v, borne: mini, sens: "mini" }; }
     }
   }
   return null;
@@ -6990,12 +7109,12 @@ function atelierHTML(){
   if(surTete) champs.push(`<div class="at-champ"><label>${escapeAttr(libelleDe(sc))}</label><span style="font-size:13px; color:var(--ink-soft);">Une seule mesure par pièce pour le groupe simultané : à saisir sur <b>${escapeAttr(surTete.numero)}${surTete.logement ? " " + escapeAttr(surTete.logement) : ""}</b>.</span></div>`);
   if(sc.battActif !== false && !surTete){
     const maxBatt = (Math.max(parseFloat(limiteDe(sc)) || 0.12, 0.12) * 10).toFixed(3);
-      if(cotesAt === "mono") champs.push(`<div class="at-champ"><label>${escapeAttr(libelleDe(sc))}</label><input type="number" step="0.001" inputmode="decimal" min="0" max="${maxBatt}" id="atV" placeholder="0,000"></div>`);
+      if(cotesAt === "mono") champs.push(`<div class="at-champ"><label>${escapeAttr(libelleDe(sc))}</label><input type="text" inputmode="decimal" data-num="1" id="atV" placeholder="0,000"></div>`);
     else {
       if(cotesAt === "DG") champs.push(chipAxes("Côtés mesurés", ["D","G"], "batt"));
       const axesB = axesActifs(["D","G"], on.batt).filter(ax => cotesAt === "DG" ? true : ax === cotesAt);
-      if(axesB.includes("D")) champs.push(`<div class="at-champ"><label>Droite</label><input type="number" step="0.001" inputmode="decimal" min="0" max="${maxBatt}" id="atD" placeholder="0,000"></div>`);
-      if(axesB.includes("G")) champs.push(`<div class="at-champ"><label>Gauche</label><input type="number" step="0.001" inputmode="decimal" min="0" max="${maxBatt}" id="atG" placeholder="0,000"></div>`);
+      if(axesB.includes("D")) champs.push(`<div class="at-champ"><label>Droite</label><input type="text" inputmode="decimal" data-num="1" id="atD" placeholder="0,000"></div>`);
+      if(axesB.includes("G")) champs.push(`<div class="at-champ"><label>Gauche</label><input type="text" inputmode="decimal" data-num="1" id="atG" placeholder="0,000"></div>`);
     }
   }
   criteresSupActifs(sc).forEach(c => {
@@ -7003,7 +7122,7 @@ function atelierHTML(){
     if(axes.length > 1) champs.push(chipAxes(`${escapeAttr(c.label || "critère")} — axes mesurés`, axes, "cs_" + c.id));
     axesActifs(axes, on["cs_" + c.id]).forEach(ax => {
       const suf = ax === "v" ? "" : " " + (AXE_LABELS[ax] || ax);
-      champs.push(`<div class="at-champ"><label>${escapeAttr(c.label || "critère")}${suf}</label><input type="number" step="0.001" inputmode="decimal" id="atCs_${c.id}_${ax}" placeholder="0,000"></div>`);
+      champs.push(`<div class="at-champ"><label>${escapeAttr(c.label || "critère")}${suf}</label><input type="text" inputmode="decimal" data-num="1" id="atCs_${c.id}_${ax}" placeholder="0,000"></div>`);
     });
   });
   const champUsure = `<div class="at-champ"><label>Usure plaquette</label>
@@ -7132,29 +7251,52 @@ function renderAtelier(){
     const sc = data.find(s => s.id === atelierCtx.scId);
     const essai = sc && (sc.essais||[]).find(e => e.id === atelierCtx.essaiId);
     if(!sc || !essai) return;
-    const piece = document.getElementById("atPiece").value;
+    const pieceRaw = document.getElementById("atPiece").value;
+    const pieceNum = pieceRaw === "" ? "" : parseNombre(pieceRaw, { gt: 0 });
+    if(pieceRaw !== "" && pieceNum === null){ dialogueAlerte("Numéro de pièce invalide (doit être > 0).", "Mesure invalide"); return; }
+    const piece = pieceNum;
     const row = { id:"p"+Math.random().toString(36).slice(2), piece, batt:"", battD:"", battG:"", usure:"",
                   logementId: atelierCtx.logementId || "", pointMesure: atelierCtx.pointMesure || "" };
     // v4.9 : battement selon les côtés actifs, puis critères supplémentaires (une case par axe)
     const cotesAt = battCotesDe(sc);
+    const lireAt = (idEl, opts) => {
+      const inp = document.getElementById(idEl);
+      if(!inp || String(inp.value).trim() === "") return { ok: true, val: "" };
+      const n = parseNombre(inp.value, opts);
+      marquerChampInvalide(inp, n === null);
+      return n === null ? { ok: false, val: null } : { ok: true, val: n };
+    };
     if(sc.battActif !== false){
-      if(cotesAt === "mono") row.batt = document.getElementById("atV") ? document.getElementById("atV").value : "";
-      else {
-        if(cotesAt !== "G") row.battD = document.getElementById("atD") ? document.getElementById("atD").value : "";
-        if(cotesAt !== "D") row.battG = document.getElementById("atG") ? document.getElementById("atG").value : "";
+      if(cotesAt === "mono"){
+        const r = lireAt("atV", { min: 0 });
+        if(!r.ok){ dialogueAlerte("Valeur de battement invalide (amplitude ≥ 0 obligatoire).", "Mesure invalide"); return; }
+        row.batt = r.val;
+      } else {
+        if(cotesAt !== "G"){
+          const r = lireAt("atD", { min: 0 });
+          if(!r.ok){ dialogueAlerte("Battement Droite invalide (amplitude ≥ 0 obligatoire).", "Mesure invalide"); return; }
+          row.battD = r.val;
+        }
+        if(cotesAt !== "D"){
+          const r = lireAt("atG", { min: 0 });
+          if(!r.ok){ dialogueAlerte("Battement Gauche invalide (amplitude ≥ 0 obligatoire).", "Mesure invalide"); return; }
+          row.battG = r.val;
+        }
       }
     }
     let nbValeurs = [row.batt, row.battD, row.battG].filter(v => v !== "" && v != null).length;
-    criteresSupActifs(sc).forEach(c => {
-      axesDe(c).forEach(ax => {
-        const inp = document.getElementById("atCs_" + c.id + "_" + ax);
-        if(!inp || inp.value === "") return;
+    for(const c of criteresSupActifs(sc)){
+      const opts = c.miniActif ? {} : { min: 0 };
+      for(const ax of axesDe(c)){
+        const r = lireAt("atCs_" + c.id + "_" + ax, opts);
+        if(!r.ok){ dialogueAlerte(`Valeur invalide pour « ${c.label || "critère"} » (${c.miniActif ? "nombre fini attendu" : "amplitude ≥ 0 obligatoire"}).`, "Mesure invalide"); return; }
+        if(r.val === "") continue;
         row.valeurs = row.valeurs || {};
         row.valeurs[c.id] = row.valeurs[c.id] || {};
-        row.valeurs[c.id][ax] = inp.value;
+        row.valeurs[c.id][ax] = r.val;
         nbValeurs++;
-      });
-    });
+      }
+    }
     if(nbValeurs === 0){ dialogueAlerte("Saisissez au moins une valeur mesurée.", "Mesure incomplète"); return; }
     row.usure = atelierCtx.usure || "";
     essai.prelevements.push(row);
@@ -7176,7 +7318,7 @@ function renderAtelier(){
   const vb = document.getElementById("atelierValider");
   if(vb) vb.addEventListener("click", valider);
   // Entree depuis n'importe quel champ = enregistrer (pas besoin de viser le bouton)
-  el.querySelectorAll('input[type="number"]').forEach(i => i.addEventListener("keydown", e => {
+  el.querySelectorAll('input[type="number"], input[data-num="1"]').forEach(i => i.addEventListener("keydown", e => {
     if(e.key === "Enter"){ e.preventDefault(); valider(); }
   }));
   const premier = document.getElementById("atD") || document.getElementById("atV");
@@ -7286,7 +7428,8 @@ function cycleDetailStatus(sc, cfg){
     let s = 0;
     (o.logements||[]).forEach(l => {
       total++;
-      let c = parseFloat(l.tempsCoupe);
+      const parsedC = parseNombre(l.tempsCoupe, { gt: 0 });
+      let c = parsedC === null ? NaN : parsedC;
       if(baseRef){
         const d = tempsCoupeDeduit(baseRef, o, l, (baseRef.outils||[]).length === outils.length ? oi : undefined);
         /* v4.162.5 : un temps strictement égal à celui de la référence alors que les conditions ont changé est une
@@ -7390,11 +7533,11 @@ function cycleSecondes(sc, cfg){
      « détail du cycle » ne décide plus que de l'affichage de la colonne à l'impression. */
   const det = cycleDetailStatus(sc, cfg);
   if(det.complete) return det.secs;
-  const ref = parseFloat(cfg.cycleRefSec);
-  const idx = parseFloat(sc.cycle);
-  if(isNaN(ref) || isNaN(idx)) return null;
-  let part = parseFloat(cfg.partCoupante);
-  if(isNaN(part)) part = 100;
+  const ref = parseNombre(cfg.cycleRefSec, { gt: 0 });
+  const idx = parseNombre(sc.cycle, { gt: 0 });
+  if(ref === null || idx === null) return null;
+  let part = parseNombre(cfg.partCoupante, { min: 0, max: 100 });
+  if(part === null) part = 100;
   part = Math.min(100, Math.max(0, part)) / 100;
   return (ref * part) * (idx/100) + ref * (1 - part);
 }
@@ -7419,7 +7562,8 @@ function coutMachinePiece(sc, cfg, ligne){
    Un seul point de verite : tout l'affichage economique passe par ici. */
 function coutsDetail(sc, cfg, ligne){
   cfg = cfg || config;
-  const plaquettes = scenarioCost(sc);
+  const infoPlaq = scenarioCoutInfo(sc);
+  const plaquettes = infoPlaq.cout;
   const pieces = coutPiecesDetachees(sc, cfg);
   const machine = coutMachinePiece(sc, cfg, ligne);
   const rebut = coutRebutPiece(sc, cfg);
@@ -7433,6 +7577,9 @@ function coutsDetail(sc, cfg, ligne){
   const parts = [plaquettes, pieces, machine, rebut];
   const cumul = parts.some(v => v !== null) ? parts.reduce((a,b) => a + (b||0), 0) : null;
   return { plaquettes, pieces, machine, rebut, total, cumul,
+           partiel: infoPlaq.partiel,
+           logementsManquants: infoPlaq.manquants,
+           logementsTotal: infoPlaq.total,
            multiPoste: parts.filter(v => v !== null).length > 1 };
 }
 function coutTotalPiece(sc, cfg, ligne){
@@ -7560,8 +7707,8 @@ function volumeAnnuel(ref, cfg){
   cfg = cfg || config;
   if(!cfg.volumeActif) return null;
   const r = ref || getActiveReference();
-  const v = r ? parseFloat(r.productionAnnuelle) : NaN;
-  return (isNaN(v) || v <= 0) ? null : v;
+  const v = r ? parseNombre(r.productionAnnuelle, { gt: 0 }) : null;
+  return v === null ? null : v;
 }
 /* v4.23 — l'écriture du volume annuel est tracée SUR la référence : chaque changement
    enregistre valeur, auteur et date (10 dernières). Rôle double : documenter les montées
@@ -7579,9 +7726,10 @@ function enregistrerVolumeAnnuel(ref, nv){
 }
 /* consommation annuelle de plaquettes d'un logement : le carnet de commandes, en clair */
 function plaquettesParAn(l, volume, conditionnement, casse){
-  const a = parseFloat(l.aretes), c = parseFloat(l.charniere);
-  if(!volume || !a || !c) return null;
-  let n = volume / (a * c);
+  const a = parseNombre(l.aretes, { gt: 0 }), c = parseNombre(l.charniere, { gt: 0 });
+  const vol = parseNombre(volume, { gt: 0 });
+  if(vol === null || a === null || c === null) return null;
+  let n = vol / (a * c);
   /* v4.128 (LOT 3, point 5) — conditionnement (boîte de N, arrondi au
      supérieur) et taux de casse (%), OPTIONNELS : vides = inchangé. */
   const cond = parseFloat(conditionnement);
@@ -7664,15 +7812,15 @@ function coutAnnuelDetailHTML(sc, annuel){
       fmt(cB.total,4) + " € × " + fmt(vol,0) + " = " + euros(cB.total * vol));
     if(cS.total !== null) corps += ligne("Ce scénario : coût complet pièce × production",
       fmt(cS.total,4) + " € × " + fmt(vol,0) + " = " + euros(cS.total * vol));
-    corps += ligne("Gain d'outillage = référence − scénario (plaquettes + pièces)",
-      (annuel.gainAnnuel >= 0 ? "−" : "+") + fmtEuroCourt(Math.abs(annuel.gainAnnuel)) + "/an" +
+    corps += ligne(annuel.gainAnnuel >= 0 ? "Gain d'outillage = référence − scénario (plaquettes + pièces)" : "Perte d'outillage = référence − scénario (plaquettes + pièces)",
+      (annuel.gainAnnuel >= 0 ? "+" : "−") + fmtEuroCourt(Math.abs(annuel.gainAnnuel)) + "/an" +
       (annuel.heuresAnnuelles !== undefined ? " · " + (() => { const h = annuel.heuresAnnuelles; const mot = h <= 0 ? "plus rapide" : "plus lent"; return (h<=0?"−":"+") + fmt(Math.abs(h),0) + " h machine/an (" + mot + ")"; })() : ""));
     if(annuel.deltaMachineEurAn !== undefined)
       corps += ligne("Équivalent machine — axe séparé, jamais sommé",
-        (annuel.deltaMachineEurAn >= 0 ? "−" : "+") + fmtEuroCourt(Math.abs(annuel.deltaMachineEurAn)) + "/an");
+        (annuel.deltaMachineEurAn >= 0 ? "+" : "−") + fmtEuroCourt(Math.abs(annuel.deltaMachineEurAn)) + "/an");
     if(annuel.deltaRebutEurAn !== undefined)
       corps += ligne("Équivalent rebut — axe séparé, jamais sommé",
-        (annuel.deltaRebutEurAn >= 0 ? "−" : "+") + fmtEuroCourt(Math.abs(annuel.deltaRebutEurAn)) + "/an");
+        (annuel.deltaRebutEurAn >= 0 ? "+" : "−") + fmtEuroCourt(Math.abs(annuel.deltaRebutEurAn)) + "/an");
     if(annuel.perimetrePartiel && annuel.perimetrePartiel.length)
       corps += ligne("Comparaison hors : " + annuel.perimetrePartiel.join(", "),
         "non chiffrable sur la référence");
@@ -8648,12 +8796,14 @@ function setBaseComparaison(id){
 function meilleurCoutScenario(){
   let best = null, bestC = null;
   data.forEach(sc => {
-    const c = coutsDetail(sc).total;
-    if(c === null) return;
-    if(bestC === null || c < bestC){ bestC = c; best = sc; }
+    const cd = coutsDetail(sc);
+    if(cd.total === null || cd.partiel) return;
+    if(bestC === null || cd.total < bestC){ bestC = cd.total; best = sc; }
   });
   return { sc: best, cout: bestC };
 }
+/* v4.172.0 — « Bilan de l'OP » plié par défaut à l'ouverture (mémorisé en session uniquement). */
+let bilanOpOuvert = false;
 /* v4.131 — LA RÉPONSE D'ABORD. Une carte : le gain en grand, une phrase de verdict,
    UN bouton. Elle remplace le couple « base de comparaison + bandeau pièce » en tête de
    page. Elle ne fait que LIRE les fonctions de calcul existantes (aucune règle touchée). */
@@ -8680,7 +8830,7 @@ function heroReponseHTML(){
        le % dit DE QUOI il est (le coût outil), jamais seul */
     g3 = troisGains(best.sc, base, config, null, null);
     big = (g3 && g3.outil !== null && g3.outil > 0)
-      ? "−" + fmtEuroCourt(g3.outil) + '<small class="hero-unit">/an</small>'
+      ? "+" + fmtEuroCourt(g3.outil) + '<small class="hero-unit">/an</small>'
       : "−" + fmt(Math.abs(ecart), 1) + " %";
     verdict = "<b>" + escapeAttr(best.sc.name) + "</b> est le moins cher";
     sub = ((g3 && g3.outil !== null && g3.outil > 0) ? "−" + fmt(Math.abs(ecart), 1) + " % sur le coût outil · " : "sur le coût outil · ")
@@ -8702,13 +8852,19 @@ function heroReponseHTML(){
       + '<select id="baseSel" class="bb-sel" aria-label="Choisir la base de comparaison">' + opts + "</select>"
       + (bprod && bprod.id === base.id ? '<span class="hero-tag">en production ★</span>' : '<span class="hero-tag alt">base choisie</span>')
       + "</div>" : "";
-  return '<section class="hero ' + (gagne ? "hero-gain" : "") + '">'
-    + '<div class="hero-eyebrow">1 · Bilan de l’OP</div>'
+  const resumeCourt = (data.length < 2 || !base)
+    ? "2 scénarios requis pour comparer"
+    : gagne
+      ? escapeAttr(best.sc.name) + " · " + ((g3 && g3.outil !== null && g3.outil > 0) ? "+" + fmtEuroCourt(g3.outil) + "/an" : "−" + fmt(Math.abs(ecart), 1) + " %")
+      : "Aucun scénario ne bat la base";
+  return '<details class="hero hero-collapsible ' + (gagne ? "hero-gain" : "") + '"' + (bilanOpOuvert ? " open" : "") + '>'
+    + '<summary class="hero-summary"><span class="hero-titre-bilan">1 · Bilan de l’OP</span><span class="hero-summary-resume">' + resumeCourt + '</span><span class="hero-chevron" aria-hidden="true">›</span></summary>'
+    + '<div class="hero-body">'
     + '<div class="hero-main"><div class="hero-big">' + big + "</div>"
     + '<div class="hero-txt"><p class="hero-verdict">' + verdict + '</p><p class="hero-sub">' + sub + "</p></div>"
     + '<div class="hero-cta">' + cta + "</div></div>" + (gagne ? troisGainsHTML(g3) : "")
     + (gagne ? (() => { try { const dm = demultiplication({ ligne: getActiveLigne(), ref: getActiveReference(), op: getActiveOp(), sc: best.sc, base }); return demultiplicationHTML(dm, best.sc); } catch(e) { return ""; } })() : "")
-    + heroCyclesHTML() + comp + "</section>";
+    + heroCyclesHTML() + comp + "</div></details>";
 }
 /* v4.163.3 — les temps de coupe pure des scénarios de l'OP, côte à côte et comparés à la base
    (uniquement ceux dont tous les logements sont renseignés : jamais un total partiel). */
@@ -8732,6 +8888,8 @@ function heroCyclesHTML(){
   }catch(e){ return ""; }
 }
 function heroBind(el){
+  const det = el.querySelector("details.hero-collapsible");
+  if(det) det.addEventListener("toggle", () => { bilanOpOuvert = !!det.open; });
   const b = el.querySelector("#heroCta");
   if(!b) return;
   b.addEventListener("click", () => {
@@ -8820,7 +8978,7 @@ function syntheseTableHTML(){
       tCoutTotal: cd.multiPoste ? (cd.total === null ? "—" : fmt(cd.total,4) + " € (" + deltaTotal + ")") : null,
       tCoutOutil: cost === null ? "—" : fmt(cost,4) + " € (" + deltaCost + ")",
       tGain: (an && an.gainAnnuel !== undefined)
-              ? ((an.gainAnnuel>=0?"−":"+") + fmtEuroCourt(Math.abs(an.gainAnnuel)) + " / an")
+              ? ((an.gainAnnuel>=0?"+":"−") + fmtEuroCourt(Math.abs(an.gainAnnuel)) + " / an")
               : (an && an.coutAnnuel !== null ? fmtEuroCourt(an.coutAnnuel) + " / an" : null),
       tArete: fmt(scenarioCostPerEdge(sc), 3) + " €",
       tOutils: nbOutils ? (nbOutils + " / " + nbLogements) : "—",
@@ -8828,7 +8986,7 @@ function syntheseTableHTML(){
       tFrfa: frfa === null ? "—" : fmt(frfa,2),
       tCycle: (sc.cycle === "" || sc.cycle == null) ? "—" :
         fmt(parseFloat(sc.cycle),0) + " (" + deltaCycle + ")" +
-        (secs !== null ? " · " + fmt(secs,1) + " s" + (cadence ? " · " + fmt(cadence,0) + " p/h" : "") : ""),
+        (secs !== null ? " · " + fmt(secs,1) + " s" + (cadence ? " · " + fmt(cadence,0) + " pièces/h (coupe pure)" : "") : ""),
       tHorsTol: stats.rate === null ? "—" : fmt(stats.rate,0) + " %",
       tBad: stats.badCount,
       tRebut: scrap.rate === null ? "—" : fmt(scrap.rate,1) + " %",
@@ -8952,7 +9110,7 @@ function cascadeGainHTML(){
     col("Scénario<br>" + escapeAttr(actif.name), ca.total, "tot", fmt(ca.total,2) + " €", "Coût total / pièce du scénario ouvert")
   ].join("");
   const gainHtml = (an && an.gainAnnuel !== undefined)
-    ? `<div class="syn2-wf-card save"><div class="b">${(an.gainAnnuel>=0?"−":"+")}${fmtEuroCourt(Math.abs(an.gainAnnuel))}</div><div class="l">Gain annuel projeté — ${escapeAttr(actif.name)} vs base</div></div>`
+    ? `<div class="syn2-wf-card ${an.gainAnnuel>=0?"save":"up"}"><div class="b">${(an.gainAnnuel>=0?"+":"−")}${fmtEuroCourt(Math.abs(an.gainAnnuel))}</div><div class="l">${an.gainAnnuel>=0?"Gain annuel projeté":"Perte annuelle projetée"} — ${escapeAttr(actif.name)} vs base</div></div>`
     : "";
   return `
     <div class="synthese-block">
@@ -9126,8 +9284,8 @@ function renderTabs(){
           const ctx = ses.length ? ` — contient : ${escapeAttr(ses.join(", "))}` : "";
           return `<span class="tag-pill ${dedans ? "on" : ""}"${style} data-projet="${pj.id}" title="${dedans ? "Retirer de" : "Ajouter à"} « ${escapeAttr(pj.nom)} »${ctx}">${dedans ? "✓ " : "+ "}${escapeAttr(pj.nom)}</span>`;
         }).join("")}</span>` : ""}
-        ${actif ? "" : `<span class="tc-row"><span class="tc-label">${couts.multiPoste ? "€/pièce total" : "€/pièce"}</span><span class="tc-val">${cRef === null ? "—" : fmt(cRef,4)}</span>${deltaHtml}</span>`}
-        ${!actif && an && an.gainAnnuel !== undefined && Math.abs(an.gainAnnuel) >= 0.5 ? `<span class="tc-row"><span class="tc-label">${an.gainAnnuel>=0?"Gain/an":"Perte/an"}</span><span class="tc-val ${an.gainAnnuel>=0?"tc-gain":"tc-perte"}">${(an.gainAnnuel>=0?"−":"+")+fmtEuroCourt(Math.abs(an.gainAnnuel))}</span></span>` : ""}
+        ${actif ? "" : `<span class="tc-row"><span class="tc-label">${couts.multiPoste ? "€/pièce total" : "€/pièce"}</span><span class="tc-val">${cRef === null ? "—" : fmt(cRef,4)}</span>${couts.partiel ? `<span class="badge warn" title="Total partiel : certains logements n'ont pas de prix ou de charnière">partiel</span>` : ""}${deltaHtml}</span>`}
+        ${!actif && an && an.gainAnnuel !== undefined && Math.abs(an.gainAnnuel) >= 0.5 ? `<span class="tc-row"><span class="tc-label">${an.gainAnnuel>=0?"Gain/an":"Perte/an"}</span><span class="tc-val ${an.gainAnnuel>=0?"tc-gain":"tc-perte"}">${(an.gainAnnuel>=0?"+":"−")+fmtEuroCourt(Math.abs(an.gainAnnuel))}</span></span>` : ""}
       </button>
     `;
   };
@@ -9349,7 +9507,7 @@ function scenarioBlockHTML(sc, interactive){
     ? `<div class="v">${sc.cycle === "" || sc.cycle === undefined ? "—" : fmt(parseFloat(sc.cycle),0)}</div>`
     : sc.baseline
       ? `<div class="v" title="Le scénario de référence vaut toujours 100, par définition.">100</div>`
-      : `<input class="cell-cycle" data-id="${sc.id}" data-field="cycle" type="number" step="1" placeholder="à saisir" value="${sc.cycle ?? ""}">`;
+      : `<input class="cell-cycle" data-id="${sc.id}" data-field="cycle" type="text" inputmode="decimal" data-num="1" placeholder="à saisir" value="${sc.cycle ?? ""}">`;
 
   const secs = cycleSecondes(sc);
   const cadence = cadenceHeure(sc);
@@ -9358,7 +9516,7 @@ function scenarioBlockHTML(sc, interactive){
      simultané), et ce qu'il coûte en machine — AFFICHÉ dès que le taux horaire existe,
      la pondération dans le coût pièce restant de son côté décidée par l'option. */
   const stCycle = cycleDetailStatus(sc, config);
-  const cycleSecLine = `<div class="foot-sub">${secs === null ? "—" : fmt(secs,1)+" s"}${cadence ? " · " + fmt(cadence,0) + " p/h" : ""}${stCycle.complete ? ` · temps de coupe pure (${stCycle.filled}/${stCycle.total} logements)` : ""}</div>`;
+  const cycleSecLine = `<div class="foot-sub">${secs === null ? "—" : fmt(secs,1)+" s"}${cadence ? " · " + fmt(cadence,0) + " pièces/h (coupe pure)" : ""}${stCycle.complete ? ` · temps de coupe pure (${stCycle.filled}/${stCycle.total} logements)` : ""}</div>`;
   const cycleModeLine = stCycle.total > 1 && stCycle.nbOutils > 1
     ? `<div class="foot-sub">${stCycle.nbGroupes < stCycle.nbOutils
         ? stCycle.nbGroupes + " groupe" + (stCycle.nbGroupes>1?"s":"") + " d'outils simultanés — chaque groupe vaut son outil le plus long"
@@ -9398,16 +9556,18 @@ function scenarioBlockHTML(sc, interactive){
   const cibleLine = (cibleCPP !== null && !sc.baseline) ? "" : (cibleCPP !== null ? `<div class="foot-sub">cible site : ${fmt(cibleCPP,3)} €/pièce (excel consommations)</div>` : "");
   const coutCell = couts.multiPoste ? `
       <div class="foot-cell foot-cell-wide">
-        <div class="l">Coût total / pièce</div>
+        <div class="l">Coût total / pièce${couts.partiel ? ` <span class="badge warn" title="Certains logements n'ont pas de prix ou de charnière">partiel</span>` : ""}</div>
         <div class="v">${couts.total === null ? "—" : fmt(couts.total,4)}<small>€</small></div>
+        ${couts.partiel ? `<div class="foot-sub" style="color:var(--on-fill-warn);">Total partiel (${couts.logementsTotal - couts.logementsManquants}/${couts.logementsTotal} logements chiffrés) — exclu du classement « moins cher »</div>` : ""}
         ${couts.multiPoste ? deltaTotalHtml : deltaHtml}
         ${coutBreakdownHTML(couts)}
         ${cibleLine}
         ${periFoot && periFoot.exclus.includes("temps machine") ? `<div class="foot-sub" style="color:var(--on-fill-warn);" title="Le coût affiché intègre le temps machine de CE scénario, mais la référence n'a pas de cycle chiffrable (ni mesures complètes, ni cycle de référence en secondes). Le % compare donc les périmètres communs.">Comparaison hors temps machine — la référence n'a pas de cycle chiffrable · renseigne le cycle de référence en secondes pour un « tout compris »</div>` : ""}
       </div>` : `
       <div class="foot-cell">
-        <div class="l">Coût outil / pièce</div>
+        <div class="l">Coût outil / pièce${couts.partiel ? ` <span class="badge warn" title="Certains logements n'ont pas de prix ou de charnière">partiel</span>` : ""}</div>
         <div class="v">${cost === null ? "—" : fmt(cost,4)}<small>€</small></div>
+        ${couts.partiel ? `<div class="foot-sub" style="color:var(--on-fill-warn);">Total partiel (${couts.logementsTotal - couts.logementsManquants}/${couts.logementsTotal} logements chiffrés) — exclu du classement « moins cher »</div>` : ""}
         ${deltaHtml}
         ${cibleLine}
       </div>`;
@@ -9427,19 +9587,19 @@ function scenarioBlockHTML(sc, interactive){
   const annuelCell = annuel ? `
       ${annuel ? `<div class="foot-detail"${coutAnnuelDetailOuvert ? "" : " hidden"}>${coutAnnuelDetailHTML(sc, annuel)}</div>` : ""}
       <div class="foot-cell foot-cell-annuel${coutAnnuelDetailOuvert ? " ouvert" : ""}" title="Cliquer pour déplier le détail du calcul${sc.baseline ? "" : " du gain"}">
-        <div class="l">${sc.baseline ? "Coût annuel" : "Gain annuel"}</div>
+        <div class="l">${sc.baseline ? "Coût annuel" : (annuel.gainAnnuel !== undefined && annuel.gainAnnuel < 0 ? "Perte annuelle" : "Gain annuel")}</div>
         ${sc.baseline || annuel.gainAnnuel === undefined
           ? `<div class="v mid">${annuel.coutAnnuel === null ? "—" : fmtEuroCourt(annuel.coutAnnuel)}</div>
              <div class="foot-sub">${fmt(annuel.volume,0)} disques/an</div>`
-          : `<div class="v mid" style="color:${annuel.gainAnnuel >= 0 ? "var(--on-fill-good)" : "var(--on-fill-bad)"};">${(annuel.gainAnnuel>=0?"−":"+") + fmtEuroCourt(Math.abs(annuel.gainAnnuel))}</div>
-             <div class="foot-sub">gain d'outillage sur ${fmt(annuel.volume,0)} disques/an</div>`}
+          : `<div class="v mid" style="color:${annuel.gainAnnuel >= 0 ? "var(--on-fill-good)" : "var(--on-fill-bad)"};">${(annuel.gainAnnuel>=0?"+":"−") + fmtEuroCourt(Math.abs(annuel.gainAnnuel))}</div>
+             <div class="foot-sub">${annuel.gainAnnuel >= 0 ? "gain d'outillage" : "surcoût d'outillage"} sur ${fmt(annuel.volume,0)} disques/an</div>`}
         ${!sc.baseline && annuel.gainMesure !== undefined && annuel.gainMesure !== null
-          ? `<div class="foot-sub" style="color:var(--on-fill-good);"><b>mesuré (min, ${annuel.gainMesureN} essais)</b> : ${(annuel.gainMesure>=0?"−":"+") + fmtEuroCourt(Math.abs(annuel.gainMesure))}/an${annuel.gainMesureBorneInf ? " (≥)" : ""}</div>`
+          ? `<div class="foot-sub" style="color:${annuel.gainMesure >= 0 ? "var(--on-fill-good)" : "var(--on-fill-bad)"};"><b>mesuré (min, ${annuel.gainMesureN} essais)</b> : ${(annuel.gainMesure>=0?"+":"−") + fmtEuroCourt(Math.abs(annuel.gainMesure))}/an${annuel.gainMesureBorneInf ? " (≥)" : ""}</div>`
           : (!sc.baseline && annuel.gainVisee !== undefined && annuel.gainVisee !== null ? `<div class="foot-sub" style="color:var(--fill-ink-soft);"><b>objectif, non mesuré</b></div>` : "")}
         ${!sc.baseline && annuel.deltaMachineEurAn !== undefined
-          ? `<div class="foot-sub" title="Le temps machine est un axe séparé — jamais sommé au gain d'outillage.">${(() => { const h = annuel.heuresAnnuelles || 0; const mot = h <= 0 ? "plus rapide" : "plus lent"; return `équivalent machine : ${h<=0?"−":"+"}${fmt(Math.abs(h),0)} h/an (${mot}) · ${(annuel.deltaMachineEurAn>=0?"−":"+") + fmtEuroCourt(Math.abs(annuel.deltaMachineEurAn))}/an`; })()}</div>` : ""}
+          ? `<div class="foot-sub" title="Le temps machine est un axe séparé — jamais sommé au gain d'outillage.">${(() => { const h = annuel.heuresAnnuelles || 0; const mot = h <= 0 ? "plus rapide" : "plus lent"; return `équivalent machine : ${h<=0?"−":"+"}${fmt(Math.abs(h),0)} h/an (${mot}) · ${(annuel.deltaMachineEurAn>=0?"+":"−") + fmtEuroCourt(Math.abs(annuel.deltaMachineEurAn))}/an`; })()}</div>` : ""}
         ${!sc.baseline && annuel.deltaRebutEurAn !== undefined
-          ? `<div class="foot-sub" title="Le rebut est un axe séparé — jamais sommé au gain d'outillage.">équivalent rebut : ${(annuel.deltaRebutEurAn>=0?"−":"+") + fmtEuroCourt(Math.abs(annuel.deltaRebutEurAn))}/an</div>` : ""}
+          ? `<div class="foot-sub" title="Le rebut est un axe séparé — jamais sommé au gain d'outillage.">équivalent rebut : ${(annuel.deltaRebutEurAn>=0?"+":"−") + fmtEuroCourt(Math.abs(annuel.deltaRebutEurAn))}/an</div>` : ""}
         ${(AXES_LIGNE_DANS_FICHE && !sc.baseline && !config.coutMachineActif && baseCycle && !isNaN(cyc) && Math.abs(cyc - baseCycle) > 0.5)
           ? `<div class="foot-sub" style="color:var(--on-fill-warn);">⚠ écart de cycle non chiffré ici — activez « Intégrer le temps machine au coût pièce » dans Options</div>` : ""}
         ${(!sc.baseline && annuel && annuel.perimetrePartiel && annuel.perimetrePartiel.includes("temps machine"))
@@ -9486,7 +9646,7 @@ function scenarioBlockHTML(sc, interactive){
         <span style="flex:0 0 52px;text-align:right;">${l.secs === null ? "—" : fmt(l.secs,1) + " s"}</span>
       </div>`;
     }).join("") : "";
-    const tot = t ? (t.total !== null ? `<div style="margin-top:4px;font-weight:800;">Total ligne : ${fmt(t.total,1)} s par disque</div>` : `<div style="margin-top:4px;color:#8a4b00;font-weight:700;">total non calculable — à renseigner : ${t.manquantes.map(escapeAttr).join(", ")}</div>`) : "";
+    const tot = t ? (t.total !== null ? `<div style="margin-top:4px;font-weight:800;">Total ligne (coupe pure) : ${fmt(t.total,1)} s par disque${t.total > 0 ? " · " + fmt(3600 / t.total, 0) + " pièces/h (coupe pure)" : ""}</div>` : `<div style="margin-top:4px;color:#8a4b00;font-weight:700;">total non calculable — à renseigner : ${t.manquantes.map(escapeAttr).join(", ")}</div>`) : "";
     /* v4.163.3 — le détail par logement (bâtonnets + % de l'OP), déplié au clic sur la cellule */
     const detTc = (() => {
       const rows = []; let somme = 0;
@@ -9577,7 +9737,7 @@ function scenarioBlockHTML(sc, interactive){
       </label>
       <input class="limit-label" data-id="${sc.id}" data-field="limitLabel" value="${escapeAttr(libelleDe(sc))}" ${sc.battActif === false ? "disabled" : ""}>
       <span>≤</span>
-      <input class="limit-value" data-id="${sc.id}" data-field="limitValue" type="number" step="0.001" value="${limiteDe(sc) ?? ""}" ${sc.battActif === false ? "disabled" : ""}>
+      <input class="limit-value" data-id="${sc.id}" data-field="limitValue" type="text" inputmode="decimal" data-num="1" value="${limiteDe(sc) ?? ""}" ${sc.battActif === false ? "disabled" : ""}>
       ${battCotesDe(sc) !== "mono" ? `
         <select class="cell small" data-id="${sc.id}" data-field="battCotes" title="Côtés mesurés — un essai peut ne porter qu'un seul côté">
           <option value="DG" ${(sc.battCotes || "DG")==="DG"?"selected":""}>Droite + Gauche</option>
@@ -9594,9 +9754,9 @@ function scenarioBlockHTML(sc, interactive){
       <label class="emag-toggle" title="Décocher sans supprimer (garde la saisie existante)"><input type="checkbox" data-id="${sc.id}" data-csup="${c.id}" data-csfield="actif" ${c.actif !== false ? "checked" : ""}></label>
       <input class="limit-label" data-id="${sc.id}" data-csup="${c.id}" data-csfield="label" value="${escapeAttr(c.label || "")}" placeholder="ex. Ra (µm)">
       <span>≤</span>
-      <input class="limit-value" data-id="${sc.id}" data-csup="${c.id}" data-csfield="maxi" type="number" step="0.001" value="${c.maxi ?? ""}">
+      <input class="limit-value" data-id="${sc.id}" data-csup="${c.id}" data-csfield="maxi" type="text" inputmode="decimal" data-num="1" value="${c.maxi ?? ""}">
       <label class="emag-toggle" title="Activer une borne minimale (plage min–max)"><input type="checkbox" data-id="${sc.id}" data-csup="${c.id}" data-csfield="miniActif" ${c.miniActif ? "checked" : ""}>min</label>
-      <input class="limit-value" data-id="${sc.id}" data-csup="${c.id}" data-csfield="mini" type="number" step="0.001" value="${c.mini ?? ""}" ${c.miniActif ? "" : "disabled"} placeholder="min">
+      <input class="limit-value" data-id="${sc.id}" data-csup="${c.id}" data-csfield="mini" type="text" inputmode="decimal" data-num="1" value="${c.mini ?? ""}" ${c.miniActif ? "" : "disabled"} placeholder="min">
       ${AXES_DEFS.map(([ax, nom]) => `
         <label class="emag-toggle" title="Mesure ${nom}"><input type="checkbox" data-id="${sc.id}" data-csup="${c.id}" data-csfield="axe" data-axe="${ax}" ${((c.axes||[]).indexOf(ax)!==-1)?"checked":""}>${nom}</label>`).join("")}
       <button class="log-del csup-del" data-id="${sc.id}" data-csup="${c.id}" title="Supprimer ce critère">✕</button>
@@ -11161,10 +11321,12 @@ function prelevementRowHTML(sc, essai, row, interactive, snapLogements, showLoge
      sur la sélection précédente au lieu de rendre le scénario cliqué */
   const mesureLabel = escapeAttr(libelleDe(sc));
   const conform = checkConform(sc, row);
+  const invalide = prelevementInvalide(sc, row);
   const exempte = !toleranceRequisePour(sc, row);
-  const badge = exempte ? `<span class="badge muted" title="Ce logement ne suit que la charnière, pas la tolérance dimensionnelle.">🔓 Charnière</span>`
+  const badge = invalide ? `<span class="badge risk" title="Valeur impossible ou hors domaine (battement/amplitude ≥ 0 obligatoire)">Invalide</span>`
+    : exempte ? `<span class="badge muted" title="Ce logement ne suit que la charnière, pas la tolérance dimensionnelle.">🔓 Charnière</span>`
     : conform === null ? `<span class="badge muted">—</span>` : conform ? `<span class="badge ok">OK</span>` : `<span class="badge risk">Hors tol.</span>`;
-  const rowClass = conform === false ? "row-bad" : conform === true ? "row-ok" : "";
+  const rowClass = (invalide || conform === false) ? "row-bad" : conform === true ? "row-ok" : "";
   if(interactive){
     const logementCell = showLogementCol ? `
       <td><select class="cell log-equipe small" data-id="${sc.id}" data-essai="${essai.id}" data-prel="${row.id}" data-field="logementId">
@@ -11174,7 +11336,7 @@ function prelevementRowHTML(sc, essai, row, interactive, snapLogements, showLoge
       </select></td>` : "";
     // v4.9 : colonnes battement selon les côtés choisis (un essai peut n'en porter qu'un)
     const cotes = battCotesDe(sc);
-    const battCell = (field, lbl) => `<td class="num"><input class="cell measure" data-id="${sc.id}" data-essai="${essai.id}" data-prel="${row.id}" data-field="${field}" type="number" step="0.001" inputmode="decimal" value="${row[field] ?? ""}" aria-label="${lbl}"></td>`;
+    const battCell = (field, lbl) => `<td class="num"><input class="cell measure" data-id="${sc.id}" data-essai="${essai.id}" data-prel="${row.id}" data-field="${field}" type="text" inputmode="decimal" data-num="1" value="${row[field] ?? ""}" aria-label="${lbl}"></td>`;
     const measureCells = sc.battActif === false ? ""
       : cotes === "mono" ? battCell("batt", mesureLabel)
       : cotes === "D" ? battCell("battD", "Droite")
@@ -11182,13 +11344,13 @@ function prelevementRowHTML(sc, essai, row, interactive, snapLogements, showLoge
       : battCell("battD", "Droite") + battCell("battG", "Gauche");
     const csupCells = csupColonnes(sc).map(col => {
       const v = ((row.valeurs||{})[col.c.id]||{})[col.ax];
-      return `<td class="num"><input class="cell measure" data-id="${sc.id}" data-essai="${essai.id}" data-prel="${row.id}" data-csup="${col.c.id}" data-csax="${col.ax}" type="number" step="0.001" inputmode="decimal" value="${v ?? ""}"></td>`;
+      return `<td class="num"><input class="cell measure" data-id="${sc.id}" data-essai="${essai.id}" data-prel="${row.id}" data-csup="${col.c.id}" data-csax="${col.ax}" type="text" inputmode="decimal" data-num="1" value="${v ?? ""}"></td>`;
     }).join("");
     const usureCell = `<td>${usureSelectHTML(row, `data-id="${sc.id}" data-essai="${essai.id}" data-prel="${row.id}"`)}</td>`;
     return `
       <tr class="${rowClass}">
         ${logementCell}
-        <td class="num"><input class="cell" data-id="${sc.id}" data-essai="${essai.id}" data-prel="${row.id}" data-field="piece" type="number" step="1" inputmode="numeric" value="${row.piece ?? ""}"></td>
+        <td class="num"><input class="cell" data-id="${sc.id}" data-essai="${essai.id}" data-prel="${row.id}" data-field="piece" type="text" inputmode="numeric" data-num="1" value="${row.piece ?? ""}"></td>
         <td><input class="cell ref small" data-id="${sc.id}" data-essai="${essai.id}" data-prel="${row.id}" data-field="pointMesure" value="${escapeAttr(row.pointMesure)}" placeholder="Inter, Exter..."></td>
         ${measureCells}
         ${csupCells}
@@ -11675,7 +11837,7 @@ document.addEventListener("input", (e) => {
   if(!e.target.closest) return;
   const bloc = e.target.closest("[data-extrapole]");
   if(!bloc) return;
-  const lire = (n) => { const el = bloc.querySelector('[data-lev="' + n + '"]'); return (el && el.value !== "") ? parseFloat(el.value) : ""; };
+  const lire = (n) => { const el = bloc.querySelector('[data-lev="' + n + '"]'); if(!el || el.value === "") return ""; const p = parseNombre(el.value, bornesChamp(n)); return p === null ? "" : p; };
   const ex = extrapoleGlobale(usagesPlaquette(String(bloc.getAttribute("data-extrapole")).split("|")),
     { prix: lire("prix"), charniere: lire("charniere"), tempsCoupe: lire("tempsCoupe") });
   const out = bloc.querySelector(".extrapole-out");
@@ -11718,7 +11880,7 @@ function logementBlocHTML(sc, o, l, showFrFa, showCycleDetail){
   const perEdge = posCostPerEdge(l), perPiece = posCost(l);
   const base = (field, extra) => `data-id="${sc.id}" data-outil="${o.id}" data-logement="${l.id}" data-field="${field}" ${extra||""}`;
   const num = (field, label, step, attrs, aide) => champHTML(label,
-    `<input class="cell" ${base(field)} type="number" step="${step}" ${attrs||""} value="${l[field] ?? ""}">`, "oc-num", aide);
+    `<input class="cell" ${base(field)} type="text" inputmode="decimal" data-num="1" ${attrs||""} value="${l[field] ?? ""}">`, "oc-num", aide);
 
   /* Tour 134 — les conditions portées par le bloc du groupe disparaissent ici tant
      qu'elles valent la valeur du groupe ; le lien « différent sur cet outil » rouvre le
@@ -11763,7 +11925,7 @@ function logementBlocHTML(sc, o, l, showFrFa, showCycleDetail){
             ${num("prix", "Prix <span>€</span>", "0.5")}
             ${num("aretes", "Arêtes", "1")}
             ${champHTML("Charnière <span>p/arête</span>",
-              `<input class="cell" ${base("charniere")} type="number" step="1" value="${l.charniere ?? ""}">${charniereSubHTML(sc, l)}`, "oc-num")}
+              `<input class="cell" ${base("charniere")} type="text" inputmode="decimal" data-num="1" value="${l.charniere ?? ""}">${charniereSubHTML(sc, l)}`, "oc-num")}
           </div>
         </div>
         <div class="lb-groupe">
@@ -14143,7 +14305,12 @@ function attachDetailHandlers(sc){
       const lab = root.querySelector('input[data-field="limitLabel"]');
       const val = root.querySelector('input[data-field="limitValue"]');
       if(lab) sc.limitLabel = lab.value;
-      if(val) sc.limitValue = val.value === "" ? "" : parseFloat(val.value);
+      if(val){
+        const r = lireChampNumerique(val, "limitValue");
+        if(!r.ok){ marquerChampInvalide(val, true); return; }
+        marquerChampInvalide(val, false);
+        sc.limitValue = r.val;
+      }
       saveData(); render();
     });
   });
@@ -14160,7 +14327,12 @@ function attachDetailHandlers(sc){
         if(inp.checked && i === -1) c.axes.push(ax);
         if(!inp.checked && i !== -1) c.axes.splice(i, 1);
       }
-      else if(f === "maxi" || f === "mini") c[f] = inp.value === "" ? "" : parseFloat(inp.value);
+      else if(f === "maxi" || f === "mini"){
+        const r = lireChampNumerique(inp, f, c);
+        if(!r.ok){ marquerChampInvalide(inp, true); return; }
+        marquerChampInvalide(inp, false);
+        c[f] = r.val;
+      }
       else c[f] = inp.value;
       saveData();
       // les axes changent les colonnes du tableau : reconstruction, mais pas à chaque frappe
@@ -14220,7 +14392,14 @@ function attachDetailHandlers(sc){
         const sel = bloc.querySelector('[data-cond-groupe="modeVitesse"]');
         champ = condChampVitesse(sel ? sel.value : "");
       }
-      const val = inp.type === "number" ? (inp.value === "" ? "" : parseFloat(inp.value)) : inp.value;
+      const estNum = inp.type === "number" || inp.getAttribute("data-num") === "1";
+      let val = inp.value;
+      if(estNum){
+        const r = lireChampNumerique(inp, champ);
+        if(!r.ok){ marquerChampInvalide(inp, true); return; }
+        marquerChampInvalide(inp, false);
+        val = r.val;
+      }
       ecrireConditionsGroupe(membres, champ, val);
       saveData(); render();
     });
@@ -14708,7 +14887,22 @@ function ecrireCsup(el){
   if(!sc) return null;
   const cid = el.getAttribute("data-csup");
   const prelId = el.getAttribute("data-prel");
-  const val = el.type === "number" ? (el.value === "" ? "" : parseFloat(el.value)) : el.value;
+  const c = (sc.criteresSup || []).find(x => x.id === cid);
+  const estNum = el.type === "number" || el.getAttribute("data-num") === "1";
+  let val = el.value;
+  if(estNum){
+    const raw = String(el.value == null ? "" : el.value).trim();
+    if(raw === ""){
+      marquerChampInvalide(el, false);
+      val = "";
+    } else {
+      const opts = (c && c.miniActif) ? {} : { min: 0 };
+      const parsed = parseNombre(raw, opts);
+      if(parsed === null){ marquerChampInvalide(el, true); return null; }
+      marquerChampInvalide(el, false);
+      val = parsed;
+    }
+  }
   if(prelId){
     const es = sc.essais.find(e => e.id === el.getAttribute("data-essai"));
     const row = es && es.prelevements.find(r => r.id === prelId);
@@ -14719,7 +14913,6 @@ function ecrireCsup(el){
     row.valeurs[cid][ax] = val;
     toucherEssai(es);
   } else {
-    const c = (sc.criteresSup || []).find(x => x.id === cid);
     if(!c) return null;
     const field = el.getAttribute("data-csfield");
     if(field === "maxi" || field === "mini") c[field] = val;
@@ -14740,7 +14933,14 @@ function writeFieldValue(el){
   const pieceId = el.getAttribute("data-piece");
   const sc = data.find(s => s.id === id);
   if(!sc) return null;
-  const val = el.type === "number" ? (el.value === "" ? "" : parseFloat(el.value)) : el.value;
+  const estNum = el.type === "number" || el.getAttribute("data-num") === "1" || field === "tauxRebutAnnuel";
+  let val = el.value;
+  if(estNum){
+    const r = lireChampNumerique(el, field);
+    if(!r.ok){ marquerChampInvalide(el, true); return null; }
+    marquerChampInvalide(el, false);
+    val = r.val;
+  }
   if(pieceId){
     const o = sc.outils.find(x => x.id === outilId);
     const p = o && (o.pieces||[]).find(x => x.id === pieceId);
@@ -15335,29 +15535,40 @@ document.getElementById("responsableAjouter").addEventListener("click", () => {
 });
 
 function appliquerOptions(){
+  const optNum = (el, field, fallback) => {
+    const r = lireChampNumerique(el, field);
+    marquerChampInvalide(el, !r.ok);
+    if(!r.ok) return { ok: false, val: fallback };
+    return { ok: true, val: r.val === "" ? fallback : r.val };
+  };
   config.limitLabel = optLimitLabel.value;
-  config.limitValue = optLimitValue.value === "" ? "" : parseFloat(optLimitValue.value);
+  const rLim = optNum(optLimitValue, "limitValue", ""); if(rLim.ok) config.limitValue = rLim.val;
   config.coutRebutActif = optCoutRebut.checked;
-  config.coutDisque = optCoutDisque.value === "" ? "" : parseFloat(optCoutDisque.value);
+  const rDisq = optNum(optCoutDisque, "coutDisque", ""); if(rDisq.ok) config.coutDisque = rDisq.val;
   config.cycleSecActif = optCycleSec.checked;
-  config.cycleRefSec = optCycleRefSec.value === "" ? "" : parseFloat(optCycleRefSec.value);
+  const rCyc = optNum(optCycleRefSec, "cycleRefSec", ""); if(rCyc.ok) config.cycleRefSec = rCyc.val;
   config.coutMachineActif = optCoutMachine.checked;
-  config.partCoupante = optPartCoupante.value === "" ? 100 : parseFloat(optPartCoupante.value);
+  const rPart = optNum(optPartCoupante, "partCoupante", 100); if(rPart.ok) config.partCoupante = rPart.val;
   config.cycleDetailActif = optCycleDetail.checked;
   config.piecesActif = optPieces.checked;
   config.volumeActif = optVolume.checked;
   const ref = getActiveReference();
   if(ref){
-    const vOpt = optProductionAnnuelle.value === "" ? "" : parseFloat(optProductionAnnuelle.value);
-    enregistrerVolumeAnnuel(ref, vOpt);
-    volumesSynchroDepuisRef(ref, vOpt);   /* v4.158 : l'Options écrit dans la colonne de calcul du fichier central */
+    const rVol = optNum(optProductionAnnuelle, "productionAnnuelle", "");
+    if(rVol.ok){
+      enregistrerVolumeAnnuel(ref, rVol.val);
+      volumesSynchroDepuisRef(ref, rVol.val);   /* v4.158 : l'Options écrit dans la colonne de calcul du fichier central */
+    }
   }
   // cout horaire saisi en place (v4.7) : il ecrit dans la ligne active, comme le ferait
   // l'icone ⚙ de son onglet — meme champ, deux portes d'entree, zero changement de format
   const lgOpt = getActiveLigne();
-  if(lgOpt) lgOpt.coutHoraire = optCoutHoraire.value;
+  if(lgOpt){
+    const rCh = optNum(optCoutHoraire, "coutHoraire", "");
+    if(rCh.ok) lgOpt.coutHoraire = rCh.val;
+  }
   config.forceRatioActif = optForceRatio.checked;
-  config.ecartCharniereTolerance = optEcartCharniere.value === "" ? 0.5 : parseFloat(optEcartCharniere.value);
+  const rEc = optNum(optEcartCharniere, "ecartCharniereTolerance", 0.5); if(rEc.ok) config.ecartCharniereTolerance = rEc.val;
   majChampsOptions();
   saveData();
   render();
@@ -15370,7 +15581,7 @@ let optionsInputDebounce = null;
  optPieces, optVolume, optProductionAnnuelle, optLimitLabel, optLimitValue, optForceRatio, optEcartCharniere, optCoutHoraire].forEach(el => {
   el.addEventListener("change", () => { clearTimeout(optionsInputDebounce); appliquerOptions(); });
   el.addEventListener("input", () => {
-    if(el.type !== "number") return;
+    if(el.type !== "number" && el.getAttribute("data-num") !== "1") return;
     clearTimeout(optionsInputDebounce);
     optionsInputDebounce = setTimeout(appliquerOptions, 150);
   });
@@ -15556,8 +15767,12 @@ document.getElementById("optUsineUnlock").addEventListener("click", () => {
   const batt = document.getElementById("optUsineBatt");
   const ve = document.getElementById("optUsineVE");
   if(usineUnlockOk){
-    if(batt.value !== "" && !isNaN(parseFloat(batt.value))) specsUsine.battement = parseFloat(batt.value);
-    if(ve.value !== "" && !isNaN(parseFloat(ve.value))) specsUsine.ve = parseFloat(ve.value);
+    const nb = parseNombre(batt.value, { min: 0 });
+    const nv = parseNombre(ve.value, { min: 0 });
+    if(batt.value !== "" && nb === null){ dialogueAlerte("Battement max invalide (doit être ≥ 0).", "Specs usine"); return; }
+    if(ve.value !== "" && nv === null){ dialogueAlerte("VE max invalide (doit être ≥ 0).", "Specs usine"); return; }
+    if(nb !== null) specsUsine.battement = nb;
+    if(nv !== null) specsUsine.ve = nv;
     usineUnlockOk = false;
     batt.disabled = ve.disabled = true;
     b.textContent = "Modifier";
@@ -15645,6 +15860,12 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.172.0", date:"29/11/2026", points:[
+    "<b>Fiabilité des saisies numériques</b> : un parseur unique accepte virgule (« 48,5 ») et point (« 48.5 ») partout sans jamais perdre la virgule, et refuse les valeurs impossibles (« 1e100 », prix négatif, durée ou production ≤ 0, battement/amplitude négatif).",
+    "<b>Total partiel explicite</b> : si un logement n'a pas de prix ou de charnière, le total du scénario affiche « partiel » et le scénario est exclu du classement « moins cher ».",
+    "<b>Signe du gain annuel uniformisé</b> : une économie s'affiche toujours « Gain annuel +… € » en vert, un surcoût « Perte annuelle −… € » en rouge (fiche, synthèse et rapport). Chaque cadence dérivée précise « coupe pure ».",
+    "<b>Habillage</b> : « Bilan de l'OP » plié par défaut (dépliable d'un clic), effets verre dépoli / ombres douces / élévation généralisés à toutes les tuiles (clair et sombre, Mode Atelier intact), tuiles logements fidèles au rendu PROD 4.163."
+  ]},
   { version:"4.171.2", date:"29/11/2026", points:[
     "<b>Mode Atelier : les boutons Variante · Dupliquer · Supprimer et le sélecteur de statut du scénario ne font plus 56 px</b> (cible pour gants réservée aux vrais boutons de saisie) : le bandeau du scénario retrouve une taille raisonnable."
   ]},
@@ -16688,7 +16909,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.171.2";
+const TOOL_VERSION = "4.172.0";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -23511,7 +23732,14 @@ function renderPlan(){
     const mabec = inp.getAttribute("data-plan"), field = inp.getAttribute("data-field");
     let e = plan.find(x => x.mabec === mabec);
     if(!e){ e = normalizePlanEntry({ mabec }); plan.push(e); }
-    e[field] = (field === "prixCible" || field === "vieCible") ? (inp.value === "" ? "" : Number(inp.value)) : inp.value;
+    if(field === "prixCible" || field === "vieCible"){
+      const r = lireChampNumerique(inp, field);
+      if(!r.ok){ marquerChampInvalide(inp, true); return; }
+      marquerChampInvalide(inp, false);
+      e[field] = r.val;
+    } else {
+      e[field] = inp.value;
+    }
     saveData(); renderPlan();
   }));
   /* le live : chaque frappe recalcule barres + total, sans reconstruire l'écran */
@@ -24505,7 +24733,9 @@ function ouvrirLigneInfo(ligneId){
 function appliquerLigneInfo(){
   const l = lignes.find(x => x.id === ligneInfoTargetId);
   if(!l) return;
-  l.coutHoraire = document.getElementById("ligneCoutHoraire").value;
+  const rChL = lireChampNumerique(document.getElementById("ligneCoutHoraire"), "coutHoraire");
+  marquerChampInvalide(document.getElementById("ligneCoutHoraire"), !rChL.ok);
+  if(rChL.ok) l.coutHoraire = rChL.val;
   l.observations = document.getElementById("ligneObservations").value;
   l.maintenanceDate = document.getElementById("ligneMaintenanceDate").value;
   l.maintenanceType = document.getElementById("ligneMaintenanceType").value;
@@ -30985,6 +31215,100 @@ function runTests(){
     ok("4.162 : les réglages d'avant restent dans les données (rien de perdu)", [cfgOn.coutMachineActif, cfgOn.coutRebutActif, cfgOn.coutDisque], [true, true, "14"]);
   } finally {
     AXES_LIGNE_DANS_FICHE = axesAvantTests;
+  }
+
+  // ---- v4.172.0 : Passe 1 (fiabilité des chiffres) + Habillage ----
+  {
+    // 1. Parseur numérique unique
+    ok("4.172 parseNombre : virgule et point -> 48.5 (jamais 485)",
+      [parseNombre("48,5"), parseNombre("48.5"), parseNombre(" 120 000 ")], [48.5, 48.5, 120000]);
+    ok("4.172 parseNombre : 1e100, non numériques et non finis refusés",
+      [parseNombre("1e100"), parseNombre(1e100), parseNombre("Infinity"), parseNombre("NaN"), parseNombre("48,5,2"), parseNombre("12abc"), parseNombre("")],
+      [null, null, null, null, null, null, null]);
+    ok("4.172 parseNombre : bornes min:0 et gt:0 + défaut signé autorisé sans min",
+      [parseNombre("-0.01", { min: 0 }), parseNombre("−0,02", { min: 0 }), parseNombre("0", { min: 0 }), parseNombre("0", { gt: 0 }), parseNombre("-0.01")],
+      [null, null, 0, null, -0.01]);
+
+    // 2. Validation métier : battement/amplitude >= 0, bornes générales, défaut signé préservé
+    const scVal = normalizeScenario({
+      id: "sVal", name: "Val", emag1: true, battActif: true, limitOverride: true, limitValue: 0.12,
+      criteresSup: [
+        { id: "cVe", label: "VE", maxi: 0.02, miniActif: false, mini: "", axes: ["v"], actif: true },
+        { id: "cSigne", label: "Défaut signé", maxi: 0.05, miniActif: true, mini: -0.05, axes: ["v"], actif: true }
+      ],
+      outils: [{ id: "o1", numero: "T1", logements: [{ id: "l1", nom: "Bol", prix: "48,5", aretes: 4, charniere: 500 }] }]
+    });
+    const rowNeg = { id: "r1", piece: 10, battD: -0.01, battG: -0.02, valeurs: {} };
+    ok("4.172 validation : battement -0.01 / -0.02 refusé (jamais OK)",
+      [checkConformPrincipal(scVal, rowNeg), checkConform(scVal, rowNeg), prelevementInvalide(scVal, rowNeg)],
+      [false, false, true]);
+    const rowVeNeg = { id: "r2", piece: 10, battD: 0.02, battG: 0.02, valeurs: { cVe: { v: -0.01 } } };
+    ok("4.172 validation : VE négative (amplitude sans mini) refusée",
+      [evaluerCriteresSup(scVal, rowVeNeg), prelevementInvalide(scVal, rowVeNeg)], [false, true]);
+    const rowSigneOk = { id: "r3", piece: 10, battD: 0.02, battG: 0.02, valeurs: { cSigne: { v: -0.02 } } };
+    ok("4.172 validation : défaut signé (miniActif) garde sa logique propre",
+      [evaluerCriteresSup(scVal, rowSigneOk), prelevementInvalide(scVal, rowSigneOk)], [true, false]);
+    ok("4.172 validation : posCost virgule OK, négatifs/zéro/1e100 refusés",
+      [
+        Math.round(posCost({ prix: "48,5", aretes: 4, charniere: 500 }) * 1e6) / 1e6,
+        posCost({ prix: -10, aretes: 4, charniere: 500 }),
+        posCost({ prix: 10, aretes: 0, charniere: 500 }),
+        posCost({ prix: 10, aretes: 4, charniere: 0 }),
+        posCost({ prix: "1e100", aretes: 4, charniere: 500 })
+      ],
+      [0.02425, null, null, null, null]);
+
+    // 3. Total partiel + exclusion du classement « moins cher » + calcul témoin + signe gain + coupe pure + Bilan de l'OP plié
+    const savedData = data, savedCfg = config, savedBilan = bilanOpOuvert;
+    try {
+      const refT = normalizeScenario({
+        id: "tRef", name: "Référence", baseline: true, cycle: 100,
+        outils: [{ id: "oR", numero: "T1", logements: [
+          { id: "lB", nom: "Bol", prix: 50, aretes: 4, charniere: 200, tempsCoupe: 12 },
+          { id: "lP", nom: "Piste", prix: 10, aretes: 4, charniere: 200, tempsCoupe: 8 }
+        ] }]
+      });
+      const altT = normalizeScenario({
+        id: "tAlt", name: "Alternative", baseline: false, cycle: 100,
+        outils: [{ id: "oA", numero: "T1", logements: [
+          { id: "lB2", nom: "Bol", prix: 48, aretes: 4, charniere: 200, tempsCoupe: 12 },
+          { id: "lP2", nom: "Piste", prix: 10, aretes: 4, charniere: 200, tempsCoupe: 8 }
+        ] }]
+      });
+      const partT = normalizeScenario({
+        id: "tPart", name: "Incomplet", baseline: false, cycle: 100,
+        outils: [{ id: "oP", numero: "T1", logements: [
+          { id: "lB3", nom: "Bol", prix: "", aretes: 4, charniere: 200, tempsCoupe: 12 },
+          { id: "lP3", nom: "Piste", prix: 10, aretes: 4, charniere: 200, tempsCoupe: 8 }
+        ] }]
+      });
+      const cfgT = Object.assign({}, defaultConfig, { volumeActif: true });
+      const refObj = { id: "rT", nom: "Disque T", productionAnnuelle: 120000, ops: [] };
+      data = [refT, altT, partT];
+      config = cfgT;
+
+      const cdRef = coutsDetail(refT, cfgT), cdAlt = coutsDetail(altT, cfgT), cdPart = coutsDetail(partT, cfgT);
+      ok("4.172 témoin : référence 0,0750 €/pièce, alternative 0,0725 €/pièce",
+        [Math.round(cdRef.total * 10000) / 10000, Math.round(cdAlt.total * 10000) / 10000], [0.075, 0.0725]);
+      ok("4.172 partiel : prix Bol effacé -> partiel:true et exclu de meilleurCoutScenario",
+        [cdPart.partiel, meilleurCoutScenario().sc.id], [true, "tAlt"]);
+      const anAlt = bilanAnnuel(altT, cfgT, null, refObj, refT);
+      ok("4.172 témoin : coût annuel 8 700 €, gain annuel +300 €",
+        [Math.round(anAlt.coutAnnuel), Math.round(anAlt.gainAnnuel)], [8700, 300]);
+      const detGain = coutAnnuelDetailHTML(altT, anAlt);
+      ok("4.172 signe : une économie s'affiche avec +300 € (jamais −300 €)",
+        /\+300\s*€/.test(detGain) && !/−300\s*€/.test(detGain), true);
+      ok("4.172 coupe pure : 20,0 s -> cadence 180 pièces/h",
+        [cycleSecondes(altT, cfgT), cadenceHeure(altT, cfgT)], [20, 180]);
+      bilanOpOuvert = false;
+      const heroHtml = heroReponseHTML();
+      ok("4.172 habillage : Bilan de l'OP est un <details> plié par défaut (sans attribut open)",
+        /<details class="hero hero-collapsible/.test(heroHtml) && !/<details[^>]*\bopen\b/.test(heroHtml), true);
+    } finally {
+      data = savedData;
+      config = savedCfg;
+      bilanOpOuvert = savedBilan;
+    }
   }
 
   /* v4.66.0 — on RECALCULE le nombre d'échecs au moment du retour.
