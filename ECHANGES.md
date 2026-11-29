@@ -7742,3 +7742,6 @@ Demande Benjamin (tiroir indépendant des essais). Photos dans `l.photos` (donc 
 
 ### 29/11/2026 — Claude Code — DEV 4.171.0 déployé (ordre explicite de Benjamin : « Oui, DEV »)
 Tests 1057 | 0 échec avant build. 7 fichiers identiques md5, ECHANGES/VERROU/.git en 404. **DEV = 4.171.0 ; PROD inchangée : 4.163.1.**
+
+### 29/11/2026 — Claude Code — v4.171.1 : boutons du bandeau scénario uniformisés (non déployé)
+Demande Benjamin (tuiles Variante/Dupliquer/Supprimer trop grosses, sans lien avec le chemin Ligne›Disque›OP›Scénario). `spk-app.css` section A : pastilles 30 px (40 avant), bordure fine, survol bleuté + soulèvement + ombre douce comme le chemin, Supprimer rouge au survol, appui = léger rétrécissement, focus clavier. Vérifié au navigateur (hauteur 30, rayon 999, survol rouge). Harnais 1057 | 0 échec ×2. **DEV 4.171.0 ; PROD 4.163.1.**

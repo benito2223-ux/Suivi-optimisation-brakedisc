@@ -5,6 +5,13 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.171.1] — 2026-11-29 · Bandeau du scénario : boutons uniformisés · SeptFons-Dev
+
+Demande Benjamin : les tuiles Variante / Dupliquer / Supprimer étaient beaucoup trop grosses et sans lien graphique avec le chemin Ligne › Disque › OP › Scénario. **Non déployé.**
+
+### Modifié (`spk-app.css`, section A)
+- Pastilles de 30 px (au lieu de 40 px), bordure fine neutre, texte discret ; survol bleuté + léger soulèvement + ombre douce, exactement comme le chemin ; Supprimer vire au rouge au survol ; appui = léger rétrécissement ; anneau de focus clavier. Le mouvement est coupé par `prefers-reduced-motion` (règle existante).
+
 ## [4.171.0] — 2026-11-29 · Tiroir « Photos du logement » + microscope depuis un logement ou un scénario · SeptFons-Dev
 
 Demande Benjamin : exporter directement une image du microscope à l'endroit où on l'a ouvert (logement, scénario), avec un tiroir indépendant des essais. **Non déployé.**

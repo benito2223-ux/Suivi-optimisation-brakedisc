@@ -4527,19 +4527,23 @@ body.atelier-on #bandeauPremiere, body.atelier-on .spk-conseil-ios{ display:none
    v4.163.3 — boutons du bandeau, tuile « Bilan de l'OP », coupe pure dépliable, fil d'Ariane
    ========================================================================== */
 /* A. Variante · Dupliquer · Supprimer : visibles dans l'en-tête du scénario */
-#scenarioDetail .scenario-head .sc-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; }
+#scenarioDetail .scenario-head .sc-actions{ display:flex; flex-wrap:wrap; gap:6px; margin-left:auto; }
+/* v4.171.1 — même langage que le chemin Ligne › Disque › OP › Scénario : pastille, bordure fine, survol bleuté qui se soulève. Plus compacte (30 px). */
 #scenarioDetail .scenario-head .sc-actions button{
-  min-height:40px; padding:0 16px; font-size:13px; font-weight:700; border-radius:8px;
-  background:var(--surface); color:var(--blue); border:1.5px solid var(--blue); box-shadow:none;
-  transition:background-color .2s ease, color .2s ease, transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s ease;
+  min-height:30px; padding:0 14px; font-size:12px; font-weight:600; letter-spacing:.01em; border-radius:999px;
+  background:var(--surface); color:var(--ink-soft); border:1px solid var(--border); box-shadow:0 1px 2px rgba(15,20,25,.06);
+  transition:background-color .2s ease, border-color .2s ease, color .2s ease, transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease;
 }
 #scenarioDetail .scenario-head .sc-actions button:hover{
-  background:var(--blue); color:var(--surface); transform:translateY(-1px); box-shadow:0 6px 14px -8px rgba(15,20,25,.5);
+  border-color:var(--blue); background:color-mix(in srgb, var(--blue) 10%, var(--surface)); color:var(--blue);
+  transform:translateY(-1px); box-shadow:0 6px 14px -8px rgba(15,20,25,.45);
 }
-#scenarioDetail .scenario-head .sc-actions button[data-action="delete"]{ color:var(--red); border-color:var(--red); }
-#scenarioDetail .scenario-head .sc-actions button[data-action="delete"]:hover{ background:var(--red); color:#fff; }
+#scenarioDetail .scenario-head .sc-actions button[data-action="delete"]:hover{
+  border-color:var(--red); background:color-mix(in srgb, var(--red) 10%, var(--surface)); color:var(--red);
+}
+#scenarioDetail .scenario-head .sc-actions button:active{ transform:scale(.97); box-shadow:0 1px 2px rgba(15,20,25,.06); }
+#scenarioDetail .scenario-head .sc-actions button:focus-visible{ outline:2px solid var(--blue); outline-offset:2px; }
 #scenarioDetail .scenario-head .sc-actions button:disabled{ opacity:.4; transform:none; box-shadow:none; cursor:not-allowed; }
-#scenarioDetail .scenario-head .sc-actions button:active{ transform:scale(.97); }
 @media (max-width:640px){ #scenarioDetail .scenario-head .sc-actions{ width:100%; } #scenarioDetail .scenario-head .sc-actions button{ flex:1 1 0; padding:0 8px; } }
 
 /* B. Tuile « Bilan de l'OP » : les temps de coupe pure des scénarios, comparés à la base */

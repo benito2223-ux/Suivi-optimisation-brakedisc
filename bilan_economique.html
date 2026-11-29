@@ -15645,6 +15645,9 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.171.1", date:"29/11/2026", points:[
+    "<b>Les boutons Variante · Dupliquer · Supprimer du bandeau du scénario sont plus compacts</b> et reprennent le style du chemin Ligne › Disque › OP › Scénario : pastille fine, survol bleuté qui se soulève (rouge pour Supprimer), léger effet d'appui au clic."
+  ]},
   { version:"4.171.0", date:"29/11/2026", points:[
     "<b>Un tiroir « Photos du logement » dans chaque fiche logement</b> : des photos (ou des images du microscope) rattachées au logement lui-même, sans passer par un essai. Elles voyagent avec le scénario (cloud, export) et se rangent comme les photos d'essai (dossier local ou cloud).",
     "<b>Le microscope s'ouvre depuis un logement ou depuis le scénario</b> (bouton 🔬 Microscope) : l'image part directement dans le tiroir du logement choisi. La courbe d'usure VB selon les pièces se trace aussi dans le tiroir.",
@@ -16682,7 +16685,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.171.0";
+const TOOL_VERSION = "4.171.1";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
