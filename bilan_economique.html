@@ -702,7 +702,6 @@ button:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
 .kvf-item .v{font-family:var(--font-disp); font-weight:800; font-size:19px; color:var(--ink-soft); font-variant-numeric:tabular-nums;}
 .kvf-item .v.in{color:var(--green);}
 .kvf-item .v.out{color:var(--amber);}
-.kvf-item .v.impulsionnel{color:var(--green);}
 .kvf-item .ref{font-family:var(--font-mono); font-size:10.5px; color:var(--ink-faint);}
 
 .tbl-wrap{overflow-x:auto; clear:both;}
@@ -780,12 +779,6 @@ td.computed{font-family:var(--font-mono); font-variant-numeric:tabular-nums; tex
 .ap-cycle{display:inline-block; padding:2px 8px; border-radius:999px; font-family:var(--font-mono); font-size:10.5px; font-weight:500; background:var(--gray-100); color:var(--ink-soft); white-space:nowrap;}
 .ap-cycle.rapide{background:var(--blue-light); color:var(--blue);}
 .ap-cycle.lent{background:color-mix(in srgb, var(--red-dark) 12%, var(--surface)); color:var(--red-dark);}
-.sp-badge{display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; font-family:var(--font-mono); font-size:10.5px; font-weight:600; white-space:nowrap;}
-.sp-badge.sp-valide{background:color-mix(in srgb, var(--green) 14%, var(--surface)); color:var(--green);}
-.sp-badge.sp-eligible{background:color-mix(in srgb, var(--green) 12%, var(--surface)); color:var(--green);}
-.sp-badge.sp-plafonne{background:color-mix(in srgb, var(--amber) 14%, var(--surface)); color:var(--amber);}
-.sp-badge.sp-valider{background:color-mix(in srgb, var(--amber) 14%, var(--surface)); color:var(--amber);}
-.sp-cond-ligne{margin-top:6px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--ink-soft);}
 .ap-hors{display:inline-block; padding:2px 8px; border-radius:999px; font-family:var(--font-mono); font-size:10.5px; font-weight:500;
   background:color-mix(in srgb, var(--red-dark) 10%, var(--surface)); color:var(--red-dark);
   box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--red-dark) 35%, transparent); white-space:nowrap;}
@@ -2329,14 +2322,6 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
       </span>
     </label>
 
-    <label class="opt-row" id="optSuperPouvoirRow" hidden>
-      <input type="checkbox" id="optSuperPouvoir">
-      <span>
-        <b>⚡ Voyant SuperPouvoir (passes courtes céramique) <i class="opt-scope">Tous</i></b>
-        <em>Affiche le voyant d'éligibilité sur les logements concernés (ébauche céramique sur fonte saine, hors finition/perçage/CBN). Réglage auteur.</em>
-      </span>
-    </label>
-
     <div class="opt-section">Coûts</div>
 
     <p class="opt-note" id="optAxesLigneNote">Depuis la 4.162, le <b>temps machine</b> et le <b>coût du rebut</b> ne se règlent plus ici : ils dépendent de la ligne entière (coût horaire complet, goulot, stock entre les OP, valeur du disque à chaque OP) et se chiffrent dans <b>Outils › Économie de la ligne</b>. La fiche compare l'outillage : plaquettes et pièces détachées.</p>
@@ -3708,43 +3693,6 @@ const defaultConfig = {
   ecartCharniereTolerance: 0.5 // marge (pieces) avant qu'un ecart de charniere soit signale ; etait fige en dur
 };
 
-/* v4.173.0 — SuperPouvoir : passes courtes céramique sur fonte GJL saine (déclaré avant loadAll, rituel anti-TDZ) */
-const SUPERPOUVOIR_KEY = "suivi_superpouvoir_actif";
-const CONFIG_SUPERPOUVOIR = {
-  seuilPasseSec: 2.0,
-  horizonEssaiSec: 4.0,
-  ratioRelaxationMin: 5,
-  facteurVc: 2.0,
-  vcMaxValidee: 1500,
-  sMaxBrocheDefaut: 3000,
-  nuancesAutorisees: ["SL500", "SL506"],
-  matiereAutorisee: "GJL",
-  duretePeauMaxHB: 255,
-  exclusionsOutils: ["T525"],
-  valides5x: [
-    { outil: "T521", logement: "D1", vcMin: 1450, vcMax: 1550, note: "Validé terrain répétable (côté 1 · plafond d'essai site 1500 m/min)" }
-  ],
-  diametresDefautMm: {
-    "T521|D1": 294.5,
-    "T521|D2": 304,
-    "T523|D1": 160,
-    "T523|D2": 137.74,
-    "T527|D1": 65,
-    "T527|D2": 144.7
-  }
-};
-let superPouvoirActif = true;
-try{
-  const spSaved = localStorage.getItem(SUPERPOUVOIR_KEY);
-  if(spSaved === "0") superPouvoirActif = false;
-  else if(spSaved === "1") superPouvoirActif = true;
-}catch(e){}
-function setSuperPouvoirActif(actif){
-  superPouvoirActif = !!actif;
-  try{ localStorage.setItem(SUPERPOUVOIR_KEY, superPouvoirActif ? "1" : "0"); }catch(e){}
-  return superPouvoirActif;
-}
-
 const OUTIL_COLORS = ["#3b82f6","#14b8a6","#a78bfa","#f59e0b","#22c55e","#94a3b8","#ec4899","#0ea5e9"];
 
 /* Donnees fictives : le nom, les references plaquette et les mesures ne doivent JAMAIS
@@ -4376,7 +4324,7 @@ function bornesChamp(field, ctx){
     case "kappaR": return { min: 0, max: 90 };
     case "partCoupante": return { min: 0, max: 100 };
     case "jourCoulee": return { min: 1, max: 366 };
-    case "tempsCoupe": case "tPasseMax": case "tOff": return { min: 0 };   /* v4.172.1 : 0 s = outil sans coupe (ex. T548), valeur legitime ; v4.173 : champs optionnels passe courte */
+    case "tempsCoupe": return { min: 0 };   /* v4.172.1 : 0 s = outil sans coupe (ex. T548), valeur legitime */
     case "aretes": case "charniere": case "cycle": case "cycleRefSec":
     case "vc": case "f": case "sBroche": case "rpm": case "productionAnnuelle":
     case "validationThreshold": case "vieCible": case "piece": case "produites":
@@ -4506,7 +4454,7 @@ function normalizeLogement(l){
     // porte-outil est NORMAL (un par logement). Il est ici, sur le logement, où il doit être.
     mabec:"",
     prix:"", aretes:8, charniere:"", vc:"", f:"", kappaR:"", rayonBec:"", apPiste:"",
-    tempsCoupe:"", tempsDeplacement:"", tPasseMax:"", tOff:"", // mesures machine (s), module "detail du cycle par logement" + champs optionnels format 8
+    tempsCoupe:"", tempsDeplacement:"", // mesures machine (s), module "detail du cycle par logement"
     suiviTolerance:true }, l); // la charniere se suit toujours ; la tolerance est desactivable par logement
   /* v4.158.1 — UNE SEULE VÉRITÉ pour le MABEC : `codeArticle` (le champ qu'on saisit). `mabec` est l'ancien doublon, posé
      par l'import du classeur de Matis puis copié avec le scénario : quand on changeait la plaquette, codeArticle suivait
@@ -6525,194 +6473,8 @@ function kAutorise(){
   try{ if(localStorage.getItem("spk_k_secrete") === "1") return true; }catch(e){}
   return /rouquette/i.test(auteurNom || "");
 }
-/* v4.173.0 — SuperPouvoir : fonction pure d'évaluation d'éligibilité (passes courtes céramique sur fonte GJL saine).
-   Ne modifie jamais le moteur économique (MoteurLigne) et n'expose ni formule ni seuil interne côté atelier. */
-function spResoudreNuance(logement, cfg, catalogueFn){
-  const textes = [logement && logement.ref ? String(logement.ref) : ""];
-  const mabec = String((logement && (logement.codeArticle || logement.mabec)) || "").trim();
-  if(mabec){
-    const fn = catalogueFn || (typeof catalogueSuggestion === "function" ? catalogueSuggestion : null);
-    const ent = fn ? fn(mabec) : null;
-    if(ent){
-      if(ent.iso) textes.push(String(ent.iso));
-      if(ent.libelle) textes.push(String(ent.libelle));
-      if(ent.ref) textes.push(String(ent.ref));
-    }
-  }
-  const joint = textes.join(" ").toUpperCase();
-  if(/\b(CBN\w*|PCBN|WBN\w*|WXM\w*|CARBURE|HM|FORET|DRILL|SN60)\b/.test(joint)){
-    return { nuance: null, exclu: "outil hors céramique SiAlON" };
-  }
-  const liste = (cfg && cfg.nuancesAutorisees) || CONFIG_SUPERPOUVOIR.nuancesAutorisees;
-  for(let i = 0; i < liste.length; i++){
-    const nu = String(liste[i]).toUpperCase();
-    const re = new RegExp("\\b" + nu.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i");
-    if(re.test(joint)) return { nuance: nu, exclu: null };
-  }
-  return { nuance: null, exclu: "nuance hors liste blanche (SL500 / SL506)" };
-}
-function evaluerSuperPouvoir(logement, op, ctx){
-  ctx = ctx || {};
-  const cfg = Object.assign({}, CONFIG_SUPERPOUVOIR, ctx.cfg || {});
-  const hors = (motif) => ({ verdict: "HORS_PERIMETRE", vcActuelle: null, vcCible: null, vcPlafond: null, plafonne: false, gainSec: 0, nuance: null, tEff: null, motif });
-  if(!logement || typeof logement !== "object") return hors("logement absent");
-
-  const opNom = typeof op === "string" ? op : (op && op.nom ? String(op.nom) : "");
-  if(/\bOP\s*40\b|finition/i.test(opNom)) return hors("OP40 / finition exclue");
-  if(/\bOP\s*30\b|per[cç]age|foret/i.test(opNom)) return hors("OP30 / perçage exclu");
-
-  if(String(logement.modeVitesse || "").trim().toUpperCase() === "G97") return hors("mode G97 pur exclu");
-
-  const matiere = ctx.matiere ? String(ctx.matiere).toUpperCase() : String(cfg.matiereAutorisee || "GJL").toUpperCase();
-  if(matiere.indexOf(String(cfg.matiereAutorisee || "GJL").toUpperCase()) === -1) return hors("matière hors fonte GJL");
-  if(ctx.lotSuspect) return hors("lot à peau suspecte exclu");
-  const hb = ctx.duretePeauHB != null ? parseNombre(ctx.duretePeauHB, { min: 0 }) : null;
-  if(hb !== null && hb > cfg.duretePeauMaxHB) return hors("dureté peau > " + cfg.duretePeauMaxHB + " HB");
-
-  const outilRaw = typeof ctx.outil === "string" ? ctx.outil : ((ctx.outil && ctx.outil.numero) || logement.outilNumero || "");
-  const outilNorm = String(outilRaw).trim().toUpperCase();
-  const mOut = outilNorm.match(/T\d+/);
-  const outilBase = mOut ? mOut[0] : outilNorm;
-  const logNom = String(logement.nom || "").trim().toUpperCase();
-  const refTxt = String(logement.ref || "");
-  if((cfg.exclusionsOutils || []).some(ex => outilBase === String(ex).toUpperCase()) || /gorge/i.test(logNom + " " + refTxt)){
-    return hors("gorge exclue");
-  }
-  if(/foret|per[cç]age|finition/i.test(logNom + " " + refTxt)) return hors("perçage ou finition exclu");
-
-  const resNuance = spResoudreNuance(logement, cfg, ctx.catalogueFn);
-  if(!resNuance.nuance) return hors(resNuance.exclu);
-
-  const vc = parseNombre(logement.vc, { gt: 0 });
-  const tcBrut = parseNombre(logement.tempsCoupe, { min: 0 });
-  const tc = tcBrut !== null ? tcBrut : (ctx.tcEff != null ? parseNombre(ctx.tcEff, { min: 0 }) : null);
-  const tPasseMax = parseNombre(logement.tPasseMax, { min: 0 });
-  const tOff = parseNombre(logement.tOff, { min: 0 });
-
-  const sMax = parseNombre(ctx.sMaxBroche, { gt: 0 }) || cfg.sMaxBrocheDefaut;
-  const limsCN = parseNombre(ctx.limsCN, { gt: 0 });
-  const nCap = limsCN !== null ? Math.min(sMax, limsCN) : sMax;
-  const cleDiam = outilBase + "|" + logNom;
-  const dMin = parseNombre(ctx.dMin, { gt: 0 })
-    || parseNombre(logement.dMin, { gt: 0 })
-    || (cfg.diametresDefautMm && cfg.diametresDefautMm[cleDiam]) || null;
-  const vcPlafond = dMin ? Math.floor(Math.PI * dMin * nCap / 1000) : null;
-  const vcIdeale = vc !== null ? Math.min(Math.round(vc * cfg.facteurVc), cfg.vcMaxValidee) : cfg.vcMaxValidee;
-  const vcCible = vcPlafond !== null ? Math.min(vcIdeale, vcPlafond) : vcIdeale;
-  const plafonne = vcPlafond !== null && vcPlafond < vcIdeale;
-  const calcGain = (tRef) => (vc !== null && vcCible > vc && tRef !== null && tRef > 0)
-    ? Math.round(tRef * (1 - vc / vcCible) * 100) / 100 : 0;
-
-  /* Liste de référence validée terrain (seed) : ex. T521 D1 à 1500 m/min */
-  const seed = (cfg.valides5x || []).find(v =>
-    outilBase === String(v.outil).toUpperCase() &&
-    logNom === String(v.logement).toUpperCase() &&
-    vc !== null && vc >= v.vcMin && vc <= v.vcMax
-  );
-  if(seed){
-    return {
-      verdict: "VALIDE_5X", vcActuelle: vc, vcCible: vc, vcPlafond, plafonne: false,
-      gainSec: 0, nuance: resNuance.nuance, tEff: tc,
-      motif: seed.note || ("Validé terrain répétable (plafond d'essai site " + cfg.vcMaxValidee + " m/min)")
-    };
-  }
-
-  /* Garde v4.172.1 : tempsCoupe = 0 ou absent (sans tPasseMax > 0) -> jamais éligible auto */
-  if((tc === null || tc <= 0) && (tPasseMax === null || tPasseMax <= 0)){
-    return {
-      verdict: "A_VALIDER_CN", vcActuelle: vc, vcCible, vcPlafond, plafonne,
-      gainSec: 0, nuance: resNuance.nuance, tEff: tc,
-      motif: "Temps de coupe nul ou non saisi — à vérifier sur CN"
-    };
-  }
-
-  /* Cas 1 : découpage fin tPasseMax renseigné */
-  if(tPasseMax !== null && tPasseMax > 0){
-    if(tOff === null){
-      return {
-        verdict: "A_VALIDER_CN", vcActuelle: vc, vcCible, vcPlafond, plafonne,
-        gainSec: calcGain(tc || tPasseMax), nuance: resNuance.nuance, tEff: tc || tPasseMax,
-        motif: "Temps inter-passes absent — à valider sur CN"
-      };
-    }
-    if(tOff < cfg.ratioRelaxationMin * tPasseMax){
-      return {
-        verdict: "A_VALIDER_CN", vcActuelle: vc, vcCible, vcPlafond, plafonne,
-        gainSec: calcGain(tc || tPasseMax), nuance: resNuance.nuance, tEff: tc || tPasseMax,
-        motif: "Passes trop rapprochées (cumul) — à valider sur CN"
-      };
-    }
-    if(tPasseMax <= cfg.seuilPasseSec){
-      if(vc !== null && vcCible <= vc) return hors("Vc cible ou plafond broche déjà atteint");
-      return {
-        verdict: plafonne ? "PLAFONNE_MACHINE" : "ELIGIBLE",
-        vcActuelle: vc, vcCible, vcPlafond, plafonne,
-        gainSec: calcGain(tc || tPasseMax), nuance: resNuance.nuance, tEff: tPasseMax,
-        motif: plafonne
-          ? ("Passe courte éligible, plafonnée machine (~" + vcCible + " m/min — relevé LIMS requis)")
-          : ("Passe courte éligible (plafond d'essai site " + cfg.vcMaxValidee + " m/min)")
-      };
-    }
-    if(tPasseMax <= cfg.horizonEssaiSec){
-      if(vcPlafond !== null && vc !== null && vcPlafond <= vc) return hors("plafond broche déjà atteint");
-      return {
-        verdict: "A_VALIDER_CN", vcActuelle: vc, vcCible, vcPlafond, plafonne,
-        gainSec: calcGain(tc || tPasseMax), nuance: resNuance.nuance, tEff: tPasseMax,
-        motif: "Passe dans l'horizon d'essai — à valider sur CN"
-      };
-    }
-    return hors("passe au-delà de l'horizon d'essai");
-  }
-
-  /* Cas 2 : fallback conservatoire sur tempsCoupe seul */
-  if(tc <= cfg.seuilPasseSec){
-    if(tOff !== null && tOff < cfg.ratioRelaxationMin * tc){
-      return {
-        verdict: "A_VALIDER_CN", vcActuelle: vc, vcCible, vcPlafond, plafonne,
-        gainSec: calcGain(tc), nuance: resNuance.nuance, tEff: tc,
-        motif: "Passes trop rapprochées (cumul) — à valider sur CN"
-      };
-    }
-    if(vc !== null && vcCible <= vc) return hors("Vc cible ou plafond broche déjà atteint");
-    return {
-      verdict: plafonne ? "PLAFONNE_MACHINE" : "ELIGIBLE",
-      vcActuelle: vc, vcCible, vcPlafond, plafonne,
-      gainSec: calcGain(tc), nuance: resNuance.nuance, tEff: tc,
-      motif: plafonne
-        ? ("Passe courte éligible, plafonnée machine (~" + vcCible + " m/min — relevé LIMS requis)")
-        : ("Passe courte éligible (plafond d'essai site " + cfg.vcMaxValidee + " m/min)")
-    };
-  }
-  if(tc <= cfg.horizonEssaiSec){
-    if(vcPlafond !== null && vc !== null && vcPlafond <= vc) return hors("plafond broche déjà atteint");
-    return {
-      verdict: "A_VALIDER_CN", vcActuelle: vc, vcCible, vcPlafond, plafonne,
-      gainSec: calcGain(tc), nuance: resNuance.nuance, tEff: tc,
-      motif: "Temps cumulé dans l'horizon d'essai — à valider sur CN"
-    };
-  }
-  return hors("temps de coupe au-delà de l'horizon d'essai");
-}
-function superPouvoirBadgeHTML(res){
-  if(!superPouvoirActif || !res || res.verdict === "HORS_PERIMETRE") return "";
-  if(res.verdict === "VALIDE_5X"){
-    return `<span class="sp-badge sp-valide" title="${escapeAttr(res.motif || "Validé 5×")}">⚡ Validé 5×${res.vcCible ? " · " + res.vcCible + " m/min" : ""}</span>`;
-  }
-  if(res.verdict === "ELIGIBLE"){
-    return `<span class="sp-badge sp-eligible" title="${escapeAttr(res.motif || "Éligible")}">⚡ Éligible · Vc cible ${res.vcCible} m/min</span>`;
-  }
-  if(res.verdict === "PLAFONNE_MACHINE"){
-    return `<span class="sp-badge sp-plafonne" title="${escapeAttr(res.motif || "Plafonné machine — relevé LIMS requis")}">⚡ Éligible · Vc cible ${res.vcCible} m/min (relevé LIMS requis)</span>`;
-  }
-  if(res.verdict === "A_VALIDER_CN"){
-    const cibleTxt = (res.vcCible && res.vcActuelle && res.vcCible > res.vcActuelle) ? " · Vc cible " + res.vcCible + " m/min" : "";
-    return `<span class="sp-badge sp-valider" title="${escapeAttr(res.motif || "À valider sur CN")}">⚡ À valider sur CN${cibleTxt}</span>`;
-  }
-  return "";
-}
 function kvfWidgetHTML(sc, autoriseK){
   const items = [];
-  const spOpK = superPouvoirActif ? ((typeof opContenantScenario === "function" ? opContenantScenario(sc.id) : null) || (typeof getActiveOp === "function" ? getActiveOp() : null)) : null;
   sc.outils.forEach((o, oi) => {
     o.logements.forEach(l => {
       if(l.kappaR === "" || l.kappaR == null || isNaN(parseFloat(l.kappaR))) return;
@@ -6720,14 +6482,12 @@ function kvfWidgetHTML(sc, autoriseK){
       const label = escapeAttr(o.numero || "—") + " · " + escapeAttr(l.nom || "—");
       if(autoriseK){
         const { k } = kvfDe(l);
-        const spEvalK = superPouvoirActif ? evaluerSuperPouvoir(l, spOpK, { outil: o }) : null;
-        const estImpulsionnel = !!(spEvalK && (spEvalK.verdict === "VALIDE_5X" || spEvalK.verdict === "ELIGIBLE" || spEvalK.verdict === "PLAFONNE_MACHINE"));
-        const kOk = k === null ? null : (estImpulsionnel ? true : dansEncadrement(k, K_REF));
+        const kOk = k === null ? null : dansEncadrement(k, K_REF);
         items.push(`
         <div class="kvf-item" style="border-left:3px solid ${couleur}; padding-left:8px;">
           <span class="l">${label} — K</span>
-          <span class="v ${k === null ? "" : (estImpulsionnel ? "impulsionnel" : (kOk ? "in" : "out"))}">${k === null ? "—" : fmt(k,0)}</span>
-          <span class="ref">${estImpulsionnel ? "⚡ régime impulsionnel" : `réf. encadrement ${K_REF[0]}–${K_REF[1]}`}</span>
+          <span class="v ${k === null ? "" : (kOk ? "in" : "out")}">${k === null ? "—" : fmt(k,0)}</span>
+          <span class="ref">réf. encadrement ${K_REF[0]}–${K_REF[1]}</span>
         </div>
       `);
       }
@@ -12147,12 +11907,6 @@ function logementBlocHTML(sc, o, l, showFrFa, showCycleDetail){
     num("tempsCoupe", "Temps de coupe <span>s</span>", "0.1", 'min="0"')
   ].filter(Boolean).join("");
 
-  const spOpBloc = superPouvoirActif ? ((typeof opContenantScenario === "function" ? opContenantScenario(sc.id) : null) || (typeof getActiveOp === "function" ? getActiveOp() : null)) : null;
-  const spBloc = superPouvoirActif ? evaluerSuperPouvoir(l, spOpBloc, { outil: o }) : null;
-  const spBlocHtml = (spBloc && spBloc.verdict !== "HORS_PERIMETRE")
-    ? `<div class="sp-cond-ligne">${superPouvoirBadgeHTML(spBloc)}${spBloc.vcActuelle && spBloc.vcCible && spBloc.vcCible > spBloc.vcActuelle ? `<span>Vc ${spBloc.vcActuelle} → ${spBloc.vcCible} m/min${spBloc.gainSec > 0 ? " · −" + fmt(spBloc.gainSec, 2) + " s coupe pure" : ""}</span>` : ""}</div>`
-    : "";
-
   return `
     <div class="logement-bloc">
       <div class="lb-tete">
@@ -12178,7 +11932,6 @@ function logementBlocHTML(sc, o, l, showFrFa, showCycleDetail){
         <div class="lb-groupe">
           <div class="lb-legende">Conditions de coupe</div>
           <div class="lb-champs">${coupe}</div>
-          ${spBlocHtml}
         </div>
         <div class="lb-groupe lb-resultats">
           <div class="lb-legende">Coût</div>
@@ -12301,12 +12054,6 @@ function apercuLogementHTML(sc, o, l, couleur, oi, volume, totalAnnuel, partRef,
     else if(ecLog.modifie) apBadges.push(`<span class="ap-ecart" title="Modifié par rapport à « ${ecNom} »">modifié vs réf.</span>`);
     else apBadges.push(`<span class="ap-ecart-ok" title="Mêmes plaquette, conditions de coupe et charnière que « ${ecNom} »">= réf.</span>`);
   }
-  /* v4.173.0 — voyant SuperPouvoir sur la tuile logement (uniquement si fonction active et dans le périmètre) */
-  const spOp = superPouvoirActif ? ((typeof opContenantScenario === "function" ? opContenantScenario(sc.id) : null) || (typeof getActiveOp === "function" ? getActiveOp() : null)) : null;
-  const spRes = superPouvoirActif ? evaluerSuperPouvoir(l, spOp, { outil: o, tcEff: tcEff ? tcEff.secs : null }) : null;
-  if(spRes && spRes.verdict !== "HORS_PERIMETRE"){
-    apBadges.push(superPouvoirBadgeHTML(spRes));
-  }
   /* le dégradé rouge → vert porte le gain €/an de l'outil (le verdict
      financier) ; 0 = gris neutre, jamais imprimé (règle des couleurs de ligne) */
   const gainCouleur = (() => {
@@ -12342,12 +12089,7 @@ function apercuLogementHTML(sc, o, l, couleur, oi, volume, totalAnnuel, partRef,
       ${cycPart !== null ? `<div class="ap-detail-l"><span>Part du cycle — ${stC.nbGroupes < stC.nbOutils ? stC.nbGroupes + " groupe" + (stC.nbGroupes>1?"s":"") + " d'outils simultanés" : "outils en série"}</span><b>${fmt(cycPart*100,0)} %</b></div>` : ""}
       ${indiceCond !== null ? `<div class="ap-detail-l"><span>Indice conditions vs base (Vc·f, 100 = base)</span><b>${fmt(indiceCond,0)}</b></div>` : ""}
       ${vpLog && vpLog.pctCycle !== null ? `<div class="ap-detail-l"><span>Cycle estimé vs base — ratio des temps à géométrie égale (jamais des secondes)</span><b>${vpLog.pctCycle > 0 ? "−" + vpLog.pctCycle + " % (plus rapide)" : vpLog.pctCycle < 0 ? "+" + Math.abs(vpLog.pctCycle) + " % (plus lent)" : "= base"}</b></div>` : ""}
-      ${!stC.complete ? `<div class="ap-detail-l"><span>Pris en compte dans le cycle</span><b>non — ${stC.filled}/${stC.total} logements renseignés, l'indice global s'applique</b></div>` : ""}${spRes && spRes.verdict !== "HORS_PERIMETRE" ? `
-      <div class="ap-detail-sep">⚡ SuperPouvoir</div>
-      <div class="ap-detail-l"><span>Statut</span><b>${escapeAttr(spRes.verdict === "VALIDE_5X" ? "Validé 5×" : spRes.verdict === "ELIGIBLE" ? "Éligible" : spRes.verdict === "PLAFONNE_MACHINE" ? "Éligible (relevé LIMS requis)" : "À valider sur CN")}</b></div>
-      ${spRes.vcActuelle && spRes.vcCible ? `<div class="ap-detail-l"><span>Vitesse de coupe</span><b>${spRes.vcActuelle} → ${spRes.vcCible} m/min (plafond d'essai site ${CONFIG_SUPERPOUVOIR.vcMaxValidee} m/min)</b></div>` : ""}
-      ${spRes.gainSec > 0 ? `<div class="ap-detail-l"><span>Gain de coupe pure estimé</span><b>−${fmt(spRes.gainSec, 2)} s/pièce</b></div>` : ""}
-      <div class="ap-detail-l"><span>Note</span><b>${escapeAttr(spRes.motif || "—")}</b></div>` : ""}${detailVerdict}`;
+      ${!stC.complete ? `<div class="ap-detail-l"><span>Pris en compte dans le cycle</span><b>non — ${stC.filled}/${stC.total} logements renseignés, l'indice global s'applique</b></div>` : ""}${detailVerdict}`;
   return `
     <div class="ap-tuile${detailOuvert ? " ouvert" : ""}" tabindex="0" role="button" aria-expanded="${detailOuvert ? "true" : "false"}" data-cle-detail="${escapeAttr(cleDetail)}" title="Cliquer pour déplier le détail du calcul${annuel !== null ? " du coût annuel" : ""}" style="--outil-couleur:${couleur};${gainCouleur ? "--gain-coul:" + gainCouleur + ";" : ""}"${gainCouleur ? ` data-gain="1"` : ""}>
       <div class="ap-tete">
@@ -15654,8 +15396,6 @@ const optCycleRefSec = document.getElementById("optCycleRefSec");
 const optLimitLabel = document.getElementById("optLimitLabel");
 const optLimitValue = document.getElementById("optLimitValue");
 const optForceRatio = document.getElementById("optForceRatio");
-const optSuperPouvoirRow = document.getElementById("optSuperPouvoirRow");
-const optSuperPouvoir = document.getElementById("optSuperPouvoir");
 const optEcartCharniere = document.getElementById("optEcartCharniere");
 const optCoutMachine = document.getElementById("optCoutMachine");
 const optPartCoupante = document.getElementById("optPartCoupante");
@@ -15716,8 +15456,6 @@ function syncOptionsUI(){
   const ref = getActiveReference();
   optProductionAnnuelle.value = ref ? (ref.productionAnnuelle ?? "") : "";
   optForceRatio.checked = !!config.forceRatioActif;
-  if(optSuperPouvoirRow) optSuperPouvoirRow.hidden = !kAutorise();
-  if(optSuperPouvoir) optSuperPouvoir.checked = !!superPouvoirActif;
   optEcartCharniere.value = config.ecartCharniereTolerance ?? 0.5;
   // contexte (v4.7) : les reglages d'Options ne portent pas tous la meme portee — on dit
   // laquelle, d'un coup, en tete de panneau, plutot que de la deviner champ par champ.
@@ -15831,7 +15569,6 @@ function appliquerOptions(){
     if(rCh.ok) lgOpt.coutHoraire = rCh.val;
   }
   config.forceRatioActif = optForceRatio.checked;
-  if(optSuperPouvoir && kAutorise()) setSuperPouvoirActif(optSuperPouvoir.checked);
   const rEc = optNum(optEcartCharniere, "ecartCharniereTolerance", 0.5); if(rEc.ok) config.ecartCharniereTolerance = rEc.val;
   majChampsOptions();
   saveData();
@@ -15842,7 +15579,7 @@ function appliquerOptions(){
 // reste instantane
 let optionsInputDebounce = null;
 [optCoutRebut, optCoutDisque, optCycleSec, optCycleRefSec, optCoutMachine, optPartCoupante, optCycleDetail,
- optPieces, optVolume, optProductionAnnuelle, optLimitLabel, optLimitValue, optForceRatio, optSuperPouvoir, optEcartCharniere, optCoutHoraire].filter(Boolean).forEach(el => {
+ optPieces, optVolume, optProductionAnnuelle, optLimitLabel, optLimitValue, optForceRatio, optEcartCharniere, optCoutHoraire].forEach(el => {
   el.addEventListener("change", () => { clearTimeout(optionsInputDebounce); appliquerOptions(); });
   el.addEventListener("input", () => {
     if(el.type !== "number" && el.getAttribute("data-num") !== "1") return;
@@ -16124,11 +15861,6 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
-  { version:"4.173.0", date:"30/11/2026", points:[
-    "<b>Voyant ⚡ SuperPouvoir sur les passes courtes céramique</b> : les logements éligibles (ébauche céramique sur fonte saine, hors finition, perçage, gorge et CBN) affichent leur statut directement sur la tuile, dans Conditions de coupe et dans le dépliant (Vc actuelle → Vc cible, gain de coupe pure en s/pièce, mention « relevé LIMS requis » si la broche plafonne).",
-    "<b>Statuts progressifs</b> : <b>⚡ Validé 5×</b> (recette validée en série), <b>⚡ Éligible</b> (passe courte ≤ 2 s), <b>⚡ À valider sur CN</b> (temps cumulé ou horizon d'essai à vérifier sur programme).",
-    "<b>Aucun gain financier automatique</b> : le moteur économique de la ligne et les coûts €/an restent inchangés tant qu'un régime n'est pas validé en production."
-  ]},
   { version:"4.172.1", date:"30/11/2026", points:[
     "<b>Corrigé : les temps de coupe des OP40 EMAG 1 (DV304 et DV356) réapparaissent.</b> La 4.172.0 refusait un temps de 0 s ; or le T548 est à 0 s dans ces OP (il n'existe pas dans les programmes). Un seul logement à 0 rendait toute l'OP « incomplète » et masquait la coupe pure. 0 s est de nouveau accepté. Les données du cloud n'ont jamais été touchées."
   ]},
@@ -17181,7 +16913,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.173.0";
+const TOOL_VERSION = "4.172.1";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -31584,91 +31316,6 @@ function runTests(){
       config = savedCfg;
       bilanOpOuvert = savedBilan;
     }
-  }
-
-  /* v4.173.0 — SuperPouvoir : évaluation pure, voyant, découplage thermique, rétro-compat format 8 */
-  {
-    const op20 = { nom: "OP20" }, op40 = { nom: "OP40" }, op10 = { nom: "OP10" }, op30 = { nom: "OP30" };
-    // 1. T521 D1 à 1500 = VALIDE_5X
-    const r521d1 = evaluerSuperPouvoir({ nom: "D1", ref: "SNMX120716T03030 SL506", vc: 1500, f: 0.35, tempsCoupe: 1.17 }, op20, { outil: "T521" });
-    ok("4.173 SuperPouvoir : T521 D1 à 1500 m/min -> VALIDE_5X", [r521d1.verdict, r521d1.vcCible], ["VALIDE_5X", 1500]);
-
-    // 2. T521 D2 (3,66 cumul sans tPasseMax -> A_VALIDER_CN ; avec tPasseMax 1,47 + tOff court -> cumul -> A_VALIDER_CN ; sans tOff -> A_VALIDER_CN)
-    const r521d2Cumul = evaluerSuperPouvoir({ nom: "D2", ref: "CNMX120716T03030 SL506", vc: 1500, f: 0.35, tempsCoupe: 3.66 }, op20, { outil: "T521" });
-    const r521d2Court = evaluerSuperPouvoir({ nom: "D2", ref: "CNMX120716T03030 SL506", vc: 1500, f: 0.35, tempsCoupe: 3.66, tPasseMax: 1.47, tOff: 0.08 }, op20, { outil: "T521" });
-    const r521d2SansTOff = evaluerSuperPouvoir({ nom: "D2", ref: "CNMX120716T03030 SL506", vc: 800, f: 0.35, tempsCoupe: 3.66, tPasseMax: 1.47 }, op20, { outil: "T521" });
-    ok("4.173 SuperPouvoir : T521 D2 3,66 s (cumul, tOff court, tOff absent) -> A_VALIDER_CN",
-      [r521d2Cumul.verdict, r521d2Court.verdict, r521d2SansTOff.verdict], ["A_VALIDER_CN", "A_VALIDER_CN", "A_VALIDER_CN"]);
-
-    // 3. T523 D2 (1,77 s -> éligible, plafonné ~1298 à 3000 tr/min et ~1212 à LIMS 2800 ; outil générique sans dMin -> ELIGIBLE 1300)
-    const r523d2 = evaluerSuperPouvoir({ nom: "D2", ref: "CNMX120716T03030 SL506", vc: 650, f: 0.50, tempsCoupe: 1.77 }, op20, { outil: "T523" });
-    const r523d2Lims = evaluerSuperPouvoir({ nom: "D2", ref: "CNMX120716T03030 SL506", vc: 650, f: 0.50, tempsCoupe: 1.77 }, op20, { outil: "T523", limsCN: 2800 });
-    const rGen = evaluerSuperPouvoir({ nom: "D1", ref: "CNMX120716T03030 SL506", vc: 650, f: 0.50, tempsCoupe: 1.77 }, op20, { outil: "T999" });
-    ok("4.173 SuperPouvoir : T523 D2 1,77 s -> PLAFONNE_MACHINE (~1298 à 3000, ~1212 à LIMS 2800) et générique -> ELIGIBLE 1300",
-      [r523d2.verdict, r523d2.vcCible >= 1297 && r523d2.vcCible <= 1299, r523d2.gainSec > 0.8, r523d2Lims.verdict, r523d2Lims.vcCible >= 1211 && r523d2Lims.vcCible <= 1214, rGen.verdict, rGen.vcCible],
-      ["PLAFONNE_MACHINE", true, true, "PLAFONNE_MACHINE", true, "ELIGIBLE", 1300]);
-
-    // 4. T527 D2 (3,97 s -> A_VALIDER_CN horizon 4,0 s)
-    const r527d2 = evaluerSuperPouvoir({ nom: "D2", ref: "RBGN0804M0T03030 SL500", vc: 750, f: 0.30, tempsCoupe: 3.97 }, op20, { outil: "T527" });
-    ok("4.173 SuperPouvoir : T527 D2 3,97 s -> A_VALIDER_CN (horizon 4,0 s)",
-      [r527d2.verdict, r527d2.vcCible >= 1362 && r527d2.vcCible <= 1365], ["A_VALIDER_CN", true]);
-
-    // 5. Exclusions dures : OP40, OP10 CBN, OP30 perçage, G97, T525 gorge, lot suspect
-    const rOp40 = evaluerSuperPouvoir({ nom: "D1", ref: "TNGN 160412 SL506", vc: 600, f: 0.25, tempsCoupe: 1.5 }, op40, { outil: "T543" });
-    const rOp10Cbn = evaluerSuperPouvoir({ nom: "D1", ref: "SNGX 120716 S02020 CBN387", vc: 900, f: 0.55, tempsCoupe: 1.5 }, op10, { outil: "T511" });
-    const rOp30 = evaluerSuperPouvoir({ nom: "D1", ref: "FORET D13,1", vc: 120, f: 0.40, tempsCoupe: 1.5 }, op30, { outil: "T532S" });
-    const rG97 = evaluerSuperPouvoir({ nom: "D1", ref: "CNMX120716 SL506", vc: 650, f: 0.50, modeVitesse: "G97", tempsCoupe: 1.5 }, op20, { outil: "T999" });
-    const rT525 = evaluerSuperPouvoir({ nom: "D1", ref: "RCGX090700T03030 SL500", vc: 500, f: 0.15, tempsCoupe: 1.5 }, op20, { outil: "T525" });
-    const rSuspect = evaluerSuperPouvoir({ nom: "D1", ref: "CNMX120716 SL506", vc: 650, f: 0.50, tempsCoupe: 1.5 }, op20, { outil: "T999", lotSuspect: true });
-    ok("4.173 SuperPouvoir : exclusions dures (OP40, OP10 CBN, OP30, G97, T525 gorge, lot suspect) -> HORS_PERIMETRE",
-      [rOp40.verdict, rOp10Cbn.verdict, rOp30.verdict, rG97.verdict, rT525.verdict, rSuspect.verdict],
-      ["HORS_PERIMETRE", "HORS_PERIMETRE", "HORS_PERIMETRE", "HORS_PERIMETRE", "HORS_PERIMETRE", "HORS_PERIMETRE"]);
-
-    // 6. Garde v4.172.1 : tempsCoupe = 0 -> A_VALIDER_CN (jamais éligible)
-    const rZero = evaluerSuperPouvoir({ nom: "D2", ref: "CNMX120716T03030 SL506", vc: 650, f: 0.50, tempsCoupe: 0 }, op20, { outil: "T523" });
-    ok("4.173 SuperPouvoir : tempsCoupe = 0 -> A_VALIDER_CN (jamais éligible)", rZero.verdict, "A_VALIDER_CN");
-
-    // 7. Résolution nuance via catalogue MABEC
-    const rMabec = evaluerSuperPouvoir({ nom: "D1", ref: "C-Platte R1.6", codeArticle: "Z000 546 265", vc: 650, f: 0.50, tempsCoupe: 1.5 }, op20, {
-      outil: "T999", catalogueFn: m => m === "Z000 546 265" ? { iso: "CNMX120716T03030 SL506" } : null
-    });
-    ok("4.173 SuperPouvoir : résolution nuance via catalogue MABEC -> ELIGIBLE", [rMabec.verdict, rMabec.nuance], ["ELIGIBLE", "SL506"]);
-
-    // 8. Voyant + toggle + IP stricte (aucun K/P/formule dans le badge)
-    const savedSp = superPouvoirActif;
-    try {
-      superPouvoirActif = true;
-      const bVal = superPouvoirBadgeHTML(r521d1);
-      const bPlaf = superPouvoirBadgeHTML(r523d2);
-      const bHors = superPouvoirBadgeHTML(rOp40);
-      superPouvoirActif = false;
-      const bOff = superPouvoirBadgeHTML(r521d1);
-      ok("4.173 SuperPouvoir : voyant actif/inactif, mention LIMS, rien sur hors périmètre, zéro fuite K/P",
-        [bVal.includes("⚡ Validé 5×"), bPlaf.includes("relevé LIMS requis"), bHors === "", bOff === "", /\bK\b|P_req|Hex/i.test(bVal + bPlaf)],
-        [true, true, true, true, false]);
-
-      // 9. Découplage thermique dans kvfWidgetHTML
-      const scSp = normalizeScenario({
-        id: "scSpTest", name: "Test SP", baseline: false,
-        outils: [{ id: "oSp", numero: "T521", logements: [{ id: "gSp", nom: "D1", ref: "SNMX120716T03030 SL506", vc: 1500, f: 0.35, kappaR: 85, tempsCoupe: 1.17 }] }]
-      });
-      superPouvoirActif = true;
-      const kvfOn = kvfWidgetHTML(scSp, true);
-      const kvfNoAuth = kvfWidgetHTML(scSp, false);
-      superPouvoirActif = false;
-      const kvfOff = kvfWidgetHTML(scSp, true);
-      ok("4.173 SuperPouvoir : découplage thermique kvfWidgetHTML (impulsionnel actif, standard inactif, zéro K sans autorisation)",
-        [kvfOn.includes("régime impulsionnel") && kvfOn.includes("impulsionnel"), !kvfOn.includes('class="v out"'), !kvfNoAuth.includes("— K"), kvfOff.includes('class="v out"')],
-        [true, true, true, true]);
-    } finally {
-      superPouvoirActif = savedSp;
-    }
-
-    // 10. Rétro-compat format 8 : normalizeLogement accepte et conserve tPasseMax / tOff optionnels
-    const lgOld = normalizeLogement({ id: "gOld", nom: "D1", ref: "SL506", vc: 650, tempsCoupe: 1.77 });
-    const lgNew = normalizeLogement({ id: "gNew", nom: "D2", ref: "SL506", vc: 650, tempsCoupe: 3.66, tPasseMax: 1.47, tOff: 12 });
-    ok("4.173 SuperPouvoir : rétro-compat format 8 (tPasseMax/tOff optionnels dans normalizeLogement)",
-      [lgOld.tPasseMax, lgOld.tOff, lgNew.tPasseMax, lgNew.tOff], ["", "", 1.47, 12]);
   }
 
   /* v4.66.0 — on RECALCULE le nombre d'échecs au moment du retour.
