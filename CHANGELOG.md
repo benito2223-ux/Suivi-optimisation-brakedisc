@@ -5,6 +5,10 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.172.1] — 2026-11-30 · Correctif : temps de coupe OP40 EMAG 1 (DV304 / DV356) disparus
+
+**Cause** : la 4.172.0 (`parseNombre`, `bornesChamp`) a classé `tempsCoupe` en « > 0 ». Les OP40 EMAG 1 portent `T548 = 0 s` (outil absent des programmes) : ce 0 était rejeté, `cycleDetailStatus` voyait 4/5 logements, l'OP devenait « incomplète » et tuile, barres et totaux de coupe pure disparaissaient. **Correctif** : `tempsCoupe` ≥ 0 (`bornesChamp` et `cycleDetailStatus`). Données cloud (prod/dev) vérifiées intactes : 5/5 temps présents. +1 test.
+
 ## [4.172.0] — 2026-11-29 · Passe 1 fiabilité des chiffres + Habillage Apple-like / Bilan OP plié / Tuiles logements 4.163 · SeptFons-Dev
 
 Suite à l'audit de la 4.169.0 (constats vérifiés dans le code). **DEV uniquement — PROD non touchée (4.163.1).**

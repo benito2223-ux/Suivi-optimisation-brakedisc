@@ -4324,7 +4324,8 @@ function bornesChamp(field, ctx){
     case "kappaR": return { min: 0, max: 90 };
     case "partCoupante": return { min: 0, max: 100 };
     case "jourCoulee": return { min: 1, max: 366 };
-    case "aretes": case "charniere": case "tempsCoupe": case "cycle": case "cycleRefSec":
+    case "tempsCoupe": return { min: 0 };   /* v4.172.1 : 0 s = outil sans coupe (ex. T548), valeur legitime */
+    case "aretes": case "charniere": case "cycle": case "cycleRefSec":
     case "vc": case "f": case "sBroche": case "rpm": case "productionAnnuelle":
     case "validationThreshold": case "vieCible": case "piece": case "produites":
       return { gt: 0 };
@@ -7428,7 +7429,7 @@ function cycleDetailStatus(sc, cfg){
     let s = 0;
     (o.logements||[]).forEach(l => {
       total++;
-      const parsedC = parseNombre(l.tempsCoupe, { gt: 0 });
+      const parsedC = parseNombre(l.tempsCoupe, { min: 0 });
       let c = parsedC === null ? NaN : parsedC;
       if(baseRef){
         const d = tempsCoupeDeduit(baseRef, o, l, (baseRef.outils||[]).length === outils.length ? oi : undefined);
@@ -15860,6 +15861,9 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.172.1", date:"30/11/2026", points:[
+    "<b>Corrigé : les temps de coupe des OP40 EMAG 1 (DV304 et DV356) réapparaissent.</b> La 4.172.0 refusait un temps de 0 s ; or le T548 est à 0 s dans ces OP (il n'existe pas dans les programmes). Un seul logement à 0 rendait toute l'OP « incomplète » et masquait la coupe pure. 0 s est de nouveau accepté. Les données du cloud n'ont jamais été touchées."
+  ]},
   { version:"4.172.0", date:"29/11/2026", points:[
     "<b>Fiabilité des saisies numériques</b> : un parseur unique accepte virgule (« 48,5 ») et point (« 48.5 ») partout sans jamais perdre la virgule, et refuse les valeurs impossibles (« 1e100 », prix négatif, durée ou production ≤ 0, battement/amplitude négatif).",
     "<b>Total partiel explicite</b> : si un logement n'a pas de prix ou de charnière, le total du scénario affiche « partiel » et le scénario est exclu du classement « moins cher ».",
@@ -16909,7 +16913,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.172.0";
+const TOOL_VERSION = "4.172.1";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -31225,6 +31229,9 @@ function runTests(){
     ok("4.172 parseNombre : 1e100, non numériques et non finis refusés",
       [parseNombre("1e100"), parseNombre(1e100), parseNombre("Infinity"), parseNombre("NaN"), parseNombre("48,5,2"), parseNombre("12abc"), parseNombre("")],
       [null, null, null, null, null, null, null]);
+    ok("4.172.1 : un logement a 0 s (T548 sans coupe) ne fait pas disparaitre le temps de coupe de l'OP",
+      (() => { const st = cycleDetailStatus({ baseline:true, outils:[{ numero:"T548", logements:[{ nom:"D1", tempsCoupe:"0" }] }, { numero:"T549", simultaneAvecPrecedent:true, logements:[{ nom:"D1", tempsCoupe:"13.89" }] }] }, {}); return [st.complete, st.filled, st.total, st.secs]; })(),
+      [true, 2, 2, 13.89]);
     ok("4.172 parseNombre : bornes min:0 et gt:0 + défaut signé autorisé sans min",
       [parseNombre("-0.01", { min: 0 }), parseNombre("−0,02", { min: 0 }), parseNombre("0", { min: 0 }), parseNombre("0", { gt: 0 }), parseNombre("-0.01")],
       [null, null, 0, null, -0.01]);
