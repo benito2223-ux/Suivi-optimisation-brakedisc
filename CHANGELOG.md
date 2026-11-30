@@ -5,6 +5,17 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.173.0] — 2026-11-30 · Voyant ⚡ SuperPouvoir (passes courtes céramique) · SeptFons-Dev
+
+Demande explicite de Benjamin (30/11) : activer le suivi des passes courtes céramique avec voyant visible quand la fonction est active.
+
+### Ajouté (`bilan_economique.html`)
+- **`CONFIG_SUPERPOUVOIR` + toggle auteur `superPouvoirActif`** (défaut actif, commutable dans Options › Conditions de coupe sous `kAutorise()`, persisté en localStorage) : seuil 2,0 s, horizon d'essai 4,0 s, ratio de relaxation 5, facteur Vc ×2, plafond d'essai site 1500 m/min, broche défaut 3000 tr/min, liste blanche SL500/SL506 (résolution via `ref` ou catalogue MABEC), matière GJL ≤ 255 HB, exclusions dures (OP40/finition, OP30/perçage, G97 pur, CBN/carbure, gorge T525, lot à peau suspecte).
+- **`evaluerSuperPouvoir(logement, op, ctx)`** (fonction pure) : verdicts `VALIDE_5X` (seed T521 D1 à 1500 m/min), `ELIGIBLE`, `PLAFONNE_MACHINE` (`min(Vc×2, 1500, π·D_min·sMax/1000)`), `A_VALIDER_CN`, `HORS_PERIMETRE`. Fallback conservatoire sans `tPasseMax` (`tempsCoupe ≤ 2 s` → éligible ; `2–4 s` → `A_VALIDER_CN` ; `tempsCoupe = 0` → `A_VALIDER_CN`, jamais éligible ; `tOff` absent avec `tPasseMax` → `A_VALIDER_CN`). Champs optionnels `tPasseMax` et `tOff` ajoutés dans `normalizeLogement` (rétro-compat format 8).
+- **Voyant ⚡ SuperPouvoir (`superPouvoirBadgeHTML`)** : affiché uniquement quand la fonction est activée et verdict ≠ `HORS_PERIMETRE` sur la tuile logement (`apercuLogementHTML`), le bloc Conditions de coupe (`logementBlocHTML`) et le dépliant (Vc actuelle → Vc cible, gain de coupe pure en s/pièce, mention « relevé LIMS requis » si plafonné). Zéro K, P, formule ni seuil interne exposé.
+- **Découplage thermique minimal (`kvfWidgetHTML`)** : sur les logements `VALIDE_5X`, `ELIGIBLE` ou `PLAFONNE_MACHINE` (quand la fonction est active et sous `kAutorise()`), remplace l'alerte hors encadrement par `⚡ régime impulsionnel`. `MoteurLigne` et les gains €/an strictement inchangés (zéro gain € auto).
+- **Tests** : +10 tests unitaires (`4.173 SuperPouvoir …`), suite complète **1081 tests | 0 échec ×2**.
+
 ## [4.172.1] — 2026-11-30 · Correctif : temps de coupe OP40 EMAG 1 (DV304 / DV356) disparus
 
 **Cause** : la 4.172.0 (`parseNombre`, `bornesChamp`) a classé `tempsCoupe` en « > 0 ». Les OP40 EMAG 1 portent `T548 = 0 s` (outil absent des programmes) : ce 0 était rejeté, `cycleDetailStatus` voyait 4/5 logements, l'OP devenait « incomplète » et tuile, barres et totaux de coupe pure disparaissaient. **Correctif** : `tempsCoupe` ≥ 0 (`bornesChamp` et `cycleDetailStatus`). Données cloud (prod/dev) vérifiées intactes : 5/5 temps présents. +1 test.
