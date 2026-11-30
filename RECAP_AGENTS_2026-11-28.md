@@ -1,4 +1,4 @@
-> **Mis à jour le 28/11 au soir : lire `RECAP_REPRISE_2026-11-28.md` pour l'état exact des versions (DEV 4.168.2, branche `microscope-4.166`, PROD 4.163.1).**
+> **Mis à jour le 28/11 au soir : lire `RECAP_REPRISE_2026-11-28.md` pour l'état exact des versions (30/11 : PROD et DEV 4.172.1, branche `microscope-4.166`).**
 
 # RECAP POUR TOUS LES AGENTS — état réel au 28/11/2026 (soir)
 
