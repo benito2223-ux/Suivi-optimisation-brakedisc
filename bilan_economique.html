@@ -3846,6 +3846,7 @@ const PG_STATUTS = [
 ];
 const PG_STATUT_IDS = PG_STATUTS.map(s => s.id);
 const PG_EXT_BINAIRES = /\.(pdf|png|jpe?g|gif|webp|bmp|ico|zip|rar|7z|gz|tar|xlsx?|xlsm|docx?|pptx?|exe|dll|bin|so|dylib|mp3|mp4|mov|avi|wav)$/i;
+const PG_MIME_BINAIRES = /^(image\/|audio\/|video\/|application\/(pdf|zip|x-zip|gzip|x-gzip|x-rar|x-7z|vnd\.|msword|x-msdownload|x-dosexec|x-executable|wasm))/i;
 const PG_MAX_TAILLE = 2 * 1024 * 1024;
 const pgContenuMem = {};
 const pgUiState = { progId: null, versionId: null, recherche: "", occIdx: 0, targetLigne: null, editNoteId: null };
@@ -3853,8 +3854,9 @@ const pgUiState = { progId: null, versionId: null, recherche: "", occIdx: 0, tar
 function pgStatutInfo(id){
   return PG_STATUTS.find(s => s.id === id) || PG_STATUTS[0];
 }
-function pgDateJour(){
-  return new Date().toISOString().slice(0, 10);
+function pgDateJour(d){
+  const dt = d instanceof Date ? d : new Date();
+  return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
 }
 function pgNomCle(nom){
   return String(nom || "").trim().toUpperCase();
@@ -3870,10 +3872,37 @@ function pgTrouverParNom(op, nom){
   const base = pgNomSansExt(nom);
   return op.programmes.find(p => pgNomSansExt(p.nom) === base) || null;
 }
-function pgEstTexteValide(entree, nomFichier){
+function pgDetecterSignatureBinaire(octets, texte){
+  if(octets && octets.byteLength >= 3){
+    const b = octets;
+    if(b.byteLength >= 5 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 && b[4] === 0x2d) return "PDF";
+    if(b.byteLength >= 4 && b[0] === 0x50 && b[1] === 0x4b && ((b[2] === 0x03 && b[3] === 0x04) || (b[2] === 0x05 && b[3] === 0x06) || (b[2] === 0x07 && b[3] === 0x08))) return "ZIP/Office";
+    if(b.byteLength >= 4 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "PNG";
+    if(b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "JPEG";
+    if(b.byteLength >= 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38 && (b[4] === 0x37 || b[4] === 0x39) && b[5] === 0x61) return "GIF";
+    if(b.byteLength >= 4 && b[0] === 0x7f && b[1] === 0x45 && b[2] === 0x4c && b[3] === 0x46) return "ELF";
+    if(b[0] === 0x1f && b[1] === 0x8b) return "GZIP";
+    if(b.byteLength >= 6 && b[0] === 0x37 && b[1] === 0x7a && b[2] === 0xbc && b[3] === 0xaf && b[4] === 0x27 && b[5] === 0x1c) return "7z";
+    if(b.byteLength >= 6 && b[0] === 0x52 && b[1] === 0x61 && b[2] === 0x72 && b[3] === 0x21 && b[4] === 0x1a && b[5] === 0x07) return "RAR";
+  }
+  if(typeof texte === "string" && texte.length >= 3){
+    const t = texte.charCodeAt(0) === 0xfeff ? texte.slice(1) : texte;
+    if(t.startsWith("%PDF-")) return "PDF";
+    if(t.startsWith("PK\x03\x04") || t.startsWith("PK\x05\x06") || t.startsWith("PK\x07\x08")) return "ZIP/Office";
+    if(t.startsWith("\x89PNG")) return "PNG";
+    if(t.charCodeAt(0) === 0xff && t.charCodeAt(1) === 0xd8 && t.charCodeAt(2) === 0xff) return "JPEG";
+    if(t.startsWith("GIF87a") || t.startsWith("GIF89a")) return "GIF";
+  }
+  return null;
+}
+function pgEstTexteValide(entree, nomFichier, mimeType){
   const nom = String(nomFichier || "");
   if(nom && PG_EXT_BINAIRES.test(nom)){
     return { ok: false, raison: "Ce fichier (« " + nom + " ») est un fichier binaire : seuls les programmes texte (.nc, .mpf, .spf, .txt…) sont acceptés." };
+  }
+  const mime = String(mimeType || "").trim();
+  if(mime && PG_MIME_BINAIRES.test(mime)){
+    return { ok: false, raison: "Type de fichier binaire refusé (« " + mime + " ») : seuls les programmes texte (.nc, .mpf, .spf, .txt…) sont acceptés." };
   }
   let octets = null, texte = "";
   if(entree instanceof ArrayBuffer) octets = new Uint8Array(entree);
@@ -3884,6 +3913,8 @@ function pgEstTexteValide(entree, nomFichier){
   if(octets){
     if(octets.byteLength === 0) return { ok: false, raison: "Le fichier est vide." };
     if(octets.byteLength > PG_MAX_TAILLE) return { ok: false, raison: "Fichier trop volumineux (> 2 Mo) pour un programme CN texte." };
+    const sig = pgDetecterSignatureBinaire(octets, null);
+    if(sig) return { ok: false, raison: "Fichier binaire détecté (signature " + sig + ") : seuls les programmes texte sont acceptés." };
     const nCheck = Math.min(octets.byteLength, 8192);
     let ctrl = 0;
     for(let i = 0; i < nCheck; i++){
@@ -3900,9 +3931,13 @@ function pgEstTexteValide(entree, nomFichier){
       try{ texte = new TextDecoder("windows-1252").decode(octets); }
       catch(e2){ texte = Array.from(octets, b => String.fromCharCode(b)).join(""); }
     }
+    const sigTxt = pgDetecterSignatureBinaire(null, texte);
+    if(sigTxt) return { ok: false, raison: "Fichier binaire détecté (signature " + sigTxt + ") : seuls les programmes texte sont acceptés." };
   } else {
     if(!texte.length) return { ok: false, raison: "Le fichier est vide." };
     if(texte.length > PG_MAX_TAILLE) return { ok: false, raison: "Fichier trop volumineux (> 2 Mo) pour un programme CN texte." };
+    const sig = pgDetecterSignatureBinaire(null, texte);
+    if(sig) return { ok: false, raison: "Fichier binaire détecté (signature " + sig + ") : seuls les programmes texte sont acceptés." };
     const nCheck = Math.min(texte.length, 8192);
     let ctrl = 0;
     for(let i = 0; i < nCheck; i++){
@@ -3927,6 +3962,34 @@ function normalizeProgrammeNote(n){
     creeLe: String(n.creeLe || new Date().toISOString())
   };
 }
+function pgNormaliserPeriodes(periodes, enMachineDepuis, enMachineJusqua, statut, dateAjout){
+  const out = [];
+  if(Array.isArray(periodes)){
+    periodes.forEach(p => {
+      if(!p || typeof p !== "object") return;
+      const dep = p.depuis ? String(p.depuis).slice(0, 10) : "";
+      if(!dep) return;
+      const jusq = p.jusqua ? String(p.jusqua).slice(0, 10) : null;
+      out.push({ depuis: dep, jusqua: jusq });
+    });
+  }
+  if(!out.length && enMachineDepuis){
+    out.push({ depuis: enMachineDepuis, jusqua: enMachineJusqua || null });
+  }
+  if(statut === "en_machine"){
+    const dep = enMachineDepuis || dateAjout || pgDateJour();
+    const ouvertes = out.filter(p => !p.jusqua);
+    if(!ouvertes.length){
+      out.push({ depuis: dep, jusqua: null });
+    } else if(ouvertes.length > 1){
+      for(let i = 0; i < ouvertes.length - 1; i++) ouvertes[i].jusqua = ouvertes[i + 1].depuis || dep;
+    }
+  } else {
+    const finDefaut = enMachineJusqua || pgDateJour();
+    out.forEach(p => { if(!p.jusqua) p.jusqua = finDefaut >= p.depuis ? finDefaut : p.depuis; });
+  }
+  return out;
+}
 function normalizeProgrammeVersion(v, idx){
   if(!v || typeof v !== "object") return null;
   const statut = PG_STATUT_IDS.indexOf(v.statut) !== -1 ? v.statut : "recu";
@@ -3935,11 +3998,22 @@ function normalizeProgrammeVersion(v, idx){
   let taille = parseInt(v.taille, 10) || 0;
   let nbLignes = parseInt(v.nbLignes, 10) || 0;
   if(typeof v.contenu === "string" && v.contenu.length){
-    if(!sha && typeof syShaDe === "function") sha = syShaDe(v.contenu);
+    if(typeof syShaDe === "function"){
+      const shaReel = syShaDe(v.contenu);
+      if(sha && sha !== shaReel){
+        if(typeof journaliser === "function") journaliser("pg", "empreinte incohérente recalculée à l'import : " + sha + " -> " + shaReel);
+        sha = shaReel;
+        if(typeof PJ_PREFIXE === "string") contenuRef = PJ_PREFIXE + shaReel;
+        taille = v.contenu.length;
+        nbLignes = v.contenu.split(/\r?\n/).length;
+      } else {
+        sha = shaReel;
+      }
+    }
     if(sha){
       pgContenuMem[sha] = v.contenu;
       if(typeof syMem !== "undefined" && syMem && syMem.blobs) syMem.blobs[sha] = v.contenu;
-      if(!contenuRef && typeof PJ_PREFIXE === "string") contenuRef = PJ_PREFIXE + sha;
+      if(typeof PJ_PREFIXE === "string" && contenuRef !== PJ_PREFIXE + sha) contenuRef = PJ_PREFIXE + sha;
       if(typeof indexedDB !== "undefined" && typeof pjEcrire === "function"){
         pjEcrire(sha, v.contenu).catch(() => {});
       }
@@ -3948,6 +4022,15 @@ function normalizeProgrammeVersion(v, idx){
     if(!nbLignes) nbLignes = v.contenu.split(/\r?\n/).length;
   }
   const dateAjout = String(v.dateAjout || pgDateJour()).slice(0, 10);
+  let enMachineDepuis = v.enMachineDepuis ? String(v.enMachineDepuis).slice(0, 10) : (statut === "en_machine" ? dateAjout : null);
+  let enMachineJusqua = v.enMachineJusqua ? String(v.enMachineJusqua).slice(0, 10) : null;
+  if(statut === "en_machine") enMachineJusqua = null;
+  const periodesMachine = pgNormaliserPeriodes(v.periodesMachine, enMachineDepuis, enMachineJusqua, statut, dateAjout);
+  if(periodesMachine.length){
+    const dern = periodesMachine[periodesMachine.length - 1];
+    enMachineDepuis = dern.depuis;
+    enMachineJusqua = statut === "en_machine" ? null : dern.jusqua;
+  }
   const out = {
     id: v.id || uid("pv"),
     numero: Math.max(1, parseInt(v.numero, 10) || ((idx || 0) + 1)),
@@ -3957,8 +4040,9 @@ function normalizeProgrammeVersion(v, idx){
     source: String(v.source || ""),
     statut,
     statutAvantMachine: PG_STATUT_IDS.indexOf(v.statutAvantMachine) !== -1 && v.statutAvantMachine !== "en_machine" ? v.statutAvantMachine : "analyse",
-    enMachineDepuis: v.enMachineDepuis ? String(v.enMachineDepuis).slice(0, 10) : (statut === "en_machine" ? dateAjout : null),
-    enMachineJusqua: v.enMachineJusqua ? String(v.enMachineJusqua).slice(0, 10) : null,
+    enMachineDepuis,
+    enMachineJusqua,
+    periodesMachine,
     commentaire: String(v.commentaire || ""),
     contenuRef,
     sha,
@@ -3968,15 +4052,68 @@ function normalizeProgrammeVersion(v, idx){
   };
   return out;
 }
+function pgClorePeriodesVersion(v, dateFin){
+  const d = String(dateFin || pgDateJour()).slice(0, 10);
+  v.periodesMachine = Array.isArray(v.periodesMachine) ? v.periodesMachine : [];
+  if(!v.periodesMachine.length && v.enMachineDepuis){
+    v.periodesMachine.push({ depuis: v.enMachineDepuis, jusqua: d });
+  } else {
+    let clos = false;
+    v.periodesMachine.forEach(p => { if(!p.jusqua){ p.jusqua = d; clos = true; } });
+    if(!clos && v.enMachineDepuis) v.periodesMachine.push({ depuis: v.enMachineDepuis, jusqua: d });
+  }
+  if(!v.enMachineDepuis && v.periodesMachine.length) v.enMachineDepuis = v.periodesMachine[v.periodesMachine.length - 1].depuis;
+  v.enMachineJusqua = d;
+}
 function normalizeProgramme(p){
   if(!p || typeof p !== "object") return null;
   const versions = Array.isArray(p.versions) ? p.versions.map((v, i) => normalizeProgrammeVersion(v, i)).filter(Boolean) : [];
-  // Garantir au plus une version « en_machine » (la plus récente gagne si corruption)
+  // Renuméroter si doublons de numéro (ex. deux dépôts parallèles → deux « v2 ») ou séquence cassée
+  const vusNum = new Set();
+  let besoinRenum = false;
+  versions.forEach((v, i) => {
+    if(vusNum.has(v.numero) || v.numero !== i + 1) besoinRenum = true;
+    vusNum.add(v.numero);
+  });
+  if(besoinRenum){
+    versions.sort((a, b) => {
+      if((a.numero || 0) !== (b.numero || 0)) return (a.numero || 0) - (b.numero || 0);
+      const da = String(a.dateAjoutISO || a.dateAjout || "");
+      const db = String(b.dateAjoutISO || b.dateAjout || "");
+      if(da !== db) return da.localeCompare(db);
+      return String(a.id || "").localeCompare(String(b.id || ""));
+    });
+    versions.forEach((v, i) => { v.numero = i + 1; });
+  }
+  // Garantir au plus une version « en_machine » et la cohérence statut/dates (après fusion conflictuelle)
   const enM = versions.filter(v => v.statut === "en_machine");
   if(enM.length > 1){
-    enM.sort((a, b) => (a.numero || 0) - (b.numero || 0));
-    enM.slice(0, -1).forEach(v => { v.statut = v.statutAvantMachine || "analyse"; });
+    enM.sort((a, b) => {
+      const da = String(a.enMachineDepuis || a.dateAjout || "");
+      const db = String(b.enMachineDepuis || b.dateAjout || "");
+      if(da !== db) return da.localeCompare(db);
+      if((a.numero || 0) !== (b.numero || 0)) return (a.numero || 0) - (b.numero || 0);
+      return String(a.id || "").localeCompare(String(b.id || ""));
+    });
+    const gagnante = enM[enM.length - 1];
+    const dateBascule = gagnante.enMachineDepuis || pgDateJour();
+    enM.slice(0, -1).forEach(v => {
+      v.statut = (v.statutAvantMachine && v.statutAvantMachine !== "en_machine") ? v.statutAvantMachine : "analyse";
+      pgClorePeriodesVersion(v, dateBascule);
+    });
   }
+  versions.forEach(v => {
+    v.periodesMachine = pgNormaliserPeriodes(v.periodesMachine, v.enMachineDepuis, v.enMachineJusqua, v.statut, v.dateAjout);
+    if(v.periodesMachine.length){
+      const dern = v.periodesMachine[v.periodesMachine.length - 1];
+      v.enMachineDepuis = dern.depuis;
+      v.enMachineJusqua = v.statut === "en_machine" ? null : dern.jusqua;
+    } else if(v.statut === "en_machine"){
+      v.enMachineDepuis = v.enMachineDepuis || v.dateAjout || pgDateJour();
+      v.enMachineJusqua = null;
+      v.periodesMachine = [{ depuis: v.enMachineDepuis, jusqua: null }];
+    }
+  });
   return {
     id: p.id || uid("pg"),
     nom: String(p.nom || "").trim() || "Programme",
@@ -3989,11 +4126,15 @@ function normalizeProgramme(p){
 async function pgStockerContenu(texte){
   const t = String(texte || "");
   const sha = syShaDe(t);
+  if(typeof indexedDB !== "undefined" && typeof pjEcrire === "function"){
+    await pjEcrire(sha, t);
+    if(typeof pjLire === "function"){
+      const relu = await pjLire(sha);
+      if(relu !== t) throw new Error("écriture locale du programme non confirmée (stockage plein ou indisponible)");
+    }
+  }
   pgContenuMem[sha] = t;
   if(typeof syMem !== "undefined" && syMem && syMem.blobs) syMem.blobs[sha] = t;
-  if(typeof indexedDB !== "undefined" && typeof pjEcrire === "function"){
-    try{ await pjEcrire(sha, t); }catch(e){ /* hors IDB : reste en mémoire + sync_blobs */ }
-  }
   return {
     contenuRef: PJ_PREFIXE + sha,
     sha,
@@ -4024,14 +4165,19 @@ async function pgDeposerVersion(op, opts){
   const nomFichier = String((opts && opts.nomFichier) || (opts && opts.nom) || "").trim();
   const nom = String((opts && opts.nom) || nomFichier).trim();
   if(!nom) return { ok: false, raison: "Nom de programme manquant." };
-  const check = pgEstTexteValide(opts && opts.texte !== undefined ? opts.texte : opts && opts.octets, nomFichier || nom);
+  const check = pgEstTexteValide(opts && opts.texte !== undefined ? opts.texte : opts && opts.octets, nomFichier || nom, opts && opts.mimeType);
   if(!check.ok) return check;
-  const stock = await pgStockerContenu(check.texte);
+  let stock;
+  try{
+    stock = await pgStockerContenu(check.texte);
+  }catch(e){
+    return { ok: false, raison: "Impossible d'enregistrer le contenu du programme sur cet appareil : " + (e && e.message ? e.message : "stockage local indisponible") };
+  }
   op.programmes = Array.isArray(op.programmes) ? op.programmes : [];
   let prog = (opts && opts.programmeId) ? op.programmes.find(p => p.id === opts.programmeId) : pgTrouverParNom(op, nom);
   let nouveauProgramme = false;
   const nowISO = new Date().toISOString();
-  const dateAjout = String((opts && opts.dateAjout) || nowISO.slice(0, 10)).slice(0, 10);
+  const dateAjout = String((opts && opts.dateAjout) || pgDateJour()).slice(0, 10);
   if(!prog){
     prog = normalizeProgramme({ id: uid("pg"), nom, commentaire: "", creeLe: nowISO, modifieLe: nowISO, versions: [] });
     op.programmes.push(prog);
@@ -4066,18 +4212,28 @@ function pgDefinirStatut(prog, versionId, statut, datePassage){
   if(statut === "en_machine"){
     prog.versions.forEach(v => {
       if(v.id !== cible.id && v.statut === "en_machine"){
-        v.statut = v.statutAvantMachine || "analyse";
-        v.enMachineJusqua = d;
+        v.statut = (v.statutAvantMachine && v.statutAvantMachine !== "en_machine") ? v.statutAvantMachine : "analyse";
+        pgClorePeriodesVersion(v, d);
       }
     });
-    if(cible.statut !== "en_machine") cible.statutAvantMachine = cible.statut;
+    cible.periodesMachine = Array.isArray(cible.periodesMachine) ? cible.periodesMachine : [];
+    if(cible.statut !== "en_machine"){
+      cible.statutAvantMachine = cible.statut;
+      if(!cible.periodesMachine.length && cible.enMachineDepuis){
+        cible.periodesMachine.push({ depuis: cible.enMachineDepuis, jusqua: cible.enMachineJusqua || d });
+      }
+      cible.periodesMachine.push({ depuis: d, jusqua: null });
+    } else {
+      const ouverte = cible.periodesMachine.find(p => !p.jusqua);
+      if(ouverte) ouverte.depuis = d;
+      else cible.periodesMachine.push({ depuis: d, jusqua: null });
+    }
     cible.statut = "en_machine";
     cible.enMachineDepuis = d;
     cible.enMachineJusqua = null;
   } else {
     if(cible.statut === "en_machine"){
-      cible.enMachineDepuis = null;
-      cible.enMachineJusqua = null;
+      pgClorePeriodesVersion(cible, d);
     }
     cible.statut = statut;
   }
@@ -4088,24 +4244,29 @@ function pgVersionEnMachine(prog){
   if(!prog || !Array.isArray(prog.versions)) return null;
   return prog.versions.find(v => v.statut === "en_machine") || null;
 }
+function pgPeriodesDe(v){
+  if(!v) return [];
+  if(Array.isArray(v.periodesMachine) && v.periodesMachine.length) return v.periodesMachine;
+  const dep = v.enMachineDepuis || (v.statut === "en_machine" ? v.dateAjout : null);
+  return dep ? [{ depuis: dep, jusqua: v.enMachineJusqua || null }] : [];
+}
 function pgVersionEnMachineADate(prog, dateEssai){
   if(!prog || !Array.isArray(prog.versions) || !prog.versions.length) return null;
   const d = String(dateEssai || "").trim().slice(0, 10);
   if(!d) return pgVersionEnMachine(prog);
-  const candidates = prog.versions.filter(v => {
-    const depuis = v.enMachineDepuis || (v.statut === "en_machine" ? v.dateAjout : null);
-    if(!depuis || depuis > d) return false;
-    if(v.enMachineJusqua && d >= v.enMachineJusqua) return false;
-    return true;
+  const candidates = [];
+  prog.versions.forEach(v => {
+    const match = pgPeriodesDe(v).filter(p => p && p.depuis && p.depuis <= d && (!p.jusqua || d < p.jusqua));
+    if(!match.length) return;
+    match.sort((a, b) => String(b.depuis).localeCompare(String(a.depuis)));
+    candidates.push({ v, depuis: match[0].depuis });
   });
   if(!candidates.length) return null;
   candidates.sort((a, b) => {
-    const da = a.enMachineDepuis || a.dateAjout || "";
-    const db = b.enMachineDepuis || b.dateAjout || "";
-    if(da !== db) return db.localeCompare(da);
-    return (b.numero || 0) - (a.numero || 0);
+    if(a.depuis !== b.depuis) return b.depuis.localeCompare(a.depuis);
+    return (b.v.numero || 0) - (a.v.numero || 0);
   });
-  return candidates[0];
+  return candidates[0].v;
 }
 function pgAjouterNote(prog, versionId, ligne, texte, auteur){
   if(!prog) return null;
@@ -11497,12 +11658,16 @@ function essaiCardHTML(sc, essai, interactive){
   const lienProg = (nomVal, coteLib) => {
     const prog = pgTrouverParNom(opPg, nomVal);
     if(!prog) return "";
+    const aDate = !!String(essai.date || "").trim();
     const ver = pgVersionEnMachineADate(prog, essai.date);
     if(ver){
-      return `<button type="button" class="pg-essai-lien" data-pg-ouvrir="1" data-pg-id="${prog.id}" data-pv-id="${ver.id}" title="Ouvrir ${escapeAttr(prog.nom)} v${ver.numero} dans le lecteur intégré">${coteLib ? escapeAttr(coteLib) + " · " : ""}${escapeAttr(prog.nom)} — <b>v${ver.numero}</b> (en machine${ver.enMachineDepuis ? " depuis le " + pgFmtDate(ver.enMachineDepuis) : ""}) · Lire →</button>`;
+      const detailVer = aDate
+        ? ("en machine au " + pgFmtDate(essai.date))
+        : ("en machine aujourd'hui — date d'essai non renseignée");
+      return `<button type="button" class="pg-essai-lien${aDate ? "" : " is-sans-date"}" data-pg-ouvrir="1" data-pg-id="${prog.id}" data-pv-id="${ver.id}" title="Ouvrir ${escapeAttr(prog.nom)} v${ver.numero} dans le lecteur intégré">${coteLib ? escapeAttr(coteLib) + " · " : ""}${escapeAttr(prog.nom)} — <b>v${ver.numero}</b> (${detailVer}) · Lire →</button>`;
     }
     const dern = prog.versions && prog.versions[prog.versions.length - 1];
-    return `<button type="button" class="pg-essai-lien is-aucune" data-pg-ouvrir="1" data-pg-id="${prog.id}" data-pv-id="${dern ? dern.id : ""}" title="Ouvrir ${escapeAttr(prog.nom)} dans l'onglet Programmes">${coteLib ? escapeAttr(coteLib) + " · " : ""}${escapeAttr(prog.nom)} — aucune version « en machine »${essai.date ? " au " + pgFmtDate(essai.date) : ""} · Voir →</button>`;
+    return `<button type="button" class="pg-essai-lien is-aucune" data-pg-ouvrir="1" data-pg-id="${prog.id}" data-pv-id="${dern ? dern.id : ""}" title="Ouvrir ${escapeAttr(prog.nom)} dans l'onglet Programmes">${coteLib ? escapeAttr(coteLib) + " · " : ""}${escapeAttr(prog.nom)} — aucune version « en machine »${aDate ? " au " + pgFmtDate(essai.date) : ""} · Voir →</button>`;
   };
   const liensHtml = interactive
     ? (sc.emag1
@@ -15528,6 +15693,7 @@ function attachProgrammesHandlers(root, op){
           programmeId: programmeIdForce || null,
           nom: file.name,
           nomFichier: file.name,
+          mimeType: file.type || "",
           octets: buf,
           source
         });
@@ -15588,8 +15754,13 @@ function attachProgrammesHandlers(root, op){
       const pid = btn.getAttribute("data-pg-id");
       const p = progs.find(x => x.id === pid);
       if(!p) return;
-      dialogueConfirmer("Supprimer le programme « " + p.nom + " » et ses " + p.versions.length + " version(s) ?", { titre: "Supprimer ce programme ?", danger: true, okLabel: "Supprimer" }).then(ok => {
+      const nbNotes = (p.versions || []).reduce((n, v) => n + (v.notes || []).length, 0);
+      dialogueConfirmer(
+        "Supprimer définitivement le programme « " + p.nom + " » (" + p.versions.length + " version(s)" + (nbNotes ? ", " + nbNotes + " note(s)" : "") + ") ?\n\nAttention : toutes les versions et notes disparaissent sur tous les appareils lors de la synchronisation.",
+        { titre: "Supprimer ce programme ?", danger: true, okLabel: "Supprimer définitivement" }
+      ).then(ok => {
         if(!ok) return;
+        if(typeof pgMarquerSuppressionConfirmee === "function") pgMarquerSuppressionConfirmee(op.id, pid);
         op.programmes = progs.filter(x => x.id !== pid);
         if(pgUiState.progId === pid){ pgUiState.progId = null; pgUiState.versionId = null; }
         saveData(); render();
@@ -15716,9 +15887,17 @@ function attachProgrammesHandlers(root, op){
     });
     sec.querySelectorAll(".pg-note-del").forEach(btn => {
       btn.addEventListener("click", () => {
-        if(pgSupprimerNote(progSel, verSel.id, btn.getAttribute("data-note-id"))){
-          saveData(); render();
-        }
+        const nid = btn.getAttribute("data-note-id");
+        const note = (verSel.notes || []).find(n => n.id === nid);
+        const msg = note
+          ? "Supprimer la note ligne " + note.ligne + " (« " + (note.texte.length > 80 ? note.texte.slice(0, 80) + "…" : note.texte) + " ») ?"
+          : "Supprimer cette note ?";
+        dialogueConfirmer(msg, { titre: "Supprimer cette note ?", danger: true, okLabel: "Supprimer" }).then(ok => {
+          if(!ok) return;
+          if(pgSupprimerNote(progSel, verSel.id, nid)){
+            saveData(); render();
+          }
+        });
       });
     });
   }
@@ -16719,6 +16898,10 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.174.1", date:"01/12/2026", points:[
+    "<b>Correctifs Onglet « Programmes » &amp; synchro</b> : fusion par union des listes de programmes et de scénarios lors d'ajouts parallèles, protection des types de shards inconnus, réparation automatique après conflit (statut/dates et unicité « en machine »), renumérotation des versions concurrentes et historique multi-périodes « en machine ».",
+    "<b>Fiabilité &amp; ergonomie</b> : confirmation renforcée sur 🗑 (sans faux déclenchement de la garde de synchro), confirmation avant suppression d'une note, refus binaire par signature (%PDF-, ZIP, PNG, JPEG) et type MIME, date locale pour l'équipe de nuit, libellé distinct quand un essai n'a pas de date, Mode Atelier préservé dans le lecteur et barre à 4 onglets adaptée aux écrans 360 px."
+  ]},
   { version:"4.174.0", date:"01/12/2026", points:[
     "<b>Nouvel onglet « Programmes » sur chaque fiche OP</b> (à côté de Essais · Composition · Suivi) : déposez vos programmes CN texte (<code>.spf</code>, <code>.mpf</code>, <code>.nc</code>, <code>.txt</code>) ; les fichiers binaires sont refusés avec un message clair.",
     "<b>Pile de versions jamais écrasées + statut machine</b> : chaque dépôt ajoute une version datée avec sa source (« reçu Matis », « pupitre »…) et son statut (<code>Reçu → Analysé → Corrections envoyées → En machine</code>). Une seule version peut être « en machine » à la fois.",
@@ -17777,7 +17960,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.174.0";
+const TOOL_VERSION = "4.174.1";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -25911,6 +26094,7 @@ function appliquerFondLigne(){
     + "html[data-mode=\"atelier\"] .ap-v, html[data-mode=\"atelier\"] .tc-name, html[data-mode=\"atelier\"] .fr-prod, html[data-mode=\"atelier\"] .fr-essai, html[data-mode=\"atelier\"] .pcb-total, html[data-mode=\"atelier\"] .pcb-encours, html[data-mode=\"atelier\"] .pcb-realise, html[data-mode=\"atelier\"] .pcb-op, html[data-mode=\"atelier\"] .foot-sub, html[data-mode=\"atelier\"] .fs-sub, html[data-mode=\"atelier\"] .pcb-vide, html[data-mode=\"atelier\"] .panel-hint, html[data-mode=\"atelier\"] .ap-ref, html[data-mode=\"atelier\"] .ap-cond, html[data-mode=\"atelier\"] .reprise-bandeau, html[data-mode=\"atelier\"] .bandeau-premiere{ font-size:16px !important; }"
     + "html[data-mode=\"atelier\"] .ap-v small, html[data-mode=\"atelier\"] .fs-v small, html[data-mode=\"atelier\"] .foot-cell .v small{ font-size:14px !important; }"
     + "html[data-mode=\"atelier\"] button{ min-height:56px !important; }"
+    + "html[data-mode=\"atelier\"] .pg-ln-num{ min-height:0 !important; }"
     + "html[data-mode=\"atelier\"] .toolbar button{ min-height:56px !important; min-width:56px !important; }"
     + "html[data-mode=\"atelier\"] input.cell, html[data-mode=\"atelier\"] input.cell-cycle{ min-height:56px !important; }"
     + "html[data-mode=\"atelier\"] .tab-card{ min-height:56px !important; padding:12px 14px; }"
@@ -26365,6 +26549,24 @@ function syAssembler(m){
    modification de l'autre se cumulent ; une suppression ne l'emporte que si l'autre côté n'y a pas touché).
    Valeurs simples / listes sans id : vrai conflit — la valeur de `prefere` l'emporte et le conflit est noté. */
 function syListeId(a){ return Array.isArray(a) && a.every(x => syObjet(x) && typeof x.id === "string"); }
+function syListeIdsTexte(a){ return Array.isArray(a) && a.every(x => typeof x === "string"); }
+function syEstCheminIds(chemin){ return /\.(programmeIds|scenarioIds)$/.test(chemin || ""); }
+function syFusionIdsTexte(base, local, distant){
+  const bSet = new Set(Array.isArray(base) ? base : []);
+  const lSet = new Set(Array.isArray(local) ? local : []);
+  const dSet = new Set(Array.isArray(distant) ? distant : []);
+  const sortie = [];
+  const vu = new Set();
+  (Array.isArray(local) ? local : []).concat(Array.isArray(distant) ? distant : []).forEach(id => {
+    if(vu.has(id)) return;
+    vu.add(id);
+    const inL = lSet.has(id), inD = dSet.has(id), inB = bSet.has(id);
+    if(inL && inD) sortie.push(id);
+    else if(inL && !inD){ if(!inB) sortie.push(id); }
+    else if(!inL && inD){ if(!inB) sortie.push(id); }
+  });
+  return sortie;
+}
 function syFusion(base, local, distant, conflits, chemin, prefere){
   chemin = chemin || "";
   prefere = prefere || "local";
@@ -26379,11 +26581,22 @@ function syFusion(base, local, distant, conflits, chemin, prefere){
     cles.forEach(k => {
       const lv = local[k], dv = distant[k], bv = b[k];
       if(lv === undefined && dv === undefined) return;
+      if(k === "programmeIds" || k === "scenarioIds"){
+        const merged = syFusionIdsTexte(bv, lv, dv);
+        if(k === "scenarioIds" || merged.length) sortie[k] = merged;
+        return;
+      }
       if(lv === undefined){ if(bv !== undefined && egal(dv, bv)) return; sortie[k] = dv; return; }
       if(dv === undefined){ if(bv !== undefined && egal(lv, bv)) return; sortie[k] = lv; return; }
       sortie[k] = syFusion(bv, lv, dv, conflits, chemin + "." + k, prefere);
     });
+    if(/^pg:[^.\[]+$/.test(chemin) && typeof normalizeProgramme === "function"){
+      return normalizeProgramme(sortie);
+    }
     return sortie;
+  }
+  if(syEstCheminIds(chemin) && syListeIdsTexte(local) && syListeIdsTexte(distant) && (base === undefined || base === null || syListeIdsTexte(base))){
+    return syFusionIdsTexte(base, local, distant);
   }
   if(syListeId(local) && syListeId(distant) && (base === undefined || base === null || syListeId(base))){
     const parId = (a) => { const m = {}; (a || []).forEach(x => { m[x.id] = x; }); return m; };
@@ -26412,13 +26625,32 @@ function syFusion(base, local, distant, conflits, chemin, prefere){
 }
 
 /* ---------- état de synchro de CE poste (persisté) ---------- */
-let syEtat = { espace: SY_ESPACE, curseur: 0, shards: {}, sales: {}, bases: {}, premier: false };
+const SY_KINDS_CONNUS = new Set(["k", "tree", "sc", "mx", "pg"]);
+function syKindDe(id, rec){
+  if(rec && typeof rec.kind === "string" && rec.kind) return rec.kind;
+  const s = String(id || "");
+  if(s === "tree") return "tree";
+  const i = s.indexOf(":");
+  if(i > 0){
+    const pref = s.slice(0, i);
+    return pref === "mxl" ? "mx" : pref;
+  }
+  return "";
+}
+let syEtat = { espace: SY_ESPACE, curseur: 0, shards: {}, sales: {}, bases: {}, supprConfirmees: {}, premier: false };
 const syMem = { dec: null, base: {}, blobs: {}, verrou: false, relance: false, timer: null, timerPoll: null, importLe: 0,
                 erreur: "", membre: null, dernierOK: null, conflits: [], attente: 0 };
 try{
   const brut = JSON.parse(localStorage.getItem(SY_CLE) || "null");
   if(brut && brut.espace === SY_ESPACE) syEtat = Object.assign(syEtat, brut);
 }catch(e){}
+if(!syEtat.supprConfirmees || typeof syEtat.supprConfirmees !== "object") syEtat.supprConfirmees = {};
+function pgMarquerSuppressionConfirmee(opId, progId){
+  if(!opId || !progId) return;
+  syEtat.supprConfirmees = syEtat.supprConfirmees || {};
+  syEtat.supprConfirmees["pg:" + opId + ":" + progId] = Date.now();
+  sySauver();
+}
 function sySauver(){
   try{ localStorage.setItem(SY_CLE, JSON.stringify(syEtat)); }catch(e){ /* quota : la file d'attente reste en mémoire */ }
 }
@@ -26445,6 +26677,8 @@ function syCalculer(){
     }
   });
   Object.keys(syEtat.shards).forEach(id => {
+    const k = syKindDe(id, syEtat.shards[id]);
+    if(k && !SY_KINDS_CONNUS.has(k)) return; // type inconnu de cette version : ne jamais marquer supprimé
     if(!vus[id] && syEtat.sales[id] !== "suppr"){
       if(syMem.base[id] !== undefined) syEtat.bases[id] = syMem.base[id];
       syEtat.sales[id] = "suppr";
@@ -26553,21 +26787,22 @@ async function syAppliquerRecus(recus, prefere){
   const aRegler = [];
   nouveaux.forEach(r => {
     const id = r.id, sale = syEtat.sales[id], loc = dec.shards[id], rec = syEtat.shards[id];
+    const kind = r.kind || (rec && rec.kind) || syKindDe(id);
     if(r.supprime){
       if(!sale){ delete corps[id]; delete syEtat.shards[id]; delete syMem.base[id]; }
-      else { syEtat.shards[id] = { rev: r.rev, hash: rec ? rec.hash : "" }; }
+      else { syEtat.shards[id] = { rev: r.rev, hash: rec ? rec.hash : "", kind }; }
       return;
     }
     const hashDistant = syHash(syCanon(r.body));
     if(!sale || !loc){
       corps[id] = r.body;
-      syEtat.shards[id] = { rev: r.rev, hash: hashDistant };
+      syEtat.shards[id] = { rev: r.rev, hash: hashDistant, kind };
       syMem.base[id] = r.body;
       aRegler.push(id);
     } else {
       const base = syEtat.bases[id];
       corps[id] = syFusion(base, loc.body, r.body, conflits, id, prefere);
-      syEtat.shards[id] = { rev: r.rev, hash: hashDistant };
+      syEtat.shards[id] = { rev: r.rev, hash: hashDistant, kind };
       syEtat.bases[id] = r.body;
       syMem.base[id] = r.body;
       syEtat.sales[id] = true;
@@ -26585,7 +26820,7 @@ async function syAppliquerRecus(recus, prefere){
   const apres = syCalculer();
   aRegler.forEach(id => {
     if(apres.shards[id]){
-      syEtat.shards[id] = { rev: syEtat.shards[id].rev, hash: syHash(syCanon(apres.shards[id].body)) };
+      syEtat.shards[id] = { rev: syEtat.shards[id].rev, hash: syHash(syCanon(apres.shards[id].body)), kind: apres.shards[id].kind || syEtat.shards[id].kind };
       delete syEtat.sales[id]; delete syEtat.bases[id];
       syMem.base[id] = apres.shards[id].body;
     }
@@ -26619,7 +26854,8 @@ const SY_MAX_SUPPR = 5, SY_MAX_VIDES = 3;
 function syCorpsVide(b){ return b === null || b === undefined || (Array.isArray(b) && !b.length) || (typeof b === "object" && !Array.isArray(b) && !Object.keys(b).length); }
 function syGardeEnvoi(items){
   if(syLocalEstExemple()) return { motif: "cet appareil ne porte que le jeu d'exemple", ids: items.map(it => it.id), tout: true };
-  const sup = items.filter(it => it.supprime).map(it => it.id);
+  const conf = (typeof syEtat !== "undefined" && syEtat && syEtat.supprConfirmees) ? syEtat.supprConfirmees : {};
+  const sup = items.filter(it => it.supprime && !conf[it.id]).map(it => it.id);
   const vides = items.filter(it => !it.supprime && it.base_rev > 0 && syCorpsVide(it.body) && syMem.base[it.id] !== undefined && !syCorpsVide(syMem.base[it.id])
                                     && JSON.stringify(syMem.base[it.id]).length > 20).map(it => it.id);
   if(sup.length > SY_MAX_SUPPR) return { motif: sup.length + " suppressions d'un coup", ids: sup.concat(vides), nbSup: sup.length, nbVides: vides.length };
@@ -26678,16 +26914,17 @@ async function syPousser(){
     }
   }
   // envois par paquets d'environ 1,5 Mo
+  const supprItems = items.filter(it => it.supprime);
+  const lotSupprSepare = suppAutorisees || supprItems.length > SY_MAX_SUPPR;
   const lots = []; let lot = [], poids = 0;
-  (suppAutorisees ? items.filter(it => !it.supprime) : items).forEach(it => {
+  (lotSupprSepare ? items.filter(it => !it.supprime) : items).forEach(it => {
     const p = JSON.stringify(it).length;
     if(lot.length && poids + p > 1500000){ lots.push(lot); lot = []; poids = 0; }
     lot.push(it); poids += p;
   });
   if(lot.length) lots.push(lot);
-  if(suppAutorisees){
-    const suppr = items.filter(it => it.supprime);
-    for(let i = 0; i < suppr.length; i += SY_MAX_SUPPR) lots.push(suppr.slice(i, i + SY_MAX_SUPPR));
+  if(lotSupprSepare){
+    for(let i = 0; i < supprItems.length; i += SY_MAX_SUPPR) lots.push(supprItems.slice(i, i + SY_MAX_SUPPR));
   }
   const conflitsServeur = [];
   for(const l of lots){
@@ -26695,7 +26932,10 @@ async function syPousser(){
     (res || []).forEach(r => {
       const it = l.find(x => x.id === r.id);
       if(r.ok){
-        if(it && it.supprime){ delete syEtat.shards[r.id]; delete syMem.base[r.id]; }
+        if(it && it.supprime){
+          delete syEtat.shards[r.id]; delete syMem.base[r.id];
+          if(syEtat.supprConfirmees) delete syEtat.supprConfirmees[r.id];
+        }
         else if(it){ syEtat.shards[r.id] = { rev: r.rev, hash: syHash(syCanon(it.body)), kind: it.kind }; syMem.base[r.id] = it.body; }
         delete syEtat.sales[r.id]; delete syEtat.bases[r.id];
       } else if(r.conflit){ conflitsServeur.push(r); }
@@ -32221,16 +32461,17 @@ function runTests(){
     ].join("\n");
     const spfSampleV2 = spfSample.replace("N271 G1 X236 Z=0.00 F0.35", "N271 G1 X236 Z=0.00 F0.35 M870");
 
-    // 1. Validation texte / refus binaire
-    ok("4.174 validation : .SPF texte accepté, .pdf/.png/octet nul/vide refusés",
+    // 1. Validation texte / refus binaire (dont vrai contenu PDF ASCII renommé .nc)
+    ok("4.174 validation : .SPF texte accepté, vrai PDF par signature (.nc), PNG, octet nul et vide refusés",
       [
         pgEstTexteValide(spfSample, "L140_1.SPF").ok,
-        pgEstTexteValide(new Uint8Array([0x25, 0x50, 0x44, 0x46]), "plan.pdf").ok,
-        pgEstTexteValide(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00]), "photo.png").ok,
+        pgEstTexteValide("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF", "faux_prog.nc").ok,
+        pgEstTexteValide(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]), "plan.nc").ok,
+        pgEstTexteValide(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]), "photo.nc").ok,
         pgEstTexteValide(new Uint8Array([0x47, 0x31, 0x00, 0x58]), "corrompu.nc").ok,
         pgEstTexteValide("", "vide.txt").ok
       ],
-      [true, false, false, false, false]);
+      [true, false, false, false, false, false]);
 
     // 2. Normalisation + pile de versions jamais écrasées + statut unique « en machine »
     const sha1 = syShaDe(spfSample);
@@ -32326,6 +32567,215 @@ function runTests(){
     ok("4.174 UI : l'onglet Programmes rend dépôt, liste, versions, lecteur, recherche et notes",
       [/pg-depot-btn/.test(pgHtml), /L140_1\.SPF/.test(pgHtml), /pg-lecteur/.test(pgHtml), /pg-rech-input/.test(pgHtml), /pg-note-add/.test(pgHtml)],
       [true, true, true, true, true]);
+
+    // ---- v4.174.1 : Correctifs revue GLM 5.4 (défauts 1 à 17) ----
+
+    // Défaut 1 : fusion par union pour programmeIds ET scenarioIds (ajouts parallèles + suppression d'un côté)
+    {
+      const c1 = [];
+      const opBase = { id: "opU", scenarioIds: ["s1"], programmeIds: ["p1"] };
+      const opLoc  = { id: "opU", scenarioIds: ["s1", "sA"], programmeIds: ["p1", "pA"] };
+      const opDist = { id: "opU", scenarioIds: ["s1", "sB"], programmeIds: ["p1", "pB"] };
+      const fusOp = syFusion(opBase, opLoc, opDist, c1, "tree[0].references[0].ops[0]", "local");
+      const fusDel = syFusion(
+        { id: "opU", scenarioIds: ["s1", "s2"], programmeIds: ["p1", "p2"] },
+        { id: "opU", scenarioIds: ["s1"], programmeIds: ["p1"] },
+        { id: "opU", scenarioIds: ["s1", "s2", "s3"], programmeIds: ["p1", "p2", "p3"] },
+        [], "tree[0].references[0].ops[0]", "local"
+      );
+      ok("4.174.1 [1] fusion union : ajouts parallèles programmeIds et scenarioIds cumulés sans conflit, suppression respectée",
+        [c1.length, fusOp.programmeIds, fusOp.scenarioIds, fusDel.programmeIds, fusDel.scenarioIds],
+        [0, ["p1", "pA", "pB"], ["s1", "sA", "sB"], ["p1", "p3"], ["s1", "s3"]]);
+    }
+
+    // Défaut 2 : syCalculer ne marque jamais supprimé un kind inconnu de ce poste
+    {
+      const savShards = Object.assign({}, syEtat.shards);
+      const savSales = Object.assign({}, syEtat.sales);
+      const savBases = Object.assign({}, syEtat.bases);
+      try{
+        syEtat.shards["futur:opX:id1"] = { rev: 2, hash: "abc", kind: "futur" };
+        syEtat.shards["pg:opX:absent"] = { rev: 2, hash: "def", kind: "pg" };
+        delete syEtat.sales["futur:opX:id1"];
+        delete syEtat.sales["pg:opX:absent"];
+        syCalculer();
+        ok("4.174.1 [2] kind inconnu : jamais marqué suppr par syCalculer, contrairement à un kind connu absent",
+          [syEtat.sales["futur:opX:id1"] === undefined, syEtat.sales["pg:opX:absent"] === "suppr"],
+          [true, true]);
+      } finally {
+        syEtat.shards = savShards; syEtat.sales = savSales; syEtat.bases = savBases;
+        syMem.attente = Object.keys(syEtat.sales).length;
+      }
+    }
+
+    // Défaut 3 : retrait direct du statut en_machine conserve enMachineDepuis et pose enMachineJusqua
+    {
+      const pg3 = normalizeProgramme({
+        id: "pg3", nom: "L140_3.SPF",
+        versions: [{ id: "pv3a", numero: 1, nomFichier: "L140_3.SPF", dateAjout: "2026-11-01", statut: "recu", contenu: spfSample }]
+      });
+      pgDefinirStatut(pg3, "pv3a", "en_machine", "2026-11-05");
+      pgDefinirStatut(pg3, "pv3a", "analyse", "2026-11-12");
+      ok("4.174.1 [3] retrait direct en_machine : enMachineDepuis conservé, enMachineJusqua posé, essai antérieur résolu",
+        [
+          pg3.versions[0].statut,
+          pg3.versions[0].enMachineDepuis,
+          pg3.versions[0].enMachineJusqua,
+          (pgVersionEnMachineADate(pg3, "2026-11-08") || {}).id,
+          pgVersionEnMachineADate(pg3, "2026-11-12")
+        ],
+        ["analyse", "2026-11-05", "2026-11-12", "pv3a", null]);
+    }
+
+    // Défaut 4 : plusieurs périodes en machine par version (retour arrière puis remise en machine)
+    {
+      const pg4 = normalizeProgramme({
+        id: "pg4", nom: "L140_4.SPF",
+        versions: [
+          { id: "vA", numero: 1, nomFichier: "L140_4.SPF", dateAjout: "2026-11-01", statut: "recu", contenu: spfSample },
+          { id: "vB", numero: 2, nomFichier: "L140_4.SPF", dateAjout: "2026-11-10", statut: "recu", contenu: spfSampleV2 }
+        ]
+      });
+      pgDefinirStatut(pg4, "vA", "en_machine", "2026-11-02");
+      pgDefinirStatut(pg4, "vB", "en_machine", "2026-11-12");
+      pgDefinirStatut(pg4, "vA", "en_machine", "2026-11-20");
+      ok("4.174.1 [4] multi-périodes : vA (02->12), vB (12->20), puis vA (20->) toutes résolues par date",
+        [
+          pg4.versions[0].periodesMachine.length,
+          (pgVersionEnMachineADate(pg4, "2026-11-05") || {}).id,
+          (pgVersionEnMachineADate(pg4, "2026-11-15") || {}).id,
+          (pgVersionEnMachineADate(pg4, "2026-11-25") || {}).id
+        ],
+        [2, "vA", "vB", "vA"]);
+    }
+
+    // Défaut 5 : bouton 🗑 conservé avec confirmation renforcée + 6 suppressions pg confirmées ne bloquent pas les autres saisies
+    {
+      const savConf = Object.assign({}, syEtat.supprConfirmees || {});
+      const avantEx = syLocalEstExemple;
+      try{
+        syLocalEstExemple = () => false;
+        const items6 = [];
+        for(let i = 1; i <= 6; i++){
+          pgMarquerSuppressionConfirmee("opT5", "p" + i);
+          items6.push({ id: "pg:opT5:p" + i, kind: "pg", supprime: true, body: null, base_rev: 1 });
+        }
+        items6.push({ id: "sc:opT5:s1", kind: "sc", supprime: false, body: { id: "s1", name: "Modif" }, base_rev: 2 });
+        const gardeConf = syGardeEnvoi(items6);
+        const itemsNonConf = Array.from({ length: 6 }, (_, i) => ({ id: "sc:opT5:x" + i, kind: "sc", supprime: true, body: null, base_rev: 1 }));
+        const gardeNonConf = syGardeEnvoi(itemsNonConf);
+        ok("4.174.1 [5] 🗑 conservé + confirmation renforcée + 6 suppressions confirmées sans faux déclenchement de la garde",
+          [
+            /pg-del/.test(pgHtml),
+            String(attachProgrammesHandlers).indexOf("toutes les versions et notes disparaissent sur tous les appareils") !== -1,
+            gardeConf === null,
+            gardeNonConf !== null && gardeNonConf.nbSup === 6
+          ],
+          [true, true, true, true]);
+      } finally {
+        syLocalEstExemple = avantEx;
+        syEtat.supprConfirmees = savConf;
+      }
+    }
+
+    // Défaut 6 : réparation après syFusion champ par champ d'une fiche programme (statut/dates + une seule en_machine)
+    {
+      const pgBase6 = normalizeProgramme({
+        id: "pg6", nom: "L140_6.SPF",
+        versions: [
+          { id: "v1", numero: 1, nomFichier: "L140_6.SPF", dateAjout: "2026-11-01", statut: "analyse", contenu: spfSample },
+          { id: "v2", numero: 2, nomFichier: "L140_6.SPF", dateAjout: "2026-11-10", statut: "analyse", contenu: spfSampleV2 }
+        ]
+      });
+      const pgLoc6 = JSON.parse(JSON.stringify(pgBase6));
+      const pgDist6 = JSON.parse(JSON.stringify(pgBase6));
+      pgDefinirStatut(pgLoc6, "v1", "en_machine", "2026-11-15");
+      pgDefinirStatut(pgDist6, "v2", "en_machine", "2026-11-18");
+      const fusPg6 = syFusion(pgBase6, pgLoc6, pgDist6, [], "pg:op6:pg6", "local");
+      const nbEnM6 = fusPg6.versions.filter(v => v.statut === "en_machine").length;
+      const v1Ap = fusPg6.versions.find(v => v.id === "v1");
+      const v2Ap = fusPg6.versions.find(v => v.id === "v2");
+      ok("4.174.1 [6] réparation post-syFusion : une seule en_machine, perdante close proprement, gagnante ouverte",
+        [nbEnM6, v2Ap.statut, v2Ap.enMachineJusqua, v1Ap.statut !== "en_machine", v1Ap.enMachineJusqua !== null],
+        [1, "en_machine", null, true, true]);
+    }
+
+    // Défaut 7 : deux dépôts parallèles portant tous deux numero: 2 -> renumérotés 1, 2, 3 à la normalisation
+    {
+      const pg7 = normalizeProgramme({
+        id: "pg7", nom: "L140_7.SPF",
+        versions: [
+          { id: "pv1", numero: 1, nomFichier: "L140_7.SPF", dateAjout: "2026-11-01", dateAjoutISO: "2026-11-01T08:00:00.000Z", contenu: spfSample },
+          { id: "pvB", numero: 2, nomFichier: "L140_7.SPF", dateAjout: "2026-11-05", dateAjoutISO: "2026-11-05T10:00:00.000Z", contenu: spfSampleV2 },
+          { id: "pvA", numero: 2, nomFichier: "L140_7.SPF", dateAjout: "2026-11-05", dateAjoutISO: "2026-11-05T09:00:00.000Z", contenu: spfSample + "\n; A" }
+        ]
+      });
+      ok("4.174.1 [7] renumérotation déterministe des versions concurrentes (deux v2 -> v1, v2, v3)",
+        [pg7.versions.map(v => v.id), pg7.versions.map(v => v.numero)],
+        [["pv1", "pvA", "pvB"], [1, 2, 3]]);
+    }
+
+    // Défaut 9 : refus binaire par signatures (%PDF-, PK, PNG, JPEG) + type MIME
+    ok("4.174.1 [9] signatures binaires (%PDF-, PK, PNG, JPEG) et MIME binaire refusés même renommés .nc",
+      [
+        pgEstTexteValide("%PDF-1.7\n%ASCII only\n%%EOF", "prog.nc").ok,
+        pgEstTexteValide(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]), "archive.nc").ok,
+        pgEstTexteValide(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), "img.spf").ok,
+        pgEstTexteValide(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]), "photo.txt").ok,
+        pgEstTexteValide("N10 G1 X10", "prog.nc", "application/pdf").ok,
+        pgEstTexteValide("N10 G1 X10", "prog.nc", "image/jpeg").ok,
+        pgEstTexteValide("N10 G1 X10", "prog.nc", "text/plain").ok
+      ],
+      [false, false, false, false, false, false, true]);
+
+    // Défaut 10 : essai sans date -> libellé distinct du lien programme
+    {
+      const opCur = getActiveOp();
+      const savProgs = opCur ? opCur.programmes : null;
+      try{
+        if(opCur){
+          opCur.programmes = [pg1];
+          const scTmp = normalizeScenario({
+            id: "scPg10", name: "Test lien", emag1: false, logements: [],
+            essais: [
+              { id: "eSD", date: "", programme: "L140_1.SPF" },
+              { id: "eAD", date: "2026-11-28", programme: "L140_1.SPF" }
+            ]
+          });
+          const htmlSansDate = essaiCardHTML(scTmp, scTmp.essais[0], true);
+          const htmlAvecDate = essaiCardHTML(scTmp, scTmp.essais[1], true);
+          ok("4.174.1 [10] essai sans date : libellé distinct (« aujourd'hui — date d'essai non renseignée » vs « en machine au … »)",
+            [/aujourd'hui — date d'essai non renseignée/.test(htmlSansDate), /en machine au 28\/11\/2026/.test(htmlAvecDate)],
+            [true, true]);
+        }
+      } finally {
+        if(opCur) opCur.programmes = savProgs;
+      }
+    }
+
+    // Défaut 11 : date du jour en date locale (minuit + 30 min reste au jour local, jamais la veille UTC)
+    ok("4.174.1 [11] pgDateJour utilise la date locale (00:30 local -> même jour)",
+      [pgDateJour(new Date(2026, 11, 1, 0, 30, 0)), pgDateJour(new Date(2026, 0, 5, 0, 5, 0))],
+      ["2026-12-01", "2026-01-05"]);
+
+    // Défauts 8, 12, 14 : refus dépôt si stockage échoue, Mode Atelier .pg-ln-num, confirmation avant suppression note
+    ok("4.174.1 [8,12,14] stockage local strict, exemption .pg-ln-num en Mode Atelier, confirmation suppression note",
+      [
+        String(pgDeposerVersion).indexOf("Impossible d'enregistrer le contenu du programme") !== -1,
+        String(attachProgrammesHandlers).indexOf("Supprimer cette note ?") !== -1
+      ],
+      [true, true]);
+
+    // Défaut 15 : vérification de l'empreinte déclarée face au contenu à l'import
+    {
+      const vFauxSha = normalizeProgrammeVersion({
+        id: "pvSha", numero: 1, nomFichier: "L140_1.SPF", dateAjout: "2026-12-01",
+        sha: "0000000000000000", contenuRef: "§pj§0000000000000000", contenu: spfSample
+      }, 0);
+      ok("4.174.1 [15] import : empreinte déclarée fausse recalculée et corrigée face au contenu réel",
+        [vFauxSha.sha === sha1, vFauxSha.contenuRef === PJ_PREFIXE + sha1, pgContenuMem[sha1] === spfSample],
+        [true, true, true]);
+    }
   }
 
   /* v4.66.0 — on RECALCULE le nombre d'échecs au moment du retour.

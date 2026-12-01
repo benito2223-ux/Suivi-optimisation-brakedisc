@@ -26,12 +26,14 @@ begin
     if coalesce(trim(new.body ->> 'nom'), '') = '' then
       raise exception 'shard programme invalide : nom manquant' using errcode = '22023';
     end if;
-    if jsonb_typeof(new.body -> 'versions') <> 'array' then
+    if new.body -> 'versions' is null or jsonb_typeof(new.body -> 'versions') <> 'array' then
       raise exception 'shard programme invalide : tableau versions attendu' using errcode = '22023';
     end if;
   end if;
   return new;
 end $$;
+
+revoke all on function public.sync_valider_shard_programme() from public, anon, authenticated;
 
 drop trigger if exists sync_shards_valider_pg on public.sync_shards;
 create trigger sync_shards_valider_pg

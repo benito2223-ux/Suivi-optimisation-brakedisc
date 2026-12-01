@@ -4487,7 +4487,12 @@ body.atelier-on #bandeauPremiere, body.atelier-on .spk-conseil-ios{ display:none
   background: var(--blue); color: var(--surface); border-color: var(--blue); box-shadow: none;
 }
 .spk-onglets button.is-on .spk-onglet-n{ background: var(--surface); color: var(--blue); }
-@media (max-width: 480px){ .spk-onglets{ padding: 8px 6px 0; gap: 4px; } .spk-onglets button{ padding: 12px 4px 11px; font-size: 12.5px; } }
+@media (max-width: 480px){
+  .spk-onglets{ padding: 8px 6px 0; gap: 4px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .spk-onglets::-webkit-scrollbar{ display: none; }
+  .spk-onglets button{ flex: 1 0 auto; white-space: nowrap; padding: 10px 8px 9px; font-size: 12px; letter-spacing: 0; }
+  .spk-onglet-n{ min-width: 16px; padding: 1px 4px; margin-left: 3px; font-size: 10.5px; }
+}
 
 /* B. Bandeau de chiffres : la coupe pure est celle qui sert — elle prend la place ;
    la référence de production (verdict) et la validation se font plus compactes. */
@@ -4642,6 +4647,7 @@ html[data-mode="atelier"] #scenarioDetail .scenario-head .sc-actions button{ pad
 }
 /* onglets : retour à la taille et à la graisse d'origine (13 px / 700 / 0,06 em), la zone cliquable reste grande */
 .spk-onglets button{ font-size:13px; font-weight:700; letter-spacing:.06em; }
+@media (max-width: 480px){ .spk-onglets button{ font-size:12px; letter-spacing:0; } }
 /* fil d'Ariane : plus grand qu'avant, mais dans la graisse du système (600) */
 .spk-ctx .fil-ariane .fil-val{ font-size:15px; font-weight:600; letter-spacing:0; }
 /* tuiles logement : chiffres et libellés au pas */

@@ -5,6 +5,34 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.174.1] — 2026-12-01 · Correctifs Onglet « Programmes » & synchro (revue GLM 5.4) · SeptFons-Dev
+
+Passe de correctifs sur `programmes-4.174.0` suite à la revue du commit `d13e2fc`. **Non déployé (DEV ni PROD), migration SQL non appliquée.**
+
+### Corrigé — Données & synchro (bloquants prod)
+- **Fusion par union `programmeIds` et `scenarioIds`** (`syFusion`, `syFusionIdsTexte`) : deux ajouts parallèles sur une même OP se cumulent sans conflit ni orphelin, tout en respectant une suppression d'un côté + ajout de l'autre.
+- **Protection des types de shards inconnus** (`SY_KINDS_CONNUS`, `syKindDe`, `syCalculer`, `syAppliquerRecus`) : un poste ne marque jamais `"suppr"` un shard d'un `kind` qu'il ne produit pas lui-même.
+- **Historique machine préservé au retrait direct** (`pgDefinirStatut`, `pgClorePeriodesVersion`) : retirer directement le statut `en_machine` conserve `enMachineDepuis` et écrit `enMachineJusqua = d` au lieu de tout effacer.
+- **Multi-périodes « en machine » par version** (`periodesMachine`, `pgPeriodesDe`, `pgVersionEnMachineADate`) : une version remise en machine conserve toutes ses périodes antérieures pour la résolution des essais par date.
+- **Bouton 🗑 conservé avec confirmation renforcée + garde synchro** (tranché par Benjamin le 01/12) : message explicite « toutes les versions et notes disparaissent sur tous les appareils » ; les suppressions confirmées (`pgMarquerSuppressionConfirmee`, `syEtat.supprConfirmees`) ne déclenchent plus la garde `syGardeEnvoi` qui annulait les autres saisies en attente, et `syPousser` envoie les suppressions par lots de `SY_MAX_SUPPR` (5).
+- **Réparation post-fusion d'une fiche programme** (`syFusion` → `normalizeProgramme`) : garantit après fusion champ par champ au plus une version `en_machine` et la cohérence statut/dates/périodes.
+- **Renumérotation des versions concurrentes** (`normalizeProgramme`) : deux dépôts parallèles portant tous deux `v2` sont renumérotés de façon déterministe (`1, 2, 3…`).
+
+### Corrigé — Mineurs, UI, SQL & tests
+- **Stockage local strict au dépôt** (`pgStockerContenu`, `pgDeposerVersion`) : refus du dépôt si l'écriture/relecture locale IndexedDB échoue (aucune version orpheline).
+- **Refus binaire par signatures & MIME** (`pgDetecterSignatureBinaire`, `PG_MIME_BINAIRES`, `pgEstTexteValide`) : rejet des signatures `%PDF-`, `PK` (ZIP/Office), PNG, JPEG, GIF, ELF, GZIP, RAR, 7z et types MIME binaires même renommés `.nc`.
+- **Essai sans date** (`essaiCardHTML`) : libellé distinct (`en machine aujourd'hui — date d'essai non renseignée`) vs essai daté (`en machine au …`).
+- **Date locale** (`pgDateJour`) : calcul en heure locale (équipe de nuit 00h–01h), plus en UTC.
+- **Mode Atelier lecteur** (`modeAtelier`) : `html[data-mode="atelier"] .pg-ln-num{ min-height:0 !important; }`.
+- **Barre 4 onglets sur 360 px** (`spk-app.css`) : défilement horizontal discret (`overflow-x: auto`), `flex: 1 0 auto`, `white-space: nowrap`, typographie compacte.
+- **Confirmation avant suppression d'une note** (`attachProgrammesHandlers`).
+- **Vérification d'empreinte à l'import** (`normalizeProgrammeVersion`) : recalcule et corrige `sha` et `contenuRef` si l'empreinte déclarée diverge du contenu importé.
+- **Migration SQL** (`supabase_migrations/2026-12-01_programmes_cn_shards.sql`) : vérifie `new.body -> 'versions' is null` (évite le piège `NULL <> 'array'`) + `revoke all on function public.sync_valider_shard_programme() from public, anon, authenticated`.
+- **Fixture versionnée** (`tests/fixtures/L140_1.SPF`) + contrôle strict dans `build_harness.py` ; test PDF réel par signature dans `runTests()`.
+
+### Tests
+- **1096 tests | 0 échec (×2)** (+12 tests couvrant les défauts 1 à 17), `VERDICT : tout est vert`.
+
 ## [4.174.0] — 2026-12-01 · Onglet « Programmes » par OP (dépôt, versions, lecteur, notes, lien essais) · SeptFons-Dev
 
 Brief validé par Benjamin le 01/12/2026 (la 4.173.0 ayant été revertée, le numéro n'est pas réutilisé). **Non déployé (DEV ni PROD).**

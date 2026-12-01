@@ -2635,10 +2635,17 @@ try {
     if (css.indexOf('[data-dans-onglet="programmes"]') === -1) echecs.push('regle onglet programmes absente de spk-app.css');
     if (css.indexOf('html[data-mode="atelier"] .sec-programmes') === -1) echecs.push('surcharge Mode Atelier absente pour Programmes');
     if (css.indexOf(":root[data-theme='dark'] .pg-hl") === -1) echecs.push('contraste theme sombre absent pour le lecteur');
+    if (css.indexOf('overflow-x: auto') === -1) echecs.push('barre 4 onglets sans defilement mobile 360px dans spk-app.css');
+    const htmlSrc = lire('bilan_economique.html');
+    if (htmlSrc.indexOf('.pg-ln-num{ min-height:0 !important; }') === -1) echecs.push('regle Mode Atelier .pg-ln-num absente de bilan_economique.html');
     if (constit.indexOf('| **Programme** |') === -1) echecs.push('entite Programme absente de CONSTITUTION_SUIVI_v1.md');
     if (mig.indexOf('sync_valider_shard_programme') === -1) echecs.push('migration 2026-12-01_programmes_cn_shards.sql absente');
-    const spfPath = path.join(REPO, 'Programmes', 'EMAG1 - 304x28', 'L140_1.SPF');
-    if (fs.existsSync(spfPath)) {
+    if (mig.indexOf("new.body -> 'versions' is null") === -1) echecs.push('migration pg ne verifie pas absence de versions');
+    if (mig.indexOf('revoke all on function public.sync_valider_shard_programme()') === -1) echecs.push('revoke absent sur sync_valider_shard_programme');
+    const spfPath = path.join(REPO, 'tests', 'fixtures', 'L140_1.SPF');
+    if (!fs.existsSync(spfPath)) {
+      echecs.push('fixture versionnee tests/fixtures/L140_1.SPF absente du depot');
+    } else {
       const spfBuf = fs.readFileSync(spfPath);
       const val = A.pgEstTexteValide(new Uint8Array(spfBuf), 'L140_1.SPF');
       if (!val.ok) echecs.push('fixture reelle L140_1.SPF refusee : ' + val.raison);

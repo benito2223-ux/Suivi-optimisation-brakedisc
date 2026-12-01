@@ -4,7 +4,11 @@
 | **Pris le** | — |
 | **Écrit dans** | — |
 | **Version visée** | — |
-| **Sujet** | *Personne n'écrit dans `bilan_economique.html`. Dernier chantier : 4.174.0 Onglet « Programmes » par OP, branche `programmes-4.174.0`, non déployé.* |
+| **Sujet** | *Personne n'écrit dans `bilan_economique.html`. Dernier chantier : 4.174.1 correctifs Onglet « Programmes » suite revue GLM 5.4, branche `programmes-4.174.0`, non déployé.* |
+
+---
+
+✅ **Verrou pris puis libéré par SeptFons-Dev (TIMON) le 01/12/2026** (v4.174.1, branche `programmes-4.174.0`) — Passe de correctifs Onglet « Programmes » suite à la revue GLM 5.4 (`d13e2fc`) : fusion par union `programmeIds`/`scenarioIds`, protection des kinds inconnus, conservation `enMachineDepuis` + multi-périodes, 🗑 conservé avec confirmation renforcée et garde synchro sans faux blocage sur 6 suppressions confirmées, réparation post-fusion + renumérotation versions concurrentes, stockage strict, signatures binaires/MIME, libellé essai sans date, date locale, CSS Mode Atelier `.pg-ln-num` + 4 onglets 360 px, confirmation suppression note, vérification SHA à l'import, migration SQL (`is null` + `revoke`), fixture versionnée `tests/fixtures/L140_1.SPF`. **1096 tests | 0 échec (×2), VERDICT tout vert.** **Non déployé (DEV ni PROD), migration SQL non appliquée, rien poussé.**
 
 ---
 
