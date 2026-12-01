@@ -50,6 +50,8 @@ API = ("get TOOL_VERSION(){return TOOL_VERSION;}, normalizeLigne, normalizeRefer
 
        "normalizeOp, normalizeScenario, normalizeProjet, runTests, lignesDuProjet, "
 
+       "pgEstTexteValide, pgRechercherLignes, syShaDe, pgDeposerVersion, pgDefinirStatut, pgVersionEnMachineADate, pgAjouterNote, pgTrouverParNom, "
+
        "projetContientScenario, toggleTagScenario, resoudreTag, matisRecap, libelleEcartMatis, "
 
        "matisPorteOutilPosition, matisClePorteOutil, reparerOutilsD1D2, reparerOutilsRapport, "
@@ -2616,6 +2618,39 @@ try {
     if (!passe) r.echecs += Math.max(1, lignes.length);
     const resume = sortie.trim().split(nl).pop().trim();
     console.log((passe ? '  ok  ' : '  ECHEC ') + 'checkup atelier : ' + (passe ? resume.replace(/^ok +/, '') : lignes.join(' ; ')));
+  })();
+
+  /* ── v4.174.0 — ONGLET PROGRAMMES PAR OP (fixture réelle L140_1.SPF, shell, CSS, migration, constitution) ── */
+  (function porteProgrammes4174(){
+    const fs = require('fs');
+    const path = require('path');
+    const REPO = __REPO__;
+    const echecs = [];
+    const lire = function(f){ try { return fs.readFileSync(path.join(REPO, f), 'utf8'); } catch (e) { return ''; } };
+    const js = lire('spk-shell.js');
+    const css = lire('spk-app.css');
+    const constit = lire('CONSTITUTION_SUIVI_v1.md');
+    const mig = lire(path.join('supabase_migrations', '2026-12-01_programmes_cn_shards.sql'));
+    if (js.indexOf('id: "programmes"') === -1) echecs.push('4e onglet programmes absent de spk-shell.js');
+    if (css.indexOf('[data-dans-onglet="programmes"]') === -1) echecs.push('regle onglet programmes absente de spk-app.css');
+    if (css.indexOf('html[data-mode="atelier"] .sec-programmes') === -1) echecs.push('surcharge Mode Atelier absente pour Programmes');
+    if (css.indexOf(":root[data-theme='dark'] .pg-hl") === -1) echecs.push('contraste theme sombre absent pour le lecteur');
+    if (constit.indexOf('| **Programme** |') === -1) echecs.push('entite Programme absente de CONSTITUTION_SUIVI_v1.md');
+    if (mig.indexOf('sync_valider_shard_programme') === -1) echecs.push('migration 2026-12-01_programmes_cn_shards.sql absente');
+    const spfPath = path.join(REPO, 'Programmes', 'EMAG1 - 304x28', 'L140_1.SPF');
+    if (fs.existsSync(spfPath)) {
+      const spfBuf = fs.readFileSync(spfPath);
+      const val = A.pgEstTexteValide(new Uint8Array(spfBuf), 'L140_1.SPF');
+      if (!val.ok) echecs.push('fixture reelle L140_1.SPF refusee : ' + val.raison);
+      else {
+        const rech = A.pgRechercherLignes(val.texte, 'M870');
+        if (rech.occurrences.length < 3) echecs.push('recherche M870 sur L140_1.SPF attendue >= 3, obtenu ' + rech.occurrences.length);
+        const s1 = A.syShaDe(val.texte), s2 = A.syShaDe(val.texte);
+        if (!s1 || s1 !== s2) echecs.push('SHA instable sur L140_1.SPF');
+      }
+    }
+    if (echecs.length) r.echecs += echecs.length;
+    console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'programmes 4.174 : 4e onglet, fixture L140_1.SPF, Mode Atelier, theme sombre, migration, constitution' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
   })();
 
   if (typeof (__DIAG__) !== 'undefined') (__DIAG__)(A);

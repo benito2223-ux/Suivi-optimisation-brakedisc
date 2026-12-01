@@ -240,7 +240,8 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
   const ONGLETS = [
     { id: "essais", lib: "Essais", secs: [".sec-essais"] },
     { id: "composition", lib: "Composition", secs: [".sec-plaquettes"] },
-    { id: "suivi", lib: "Suivi", secs: [".sec-graph", ".sec-rebut"] }
+    { id: "suivi", lib: "Suivi", secs: [".sec-graph", ".sec-rebut"] },
+    { id: "programmes", lib: "Programmes", secs: [".sec-programmes"] }
   ];
   let ongletFiche = "essais";
   const criteresOuverts = {};
@@ -259,6 +260,12 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
       sc.querySelectorAll(":scope > .sec-graph > details, :scope > .sec-rebut > details").forEach((d) => { if (!d.open) d.open = true; });
     }
   }
+  window.spkOuvrirOngletFiche = function (id) {
+    const detail = document.getElementById("scenarioDetail");
+    const sc = detail && detail.querySelector(":scope > .scenario");
+    if (sc) poserOnglet(sc, id);
+    else ongletFiche = id;
+  };
 
   function equiperFiche() {
     const detail = document.getElementById("scenarioDetail");
@@ -267,6 +274,8 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
     const premiere = sc.querySelector(":scope > .sec-plaquettes") || sc.querySelector(":scope > .sec-essais");
     if (!premiere) return;
     const nEssais = sc.querySelectorAll(".essais-list > .essai-card").length;
+    const secPg = sc.querySelector(":scope > .sec-programmes");
+    const nProgs = secPg ? (parseInt(secPg.getAttribute("data-pg-count"), 10) || 0) : 0;
     const barre = document.createElement("div");
     barre.className = "spk-onglets";
     barre.setAttribute("role", "tablist");
@@ -275,7 +284,10 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
       b.type = "button";
       b.setAttribute("role", "tab");
       b.setAttribute("data-onglet", o.id);
-      b.innerHTML = o.lib + (o.id === "essais" ? ' <span class="spk-onglet-n">' + nEssais + "</span>" : "");
+      const badge = o.id === "essais"
+        ? ' <span class="spk-onglet-n">' + nEssais + "</span>"
+        : (o.id === "programmes" && nProgs > 0 ? ' <span class="spk-onglet-n">' + nProgs + "</span>" : "");
+      b.innerHTML = o.lib + badge;
       b.addEventListener("click", () => poserOnglet(sc, o.id));
       barre.appendChild(b);
     });

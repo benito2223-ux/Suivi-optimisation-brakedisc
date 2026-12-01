@@ -3833,6 +3833,341 @@ function normalizeBacklogItem(b){
   // et des statuts qui suivent la vie d'une opportunité, pas seulement d'un bug.
   return Object.assign({ id: b.id || ("b"+Math.random().toString(36).slice(2)), date:"", auteur:"", type:"amelioration", titre:"", description:"", statut:"nouveau", declencheur:"", image:"" }, b);
 }
+/* ==== PROGRAMMES CN PAR OP (v4.174.0) ====
+   Chaque OP porte ses programmes CN en liste plate (`op.programmes[]`).
+   Un programme est une pile de versions jamais écrasées ; une seule version est
+   « en machine » à la fois (référence courante). Le contenu texte vit dans
+   IndexedDB / sync_blobs via référence « §pj§<sha> » (dedup SHA gratuite). */
+const PG_STATUTS = [
+  { id: "recu",        lib: "Reçu",                 cls: "pg-st-recu" },
+  { id: "analyse",     lib: "Analysé",              cls: "pg-st-analyse" },
+  { id: "corrections", lib: "Corrections envoyées", cls: "pg-st-corrections" },
+  { id: "en_machine",  lib: "En machine",           cls: "pg-st-machine" }
+];
+const PG_STATUT_IDS = PG_STATUTS.map(s => s.id);
+const PG_EXT_BINAIRES = /\.(pdf|png|jpe?g|gif|webp|bmp|ico|zip|rar|7z|gz|tar|xlsx?|xlsm|docx?|pptx?|exe|dll|bin|so|dylib|mp3|mp4|mov|avi|wav)$/i;
+const PG_MAX_TAILLE = 2 * 1024 * 1024;
+const pgContenuMem = {};
+const pgUiState = { progId: null, versionId: null, recherche: "", occIdx: 0, targetLigne: null, editNoteId: null };
+
+function pgStatutInfo(id){
+  return PG_STATUTS.find(s => s.id === id) || PG_STATUTS[0];
+}
+function pgDateJour(){
+  return new Date().toISOString().slice(0, 10);
+}
+function pgNomCle(nom){
+  return String(nom || "").trim().toUpperCase();
+}
+function pgNomSansExt(nom){
+  return pgNomCle(nom).replace(/\.(SPF|MPF|NC|TXT|CNC|ISO|TAP|PRG)$/, "");
+}
+function pgTrouverParNom(op, nom){
+  const cle = pgNomCle(nom);
+  if(!cle || !op || !Array.isArray(op.programmes)) return null;
+  const exact = op.programmes.find(p => pgNomCle(p.nom) === cle);
+  if(exact) return exact;
+  const base = pgNomSansExt(nom);
+  return op.programmes.find(p => pgNomSansExt(p.nom) === base) || null;
+}
+function pgEstTexteValide(entree, nomFichier){
+  const nom = String(nomFichier || "");
+  if(nom && PG_EXT_BINAIRES.test(nom)){
+    return { ok: false, raison: "Ce fichier (« " + nom + " ») est un fichier binaire : seuls les programmes texte (.nc, .mpf, .spf, .txt…) sont acceptés." };
+  }
+  let octets = null, texte = "";
+  if(entree instanceof ArrayBuffer) octets = new Uint8Array(entree);
+  else if(ArrayBuffer.isView(entree)) octets = new Uint8Array(entree.buffer, entree.byteOffset, entree.byteLength);
+  else if(typeof entree === "string"){ texte = entree; }
+  else { return { ok: false, raison: "Contenu de fichier non lisible." }; }
+
+  if(octets){
+    if(octets.byteLength === 0) return { ok: false, raison: "Le fichier est vide." };
+    if(octets.byteLength > PG_MAX_TAILLE) return { ok: false, raison: "Fichier trop volumineux (> 2 Mo) pour un programme CN texte." };
+    const nCheck = Math.min(octets.byteLength, 8192);
+    let ctrl = 0;
+    for(let i = 0; i < nCheck; i++){
+      const b = octets[i];
+      if(b === 0) return { ok: false, raison: "Fichier binaire détecté (octet nul) : seuls les programmes texte sont acceptés." };
+      if(b < 32 && b !== 9 && b !== 10 && b !== 13 && b !== 12 && b !== 27) ctrl++;
+    }
+    if(ctrl / nCheck > 0.10){
+      return { ok: false, raison: "Fichier binaire détecté (caractères de contrôle non imprimables) : seuls les programmes texte sont acceptés." };
+    }
+    try{
+      texte = new TextDecoder("utf-8", { fatal: true }).decode(octets);
+    }catch(e){
+      try{ texte = new TextDecoder("windows-1252").decode(octets); }
+      catch(e2){ texte = Array.from(octets, b => String.fromCharCode(b)).join(""); }
+    }
+  } else {
+    if(!texte.length) return { ok: false, raison: "Le fichier est vide." };
+    if(texte.length > PG_MAX_TAILLE) return { ok: false, raison: "Fichier trop volumineux (> 2 Mo) pour un programme CN texte." };
+    const nCheck = Math.min(texte.length, 8192);
+    let ctrl = 0;
+    for(let i = 0; i < nCheck; i++){
+      const c = texte.charCodeAt(i);
+      if(c === 0) return { ok: false, raison: "Fichier binaire détecté (caractère nul) : seuls les programmes texte sont acceptés." };
+      if(c < 32 && c !== 9 && c !== 10 && c !== 13 && c !== 12 && c !== 27) ctrl++;
+    }
+    if(ctrl / nCheck > 0.10){
+      return { ok: false, raison: "Fichier binaire détecté (caractères de contrôle non imprimables) : seuls les programmes texte sont acceptés." };
+    }
+  }
+  return { ok: true, texte };
+}
+function normalizeProgrammeNote(n){
+  if(!n || typeof n !== "object") return null;
+  const ligne = Math.max(1, parseInt(n.ligne, 10) || 1);
+  return {
+    id: n.id || uid("pn"),
+    ligne,
+    texte: String(n.texte || ""),
+    auteur: String(n.auteur || ""),
+    creeLe: String(n.creeLe || new Date().toISOString())
+  };
+}
+function normalizeProgrammeVersion(v, idx){
+  if(!v || typeof v !== "object") return null;
+  const statut = PG_STATUT_IDS.indexOf(v.statut) !== -1 ? v.statut : "recu";
+  let contenuRef = typeof v.contenuRef === "string" ? v.contenuRef : "";
+  let sha = typeof v.sha === "string" ? v.sha : "";
+  let taille = parseInt(v.taille, 10) || 0;
+  let nbLignes = parseInt(v.nbLignes, 10) || 0;
+  if(typeof v.contenu === "string" && v.contenu.length){
+    if(!sha && typeof syShaDe === "function") sha = syShaDe(v.contenu);
+    if(sha){
+      pgContenuMem[sha] = v.contenu;
+      if(typeof syMem !== "undefined" && syMem && syMem.blobs) syMem.blobs[sha] = v.contenu;
+      if(!contenuRef && typeof PJ_PREFIXE === "string") contenuRef = PJ_PREFIXE + sha;
+      if(typeof indexedDB !== "undefined" && typeof pjEcrire === "function"){
+        pjEcrire(sha, v.contenu).catch(() => {});
+      }
+    }
+    if(!taille) taille = v.contenu.length;
+    if(!nbLignes) nbLignes = v.contenu.split(/\r?\n/).length;
+  }
+  const dateAjout = String(v.dateAjout || pgDateJour()).slice(0, 10);
+  const out = {
+    id: v.id || uid("pv"),
+    numero: Math.max(1, parseInt(v.numero, 10) || ((idx || 0) + 1)),
+    nomFichier: String(v.nomFichier || ""),
+    dateAjout,
+    dateAjoutISO: String(v.dateAjoutISO || (dateAjout + "T00:00:00.000Z")),
+    source: String(v.source || ""),
+    statut,
+    statutAvantMachine: PG_STATUT_IDS.indexOf(v.statutAvantMachine) !== -1 && v.statutAvantMachine !== "en_machine" ? v.statutAvantMachine : "analyse",
+    enMachineDepuis: v.enMachineDepuis ? String(v.enMachineDepuis).slice(0, 10) : (statut === "en_machine" ? dateAjout : null),
+    enMachineJusqua: v.enMachineJusqua ? String(v.enMachineJusqua).slice(0, 10) : null,
+    commentaire: String(v.commentaire || ""),
+    contenuRef,
+    sha,
+    taille,
+    nbLignes,
+    notes: Array.isArray(v.notes) ? v.notes.map(normalizeProgrammeNote).filter(Boolean) : []
+  };
+  return out;
+}
+function normalizeProgramme(p){
+  if(!p || typeof p !== "object") return null;
+  const versions = Array.isArray(p.versions) ? p.versions.map((v, i) => normalizeProgrammeVersion(v, i)).filter(Boolean) : [];
+  // Garantir au plus une version « en_machine » (la plus récente gagne si corruption)
+  const enM = versions.filter(v => v.statut === "en_machine");
+  if(enM.length > 1){
+    enM.sort((a, b) => (a.numero || 0) - (b.numero || 0));
+    enM.slice(0, -1).forEach(v => { v.statut = v.statutAvantMachine || "analyse"; });
+  }
+  return {
+    id: p.id || uid("pg"),
+    nom: String(p.nom || "").trim() || "Programme",
+    commentaire: String(p.commentaire || ""),
+    creeLe: String(p.creeLe || new Date().toISOString()),
+    modifieLe: String(p.modifieLe || new Date().toISOString()),
+    versions
+  };
+}
+async function pgStockerContenu(texte){
+  const t = String(texte || "");
+  const sha = syShaDe(t);
+  pgContenuMem[sha] = t;
+  if(typeof syMem !== "undefined" && syMem && syMem.blobs) syMem.blobs[sha] = t;
+  if(typeof indexedDB !== "undefined" && typeof pjEcrire === "function"){
+    try{ await pjEcrire(sha, t); }catch(e){ /* hors IDB : reste en mémoire + sync_blobs */ }
+  }
+  return {
+    contenuRef: PJ_PREFIXE + sha,
+    sha,
+    taille: t.length,
+    nbLignes: t.split(/\r?\n/).length
+  };
+}
+async function pgLireContenu(version){
+  if(!version) return null;
+  const sha = version.sha || (pjEstRef(version.contenuRef) ? version.contenuRef.slice(PJ_PREFIXE.length) : "");
+  if(sha && pgContenuMem[sha] !== undefined) return pgContenuMem[sha];
+  if(sha && typeof syMem !== "undefined" && syMem && syMem.blobs && syMem.blobs[sha] !== undefined){
+    pgContenuMem[sha] = syMem.blobs[sha];
+    return syMem.blobs[sha];
+  }
+  if(version.contenuRef && pjEstRef(version.contenuRef)){
+    const d = await pjResoudre(version.contenuRef);
+    if(typeof d === "string"){
+      if(sha) pgContenuMem[sha] = d;
+      return d;
+    }
+  }
+  if(typeof version.contenu === "string") return version.contenu;
+  return null;
+}
+async function pgDeposerVersion(op, opts){
+  if(!op) return { ok: false, raison: "Aucune OP active." };
+  const nomFichier = String((opts && opts.nomFichier) || (opts && opts.nom) || "").trim();
+  const nom = String((opts && opts.nom) || nomFichier).trim();
+  if(!nom) return { ok: false, raison: "Nom de programme manquant." };
+  const check = pgEstTexteValide(opts && opts.texte !== undefined ? opts.texte : opts && opts.octets, nomFichier || nom);
+  if(!check.ok) return check;
+  const stock = await pgStockerContenu(check.texte);
+  op.programmes = Array.isArray(op.programmes) ? op.programmes : [];
+  let prog = (opts && opts.programmeId) ? op.programmes.find(p => p.id === opts.programmeId) : pgTrouverParNom(op, nom);
+  let nouveauProgramme = false;
+  const nowISO = new Date().toISOString();
+  const dateAjout = String((opts && opts.dateAjout) || nowISO.slice(0, 10)).slice(0, 10);
+  if(!prog){
+    prog = normalizeProgramme({ id: uid("pg"), nom, commentaire: "", creeLe: nowISO, modifieLe: nowISO, versions: [] });
+    op.programmes.push(prog);
+    nouveauProgramme = true;
+  }
+  const maxNum = prog.versions.reduce((m, v) => Math.max(m, v.numero || 0), 0);
+  const version = normalizeProgrammeVersion({
+    id: uid("pv"),
+    numero: maxNum + 1,
+    nomFichier: nomFichier || prog.nom,
+    dateAjout,
+    dateAjoutISO: nowISO,
+    source: String((opts && opts.source) || "").trim(),
+    statut: "recu",
+    commentaire: String((opts && opts.commentaire) || "").trim(),
+    contenuRef: stock.contenuRef,
+    sha: stock.sha,
+    taille: stock.taille,
+    nbLignes: stock.nbLignes,
+    notes: []
+  }, prog.versions.length);
+  prog.versions.push(version);
+  prog.modifieLe = nowISO;
+  return { ok: true, programme: prog, version, nouveauProgramme };
+}
+function pgDefinirStatut(prog, versionId, statut, datePassage){
+  if(!prog || !Array.isArray(prog.versions)) return false;
+  if(PG_STATUT_IDS.indexOf(statut) === -1) return false;
+  const cible = prog.versions.find(v => v.id === versionId);
+  if(!cible) return false;
+  const d = String(datePassage || pgDateJour()).slice(0, 10);
+  if(statut === "en_machine"){
+    prog.versions.forEach(v => {
+      if(v.id !== cible.id && v.statut === "en_machine"){
+        v.statut = v.statutAvantMachine || "analyse";
+        v.enMachineJusqua = d;
+      }
+    });
+    if(cible.statut !== "en_machine") cible.statutAvantMachine = cible.statut;
+    cible.statut = "en_machine";
+    cible.enMachineDepuis = d;
+    cible.enMachineJusqua = null;
+  } else {
+    if(cible.statut === "en_machine"){
+      cible.enMachineDepuis = null;
+      cible.enMachineJusqua = null;
+    }
+    cible.statut = statut;
+  }
+  prog.modifieLe = new Date().toISOString();
+  return true;
+}
+function pgVersionEnMachine(prog){
+  if(!prog || !Array.isArray(prog.versions)) return null;
+  return prog.versions.find(v => v.statut === "en_machine") || null;
+}
+function pgVersionEnMachineADate(prog, dateEssai){
+  if(!prog || !Array.isArray(prog.versions) || !prog.versions.length) return null;
+  const d = String(dateEssai || "").trim().slice(0, 10);
+  if(!d) return pgVersionEnMachine(prog);
+  const candidates = prog.versions.filter(v => {
+    const depuis = v.enMachineDepuis || (v.statut === "en_machine" ? v.dateAjout : null);
+    if(!depuis || depuis > d) return false;
+    if(v.enMachineJusqua && d >= v.enMachineJusqua) return false;
+    return true;
+  });
+  if(!candidates.length) return null;
+  candidates.sort((a, b) => {
+    const da = a.enMachineDepuis || a.dateAjout || "";
+    const db = b.enMachineDepuis || b.dateAjout || "";
+    if(da !== db) return db.localeCompare(da);
+    return (b.numero || 0) - (a.numero || 0);
+  });
+  return candidates[0];
+}
+function pgAjouterNote(prog, versionId, ligne, texte, auteur){
+  if(!prog) return null;
+  const v = (prog.versions || []).find(x => x.id === versionId);
+  if(!v) return null;
+  const txt = String(texte || "").trim();
+  if(!txt) return null;
+  const maxL = v.nbLignes > 0 ? v.nbLignes : 999999;
+  const ln = Math.min(maxL, Math.max(1, parseInt(ligne, 10) || 1));
+  const note = normalizeProgrammeNote({ id: uid("pn"), ligne: ln, texte: txt, auteur: auteur || (typeof auteurNom !== "undefined" ? auteurNom : ""), creeLe: new Date().toISOString() });
+  v.notes = Array.isArray(v.notes) ? v.notes : [];
+  v.notes.push(note);
+  v.notes.sort((a, b) => a.ligne - b.ligne);
+  prog.modifieLe = new Date().toISOString();
+  return note;
+}
+function pgModifierNote(prog, versionId, noteId, ligne, texte){
+  if(!prog) return false;
+  const v = (prog.versions || []).find(x => x.id === versionId);
+  if(!v || !Array.isArray(v.notes)) return false;
+  const n = v.notes.find(x => x.id === noteId);
+  if(!n) return false;
+  const txt = String(texte || "").trim();
+  if(!txt) return false;
+  const maxL = v.nbLignes > 0 ? v.nbLignes : 999999;
+  n.ligne = Math.min(maxL, Math.max(1, parseInt(ligne, 10) || n.ligne));
+  n.texte = txt;
+  v.notes.sort((a, b) => a.ligne - b.ligne);
+  prog.modifieLe = new Date().toISOString();
+  return true;
+}
+function pgSupprimerNote(prog, versionId, noteId){
+  if(!prog) return false;
+  const v = (prog.versions || []).find(x => x.id === versionId);
+  if(!v || !Array.isArray(v.notes)) return false;
+  const avant = v.notes.length;
+  v.notes = v.notes.filter(x => x.id !== noteId);
+  if(v.notes.length !== avant){ prog.modifieLe = new Date().toISOString(); return true; }
+  return false;
+}
+function pgRechercherLignes(texte, requete){
+  const q = String(requete || "").trim();
+  const occurrences = [];
+  const parLigne = new Map();
+  if(!q || typeof texte !== "string") return { occurrences, parLigne };
+  const qLow = q.toLowerCase();
+  const lignesTxt = texte.split(/\r?\n/);
+  for(let i = 0; i < lignesTxt.length; i++){
+    const line = lignesTxt[i], low = line.toLowerCase();
+    let pos = 0;
+    while((pos = low.indexOf(qLow, pos)) !== -1){
+      const idx = occurrences.length;
+      const item = { idx, ligne: i + 1, debut: pos, fin: pos + q.length };
+      occurrences.push(item);
+      if(!parLigne.has(i + 1)) parLigne.set(i + 1, []);
+      parLigne.get(i + 1).push(item);
+      pos += Math.max(1, q.length);
+    }
+  }
+  return { occurrences, parLigne };
+}
+
 function normalizeOp(o){
   /* v4.50 — opCode dérivé du nom (arbitrage spec croisée Hermes/Z Code) : la carte atelier
      regroupe les OP par code (« OP10 », « OP 30 Perçages » et « OP10 Ebauche » tombent dans
@@ -3842,7 +4177,8 @@ function normalizeOp(o){
   return Object.assign({ id: o.id || ("o"+Math.random().toString(36).slice(2)), nom:"", ordre: 10, ficheOutil: null,
     opCode: mOpCode ? "OP" + mOpCode[1] : "?" }, o, {
     config: Object.assign({}, defaultConfig, o.config || {}),
-    scenarios: (o.scenarios || []).map(normalizeScenario)
+    scenarios: (o.scenarios || []).map(normalizeScenario),
+    programmes: Array.isArray(o.programmes) ? o.programmes.map(normalizeProgramme).filter(Boolean) : []
   });
 }
 function normalizeReference(r){
@@ -9869,6 +10205,8 @@ function scenarioBlockHTML(sc, interactive){
     </details>
   ` : `${compositionApercuHTML(sc)}${volumeAnnuelHTML()}${kvfWidgetHTML(sc, false)}${posTable}`;
 
+  const programmesSection = interactive ? programmesSectionHTML(getActiveOp(), true) : "";
+
   return `
     <div class="scenario ${sc.baseline ? "baseline" : ""}">
       <div class="scenario-head">${head}</div>
@@ -9877,6 +10215,7 @@ function scenarioBlockHTML(sc, interactive){
       <div class="sec-graph">${interactive ? `<details class="zone-det"><summary>Tendance — évolution au fil des pièces</summary>` : ""}${chartHTML(sc)}${interactive ? `</details>` : ""}</div>
       <div class="sec-essais">${logSection}</div>
       <div class="sec-rebut">${scrapSection}</div>
+      ${programmesSection ? `<div class="sec-programmes" data-pg-count="${((getActiveOp() && getActiveOp().programmes) || []).length}">${programmesSection}</div>` : ""}
     </div>
   `;
 }
@@ -11151,19 +11490,41 @@ function essaiCardHTML(sc, essai, interactive){
        </div>`
     : ((essai.redigePar || essai.dateFin || essai.heureDebut) ? `<div class="essai-obs-print">${essai.redigePar ? "Rédigé par : " + escapeAttr(essai.redigePar) : ""}${essai.dateFin ? (essai.redigePar ? " · " : "") + "Fin d'essai : " + essai.dateFin + (essai.heureFin ? " à " + essai.heureFin : "") : ""}${essai.heureDebut ? (essai.dateFin || essai.redigePar ? " · " : "") + "Début : " + essai.heureDebut : ""}</div>` : "");
 
+  const opPg = getActiveOp();
+  const progsOp = (opPg && Array.isArray(opPg.programmes)) ? opPg.programmes : [];
+  const dlId = progsOp.length ? ("pg-dl-" + essai.id) : "";
+  const dlHtml = dlId ? `<datalist id="${dlId}">${progsOp.map(p => `<option value="${escapeAttr(p.nom)}"></option>`).join("")}</datalist>` : "";
+  const lienProg = (nomVal, coteLib) => {
+    const prog = pgTrouverParNom(opPg, nomVal);
+    if(!prog) return "";
+    const ver = pgVersionEnMachineADate(prog, essai.date);
+    if(ver){
+      return `<button type="button" class="pg-essai-lien" data-pg-ouvrir="1" data-pg-id="${prog.id}" data-pv-id="${ver.id}" title="Ouvrir ${escapeAttr(prog.nom)} v${ver.numero} dans le lecteur intégré">${coteLib ? escapeAttr(coteLib) + " · " : ""}${escapeAttr(prog.nom)} — <b>v${ver.numero}</b> (en machine${ver.enMachineDepuis ? " depuis le " + pgFmtDate(ver.enMachineDepuis) : ""}) · Lire →</button>`;
+    }
+    const dern = prog.versions && prog.versions[prog.versions.length - 1];
+    return `<button type="button" class="pg-essai-lien is-aucune" data-pg-ouvrir="1" data-pg-id="${prog.id}" data-pv-id="${dern ? dern.id : ""}" title="Ouvrir ${escapeAttr(prog.nom)} dans l'onglet Programmes">${coteLib ? escapeAttr(coteLib) + " · " : ""}${escapeAttr(prog.nom)} — aucune version « en machine »${essai.date ? " au " + pgFmtDate(essai.date) : ""} · Voir →</button>`;
+  };
+  const liensHtml = interactive
+    ? (sc.emag1
+        ? [lienProg(essai.programmeGauche, "Gauche"), lienProg(essai.programmeDroit, "Droit")].filter(Boolean).join("")
+        : lienProg(essai.programme, ""))
+    : "";
+
   const programmeRow = sc.emag1
     ? (interactive
         ? `<div class="essai-params" style="flex-wrap:wrap;">
              <span>Programme —</span>
-             <input class="cell ref" style="width:150px; min-width:110px;" data-id="${sc.id}" data-essai="${essai.id}" data-field="programmeGauche" value="${escapeAttr(essai.programmeGauche)}" placeholder="Gauche">
-             <input class="cell ref" style="width:150px; min-width:110px;" data-id="${sc.id}" data-essai="${essai.id}" data-field="programmeDroit" value="${escapeAttr(essai.programmeDroit)}" placeholder="Droit">
-           </div>`
+             <input class="cell ref" style="width:150px; min-width:110px;" data-id="${sc.id}" data-essai="${essai.id}" data-field="programmeGauche"${dlId ? ` list="${dlId}"` : ""} value="${escapeAttr(essai.programmeGauche)}" placeholder="Gauche">
+             <input class="cell ref" style="width:150px; min-width:110px;" data-id="${sc.id}" data-essai="${essai.id}" data-field="programmeDroit"${dlId ? ` list="${dlId}"` : ""} value="${escapeAttr(essai.programmeDroit)}" placeholder="Droit">
+             ${dlHtml}
+           </div>${liensHtml ? `<div class="pg-essai-liens">${liensHtml}</div>` : ""}`
         : ((essai.programmeGauche || essai.programmeDroit) ? `<div class="essai-obs-print">Programme — Gauche : ${escapeAttr(essai.programmeGauche) || "—"} · Droit : ${escapeAttr(essai.programmeDroit) || "—"}</div>` : ""))
     : (interactive
         ? `<div class="essai-params" style="flex-wrap:wrap;">
              <span>Programme —</span>
-             <input class="cell ref" style="width:220px; min-width:150px;" data-id="${sc.id}" data-essai="${essai.id}" data-field="programme" value="${escapeAttr(essai.programme)}" placeholder="Nom du programme CNC">
-           </div>`
+             <input class="cell ref" style="width:220px; min-width:150px;" data-id="${sc.id}" data-essai="${essai.id}" data-field="programme"${dlId ? ` list="${dlId}"` : ""} value="${escapeAttr(essai.programme)}" placeholder="Nom du programme CNC">
+             ${dlHtml}
+           </div>${liensHtml ? `<div class="pg-essai-liens">${liensHtml}</div>` : ""}`
         : (essai.programme ? `<div class="essai-obs-print">Programme : ${escapeAttr(essai.programme)}</div>` : ""));
 
   // conditions de coupe de chaque logement, telles qu'elles etaient au moment de l'essai.
@@ -12313,16 +12674,18 @@ async function pjMigrer(){
 /* copie de l'arbre dont les références sont remplacées par les données (export complet) */
 async function pjInlinerArbre(arbre){
   const copie = JSON.parse(JSON.stringify(arbre));
-  const refs = [];
+  const refs = [], pgRefs = [];
   const marcher = (v) => {
     if(Array.isArray(v)) v.forEach(marcher);
     else if(v && typeof v === "object"){
       if(pjEstRef(v.dataUrl)) refs.push(v);
-      Object.keys(v).forEach(k => { if(k !== "dataUrl") marcher(v[k]); });
+      if(pjEstRef(v.contenuRef)) pgRefs.push(v);
+      Object.keys(v).forEach(k => { if(k !== "dataUrl" && k !== "contenuRef") marcher(v[k]); });
     }
   };
   marcher(copie);
   for(const pj of refs){ const d = await pjResoudre(pj.dataUrl); if(d) pj.dataUrl = d; }
+  for(const pv of pgRefs){ const d = await pgLireContenu(pv); if(typeof d === "string") pv.contenu = d; }
   return copie;
 }
 
@@ -14864,6 +15227,501 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
       saveData(); render();
     });
   });
+  attachProgrammesHandlers(root, getActiveOp());
+}
+
+/* ==== ONGLET « PROGRAMMES » PAR OP — RENDU & LECTEUR INTÉGRÉ (v4.174.0) ==== */
+function pgFmtDate(d){
+  if(!d) return "—";
+  const m = String(d).slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? (m[3] + "/" + m[2] + "/" + m[1]) : String(d);
+}
+function pgEscapeHtml(s){
+  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function pgRendreLigneHTML(ligneTxt, occsLigne, curIdx){
+  if(!occsLigne || !occsLigne.length) return pgEscapeHtml(ligneTxt) || "&nbsp;";
+  let out = "", pos = 0;
+  occsLigne.forEach(o => {
+    if(o.debut > pos) out += pgEscapeHtml(ligneTxt.slice(pos, o.debut));
+    const cls = o.idx === curIdx ? "pg-hl is-cur" : "pg-hl";
+    out += `<mark class="${cls}" data-occ="${o.idx}">${pgEscapeHtml(ligneTxt.slice(o.debut, o.fin))}</mark>`;
+    pos = o.fin;
+  });
+  if(pos < ligneTxt.length) out += pgEscapeHtml(ligneTxt.slice(pos));
+  return out || "&nbsp;";
+}
+function programmesSectionHTML(op, interactive){
+  if(!op) return "";
+  const progs = Array.isArray(op.programmes) ? op.programmes : [];
+  let progSel = progs.find(p => p.id === pgUiState.progId) || progs[0] || null;
+  if(progSel && pgUiState.progId !== progSel.id){
+    pgUiState.progId = progSel.id;
+    pgUiState.versionId = null;
+    pgUiState.targetLigne = null;
+  }
+  let verSel = null;
+  if(progSel && progSel.versions.length){
+    verSel = progSel.versions.find(v => v.id === pgUiState.versionId)
+          || pgVersionEnMachine(progSel)
+          || progSel.versions[progSel.versions.length - 1];
+    if(verSel) pgUiState.versionId = verSel.id;
+  }
+
+  const depotBar = interactive ? `
+    <div class="pg-depot-bar">
+      <div class="pg-depot-titre">
+        <h3>Programmes CN — ${escapeAttr(op.nom || "OP")}</h3>
+        <span class="pg-count">${progs.length} programme${progs.length > 1 ? "s" : ""}</span>
+      </div>
+      <div class="pg-depot-actions">
+        <input type="text" class="cell pg-source-input" id="pgDepotSource" placeholder="Source (ex. reçu Matis, pupitre…)" value="">
+        <button type="button" class="primary pg-depot-btn" title="Déposer un ou plusieurs programmes CN (.nc, .mpf, .spf, .txt)">
+          <svg class="icon" viewBox="0 0 18 18" aria-hidden="true"><path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h3.2l1.3 1.5H14A1.5 1.5 0 0 1 15.5 7v6.5A1.5 1.5 0 0 1 14 15H4a1.5 1.5 0 0 1-1.5-1.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          Déposer un programme
+        </button>
+        <input type="file" class="pg-file-input" accept=".nc,.mpf,.spf,.txt,.cnc,.iso,.tap,.prg,text/plain" multiple hidden>
+      </div>
+    </div>` : "";
+
+  if(!progs.length){
+    return `${depotBar}
+      <div class="pg-vide">
+        <p><b>Aucun programme CN déposé pour cette OP.</b></p>
+        <p>Déposez un fichier texte (<code>.spf</code>, <code>.mpf</code>, <code>.nc</code>, <code>.txt</code>) pour suivre ses versions, son statut machine et vos notes par ligne.</p>
+      </div>`;
+  }
+
+  const listeHtml = progs.map(p => {
+    const actif = progSel && p.id === progSel.id;
+    const enM = pgVersionEnMachine(p);
+    const dern = p.versions[p.versions.length - 1];
+    const badge = enM
+      ? `<span class="pg-badge pg-st-machine" title="Version actuellement en machine">✓ v${enM.numero} en machine</span>`
+      : (dern ? `<span class="pg-badge ${pgStatutInfo(dern.statut).cls}">v${dern.numero} · ${escapeAttr(pgStatutInfo(dern.statut).lib)}</span>` : "");
+    const nbNotes = p.versions.reduce((n, v) => n + (v.notes || []).length, 0);
+    return `
+      <div class="pg-item${actif ? " is-active" : ""}" data-pg-id="${p.id}">
+        <div class="pg-item-head">
+          <button type="button" class="pg-item-sel" data-pg-sel="${p.id}">
+            <span class="pg-item-nom">${escapeAttr(p.nom)}</span>
+            ${badge}
+            <span class="pg-item-meta">${p.versions.length} version${p.versions.length > 1 ? "s" : ""}${nbNotes ? " · " + nbNotes + " note" + (nbNotes > 1 ? "s" : "") : ""}</span>
+          </button>
+          <div class="pg-item-btns">
+            <button type="button" class="ghost small pg-add-ver" data-pg-id="${p.id}" title="Déposer une nouvelle version (n'écrase jamais les précédentes)">+ Version</button>
+            <input type="file" class="pg-ver-file" data-pg-id="${p.id}" accept=".nc,.mpf,.spf,.txt,.cnc,.iso,.tap,.prg,text/plain" hidden>
+            <button type="button" class="ghost small danger pg-del" data-pg-id="${p.id}" title="Supprimer ce programme">🗑</button>
+          </div>
+        </div>
+        <div class="pg-item-comment-wrap">
+          <input type="text" class="cell pg-comment" data-pg-id="${p.id}" value="${escapeAttr(p.commentaire)}" placeholder="Commentaire général sur ce programme…">
+        </div>
+      </div>`;
+  }).join("");
+
+  let detailHtml = "";
+  if(progSel && verSel){
+    const versionsTri = progSel.versions.slice().sort((a, b) => (b.numero || 0) - (a.numero || 0));
+    const versionsHtml = versionsTri.map(v => {
+      const estVue = v.id === verSel.id;
+      const stOpts = PG_STATUTS.map(s => `<option value="${s.id}"${v.statut === s.id ? " selected" : ""}>${escapeAttr(s.lib)}</option>`).join("");
+      const infoMachine = v.statut === "en_machine" && v.enMachineDepuis
+        ? `<span class="pg-ver-depuis">depuis le ${pgFmtDate(v.enMachineDepuis)}</span>` : "";
+      return `
+        <div class="pg-ver-row${estVue ? " is-open" : ""}${v.statut === "en_machine" ? " is-machine" : ""}" data-pg-id="${progSel.id}" data-pv-id="${v.id}">
+          <div class="pg-ver-main">
+            <button type="button" class="pg-ver-lire${estVue ? " is-on" : ""}" data-pg-lire="${progSel.id}" data-pv-id="${v.id}">
+              <b>v${v.numero}</b>
+              <span class="pg-ver-date">${pgFmtDate(v.dateAjout)}</span>
+              <span class="pg-ver-lignes">${v.nbLignes || "?"} l.</span>
+            </button>
+            <select class="cell pg-ver-statut ${pgStatutInfo(v.statut).cls}" data-pg-id="${progSel.id}" data-pv-id="${v.id}" aria-label="Statut de la version v${v.numero}">${stOpts}</select>
+            ${infoMachine}
+            <input type="text" class="cell pg-ver-source" data-pg-id="${progSel.id}" data-pv-id="${v.id}" value="${escapeAttr(v.source)}" placeholder="Source (reçu Matis, pupitre…)">
+          </div>
+          <div class="pg-ver-sub">
+            <input type="text" class="cell pg-ver-comment" data-pg-id="${progSel.id}" data-pv-id="${v.id}" value="${escapeAttr(v.commentaire)}" placeholder="Commentaire sur la v${v.numero}…">
+          </div>
+        </div>`;
+    }).join("");
+
+    const notes = (verSel.notes || []).slice().sort((a, b) => a.ligne - b.ligne);
+    const notesHtml = notes.length
+      ? notes.map(n => {
+          const enEdit = pgUiState.editNoteId === n.id;
+          if(enEdit){
+            return `
+              <div class="pg-note-item is-edit" data-note-id="${n.id}">
+                <input type="number" min="1" max="${verSel.nbLignes || 99999}" class="cell pg-note-edit-ligne" value="${n.ligne}">
+                <input type="text" class="cell pg-note-edit-texte" value="${escapeAttr(n.texte)}">
+                <button type="button" class="primary small pg-note-save" data-pg-id="${progSel.id}" data-pv-id="${verSel.id}" data-note-id="${n.id}">OK</button>
+                <button type="button" class="ghost small pg-note-cancel">Annuler</button>
+              </div>`;
+          }
+          return `
+            <div class="pg-note-item" data-note-id="${n.id}">
+              <button type="button" class="pg-note-jump" data-jump-ligne="${n.ligne}" title="Aller à la ligne ${n.ligne}">
+                <span class="pg-note-ln">L.${n.ligne}</span>
+                <span class="pg-note-txt">${escapeAttr(n.texte)}</span>
+              </button>
+              <div class="pg-note-actions">
+                <button type="button" class="ghost small pg-note-edit" data-note-id="${n.id}" title="Modifier cette note">✎</button>
+                <button type="button" class="ghost small danger pg-note-del" data-pg-id="${progSel.id}" data-pv-id="${verSel.id}" data-note-id="${n.id}" title="Supprimer cette note">✕</button>
+              </div>
+            </div>`;
+        }).join("")
+      : `<div class="pg-notes-vide">Aucune note sur cette version. Cliquez un n° de ligne dans le lecteur ou saisissez un n° ci-dessus pour ancrer un constat.</div>`;
+
+    detailHtml = `
+      <div class="pg-detail" data-pg-id="${progSel.id}" data-pv-id="${verSel.id}">
+        <div class="pg-versions">
+          <div class="pg-sub-head">Historique des versions (${progSel.versions.length}) — jamais écrasées</div>
+          <div class="pg-ver-list">${versionsHtml}</div>
+        </div>
+        <div class="pg-lecteur">
+          <div class="pg-lecteur-head">
+            <div class="pg-lecteur-titre">
+              <b>${escapeAttr(progSel.nom)}</b>
+              <span class="pg-badge ${pgStatutInfo(verSel.statut).cls}">v${verSel.numero} · ${escapeAttr(pgStatutInfo(verSel.statut).lib)}</span>
+              <span class="pg-lecteur-meta">${verSel.nbLignes || 0} lignes${verSel.source ? " · " + escapeAttr(verSel.source) : ""}</span>
+            </div>
+            <div class="pg-rech-bar">
+              <input type="search" class="cell pg-rech-input" value="${escapeAttr(pgUiState.recherche)}" placeholder="Rechercher (M870, G96, S650…)" aria-label="Rechercher dans le programme">
+              <span class="pg-rech-count" aria-live="polite"></span>
+              <button type="button" class="ghost small pg-rech-prev" title="Occurrence précédente" aria-label="Occurrence précédente">▲</button>
+              <button type="button" class="ghost small pg-rech-next" title="Occurrence suivante" aria-label="Occurrence suivante">▼</button>
+              <button type="button" class="ghost small pg-rech-clear" title="Effacer la recherche" aria-label="Effacer la recherche">✕</button>
+            </div>
+          </div>
+          <div class="pg-code-wrap" tabindex="0" aria-label="Contenu du programme CN">
+            <div class="pg-code-loading">Chargement du programme…</div>
+          </div>
+        </div>
+        <div class="pg-notes">
+          <div class="pg-sub-head">Notes par ligne (${notes.length}) — tap sur une note pour sauter à la ligne</div>
+          <div class="pg-note-form">
+            <input type="number" min="1" max="${verSel.nbLignes || 99999}" class="cell pg-note-ligne" placeholder="Ligne" aria-label="Numéro de ligne">
+            <input type="text" class="cell pg-note-texte" placeholder="Constat sur cette ligne (ex. M870 doit précéder le G1 à X307)…" aria-label="Texte de la note">
+            <button type="button" class="primary pg-note-add" data-pg-id="${progSel.id}" data-pv-id="${verSel.id}">+ Ajouter note</button>
+          </div>
+          <div class="pg-notes-list">${notesHtml}</div>
+        </div>
+      </div>`;
+  }
+
+  return `${depotBar}<div class="pg-liste">${listeHtml}</div>${detailHtml}`;
+}
+
+async function pgRendreLecteurDOM(root, prog, ver){
+  const wrap = root && root.querySelector(".pg-code-wrap");
+  if(!wrap || !prog || !ver) return;
+  const texte = await pgLireContenu(ver);
+  if(texte === null){
+    wrap.innerHTML = `<div class="pg-code-empty">Contenu indisponible hors ligne sur cet appareil (empreinte ${escapeAttr(ver.sha || "—")}). Connectez la synchro pour le récupérer.</div>`;
+    return;
+  }
+  const lignesTxt = texte.split(/\r?\n/);
+  const rech = pgRechercherLignes(texte, pgUiState.recherche);
+  const totalOcc = rech.occurrences.length;
+  if(totalOcc > 0){
+    pgUiState.occIdx = ((pgUiState.occIdx % totalOcc) + totalOcc) % totalOcc;
+  } else {
+    pgUiState.occIdx = 0;
+  }
+  const countEl = root.querySelector(".pg-rech-count");
+  if(countEl){
+    countEl.textContent = pgUiState.recherche.trim()
+      ? (totalOcc ? (pgUiState.occIdx + 1) + " / " + totalOcc : "0 résultat")
+      : "";
+  }
+  const notesParLigne = new Map();
+  (ver.notes || []).forEach(n => {
+    if(!notesParLigne.has(n.ligne)) notesParLigne.set(n.ligne, []);
+    notesParLigne.get(n.ligne).push(n);
+  });
+  const curIdx = totalOcc ? pgUiState.occIdx : -1;
+  const html = lignesTxt.map((l, i) => {
+    const num = i + 1;
+    const ns = notesParLigne.get(num);
+    const hasNote = ns && ns.length > 0;
+    const isTarget = pgUiState.targetLigne === num;
+    const occs = rech.parLigne.get(num);
+    const cls = "pg-ligne" + (hasNote ? " pg-has-note" : "") + (isTarget ? " is-target" : "");
+    const titleNote = hasNote ? escapeAttr(ns.map(x => x.texte).join(" · ")) : ("Cliquer pour noter la ligne " + num);
+    return `<div class="${cls}" data-ligne="${num}"><button type="button" class="pg-ln-num" data-pick-ligne="${num}" title="${titleNote}">${num}${hasNote ? '<span class="pg-ln-dot" aria-hidden="true"></span>' : ""}</button><span class="pg-ln-txt">${pgRendreLigneHTML(l, occs, curIdx)}</span></div>`;
+  }).join("");
+  wrap.innerHTML = html;
+
+  // Clic sur un numéro de ligne → pré-remplit le formulaire d'ajout de note
+  wrap.querySelectorAll(".pg-ln-num").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const ln = parseInt(btn.getAttribute("data-pick-ligne"), 10);
+      const inpL = root.querySelector(".pg-note-ligne");
+      const inpT = root.querySelector(".pg-note-texte");
+      if(inpL) inpL.value = String(ln);
+      if(inpT) inpT.focus();
+      pgSauterALigne(root, ln);
+    });
+  });
+
+  if(pgUiState.targetLigne){
+    pgSauterALigne(root, pgUiState.targetLigne);
+  } else if(totalOcc > 0){
+    const curMark = wrap.querySelector(".pg-hl.is-cur");
+    if(curMark && typeof curMark.scrollIntoView === "function"){
+      try{ curMark.scrollIntoView({ block: "center", behavior: "auto" }); }catch(e){}
+    }
+  }
+}
+
+function pgSauterALigne(root, ligne){
+  const wrap = root && root.querySelector(".pg-code-wrap");
+  if(!wrap) return;
+  const num = parseInt(ligne, 10);
+  if(!num) return;
+  pgUiState.targetLigne = num;
+  wrap.querySelectorAll(".pg-ligne.is-target").forEach(el => el.classList.remove("is-target"));
+  const row = wrap.querySelector(`.pg-ligne[data-ligne="${num}"]`);
+  if(row){
+    row.classList.add("is-target");
+    if(typeof row.scrollIntoView === "function"){
+      try{ row.scrollIntoView({ block: "center", behavior: "smooth" }); }catch(e){ try{ row.scrollIntoView(true); }catch(e2){} }
+    }
+  }
+}
+
+function pgOuvrirLecteur(progId, versionId, ligne){
+  pgUiState.progId = progId || null;
+  pgUiState.versionId = versionId || null;
+  pgUiState.targetLigne = ligne ? parseInt(ligne, 10) : null;
+  pgUiState.editNoteId = null;
+  if(typeof window.spkOuvrirOngletFiche === "function") window.spkOuvrirOngletFiche("programmes");
+  render();
+  if(typeof window.spkOuvrirOngletFiche === "function") window.spkOuvrirOngletFiche("programmes");
+}
+window.pgOuvrirLecteur = pgOuvrirLecteur;
+
+function attachProgrammesHandlers(root, op){
+  if(!root || !op) return;
+  // Liens Essai → Lecteur de programme
+  root.querySelectorAll("[data-pg-ouvrir]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      pgOuvrirLecteur(btn.getAttribute("data-pg-id"), btn.getAttribute("data-pv-id"), null);
+    });
+  });
+
+  const sec = root.querySelector(".sec-programmes");
+  if(!sec) return;
+  const progs = Array.isArray(op.programmes) ? op.programmes : [];
+
+  const traiterFichiers = async (files, programmeIdForce) => {
+    if(!files || !files.length) return;
+    const srcInp = sec.querySelector("#pgDepotSource");
+    const source = srcInp ? srcInp.value.trim() : "";
+    let dernier = null;
+    const erreurs = [];
+    for(const file of Array.from(files)){
+      try{
+        const buf = await file.arrayBuffer();
+        const res = await pgDeposerVersion(op, {
+          programmeId: programmeIdForce || null,
+          nom: file.name,
+          nomFichier: file.name,
+          octets: buf,
+          source
+        });
+        if(!res.ok){ erreurs.push(file.name + " : " + res.raison); }
+        else { dernier = res; }
+      }catch(err){
+        erreurs.push(file.name + " : " + (err && err.message ? err.message : "lecture impossible"));
+      }
+    }
+    if(dernier){
+      pgUiState.progId = dernier.programme.id;
+      pgUiState.versionId = dernier.version.id;
+      pgUiState.targetLigne = null;
+      saveData();
+      render();
+    }
+    if(erreurs.length){
+      dialogueAlerte(erreurs.join("\n"), "Fichier refusé");
+    }
+  };
+
+  const depotBtn = sec.querySelector(".pg-depot-btn");
+  const depotInp = sec.querySelector(".pg-file-input");
+  if(depotBtn && depotInp){
+    depotBtn.addEventListener("click", () => depotInp.click());
+    depotInp.addEventListener("change", () => { traiterFichiers(depotInp.files, null); depotInp.value = ""; });
+  }
+
+  sec.querySelectorAll(".pg-item-sel").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-pg-sel");
+      if(pgUiState.progId !== id){
+        pgUiState.progId = id;
+        pgUiState.versionId = null;
+        pgUiState.targetLigne = null;
+        pgUiState.editNoteId = null;
+        render();
+      }
+    });
+  });
+
+  sec.querySelectorAll(".pg-add-ver").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const pid = btn.getAttribute("data-pg-id");
+      const inp = sec.querySelector(`.pg-ver-file[data-pg-id="${pid}"]`);
+      if(inp) inp.click();
+    });
+  });
+  sec.querySelectorAll(".pg-ver-file").forEach(inp => {
+    inp.addEventListener("change", () => {
+      traiterFichiers(inp.files, inp.getAttribute("data-pg-id"));
+      inp.value = "";
+    });
+  });
+
+  sec.querySelectorAll(".pg-del").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const pid = btn.getAttribute("data-pg-id");
+      const p = progs.find(x => x.id === pid);
+      if(!p) return;
+      dialogueConfirmer("Supprimer le programme « " + p.nom + " » et ses " + p.versions.length + " version(s) ?", { titre: "Supprimer ce programme ?", danger: true, okLabel: "Supprimer" }).then(ok => {
+        if(!ok) return;
+        op.programmes = progs.filter(x => x.id !== pid);
+        if(pgUiState.progId === pid){ pgUiState.progId = null; pgUiState.versionId = null; }
+        saveData(); render();
+      });
+    });
+  });
+
+  sec.querySelectorAll(".pg-comment").forEach(inp => {
+    inp.addEventListener("change", () => {
+      const p = progs.find(x => x.id === inp.getAttribute("data-pg-id"));
+      if(!p) return;
+      p.commentaire = inp.value;
+      p.modifieLe = new Date().toISOString();
+      saveData();
+    });
+  });
+
+  sec.querySelectorAll(".pg-ver-lire").forEach(btn => {
+    btn.addEventListener("click", () => {
+      pgUiState.progId = btn.getAttribute("data-pg-lire");
+      pgUiState.versionId = btn.getAttribute("data-pv-id");
+      pgUiState.targetLigne = null;
+      pgUiState.editNoteId = null;
+      render();
+    });
+  });
+
+  sec.querySelectorAll(".pg-ver-statut").forEach(sel => {
+    sel.addEventListener("change", () => {
+      const p = progs.find(x => x.id === sel.getAttribute("data-pg-id"));
+      if(!p) return;
+      pgDefinirStatut(p, sel.getAttribute("data-pv-id"), sel.value);
+      saveData(); render();
+    });
+  });
+
+  sec.querySelectorAll(".pg-ver-source").forEach(inp => {
+    inp.addEventListener("change", () => {
+      const p = progs.find(x => x.id === inp.getAttribute("data-pg-id"));
+      const v = p && p.versions.find(x => x.id === inp.getAttribute("data-pv-id"));
+      if(!v) return;
+      v.source = inp.value.trim();
+      p.modifieLe = new Date().toISOString();
+      saveData();
+    });
+  });
+
+  sec.querySelectorAll(".pg-ver-comment").forEach(inp => {
+    inp.addEventListener("change", () => {
+      const p = progs.find(x => x.id === inp.getAttribute("data-pg-id"));
+      const v = p && p.versions.find(x => x.id === inp.getAttribute("data-pv-id"));
+      if(!v) return;
+      v.commentaire = inp.value;
+      p.modifieLe = new Date().toISOString();
+      saveData();
+    });
+  });
+
+  const progSel = progs.find(p => p.id === pgUiState.progId) || progs[0] || null;
+  const verSel = progSel && (progSel.versions.find(v => v.id === pgUiState.versionId) || pgVersionEnMachine(progSel) || progSel.versions[progSel.versions.length - 1]);
+  if(progSel && verSel){
+    pgRendreLecteurDOM(sec, progSel, verSel);
+    const rechInp = sec.querySelector(".pg-rech-input");
+    const majRech = (delta) => {
+      if(rechInp) pgUiState.recherche = rechInp.value;
+      if(delta) pgUiState.occIdx += delta;
+      else pgUiState.occIdx = 0;
+      pgUiState.targetLigne = null;
+      pgRendreLecteurDOM(sec, progSel, verSel);
+    };
+    if(rechInp){
+      rechInp.addEventListener("input", () => majRech(0));
+      rechInp.addEventListener("keydown", e => {
+        if(e.key === "Enter"){ e.preventDefault(); majRech(e.shiftKey ? -1 : 1); }
+      });
+    }
+    const prevBtn = sec.querySelector(".pg-rech-prev");
+    const nextBtn = sec.querySelector(".pg-rech-next");
+    const clrBtn = sec.querySelector(".pg-rech-clear");
+    if(prevBtn) prevBtn.addEventListener("click", () => majRech(-1));
+    if(nextBtn) nextBtn.addEventListener("click", () => majRech(1));
+    if(clrBtn) clrBtn.addEventListener("click", () => {
+      pgUiState.recherche = ""; pgUiState.occIdx = 0;
+      if(rechInp) rechInp.value = "";
+      pgRendreLecteurDOM(sec, progSel, verSel);
+    });
+
+    const addNoteBtn = sec.querySelector(".pg-note-add");
+    const addNoteAction = () => {
+      const inpL = sec.querySelector(".pg-note-ligne");
+      const inpT = sec.querySelector(".pg-note-texte");
+      const txt = inpT ? inpT.value.trim() : "";
+      const ln = inpL ? parseInt(inpL.value, 10) : 1;
+      if(!txt){ if(inpT) inpT.focus(); return; }
+      const note = pgAjouterNote(progSel, verSel.id, ln || 1, txt);
+      if(note){
+        pgUiState.targetLigne = note.ligne;
+        saveData(); render();
+      }
+    };
+    if(addNoteBtn) addNoteBtn.addEventListener("click", addNoteAction);
+    const noteTxtInp = sec.querySelector(".pg-note-texte");
+    if(noteTxtInp) noteTxtInp.addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); addNoteAction(); } });
+
+    sec.querySelectorAll(".pg-note-jump").forEach(btn => {
+      btn.addEventListener("click", () => pgSauterALigne(sec, btn.getAttribute("data-jump-ligne")));
+    });
+    sec.querySelectorAll(".pg-note-edit").forEach(btn => {
+      btn.addEventListener("click", () => { pgUiState.editNoteId = btn.getAttribute("data-note-id"); render(); });
+    });
+    sec.querySelectorAll(".pg-note-cancel").forEach(btn => {
+      btn.addEventListener("click", () => { pgUiState.editNoteId = null; render(); });
+    });
+    sec.querySelectorAll(".pg-note-save").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const item = btn.closest(".pg-note-item");
+        const ln = item && item.querySelector(".pg-note-edit-ligne");
+        const tx = item && item.querySelector(".pg-note-edit-texte");
+        if(pgModifierNote(progSel, verSel.id, btn.getAttribute("data-note-id"), ln ? ln.value : 1, tx ? tx.value : "")){
+          pgUiState.editNoteId = null;
+          saveData(); render();
+        }
+      });
+    });
+    sec.querySelectorAll(".pg-note-del").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if(pgSupprimerNote(progSel, verSel.id, btn.getAttribute("data-note-id"))){
+          saveData(); render();
+        }
+      });
+    });
+  }
 }
 
 /* ecrit la valeur du champ dans le modele de donnees, SANS reconstruire l'affichage —
@@ -15861,6 +16719,12 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.174.0", date:"01/12/2026", points:[
+    "<b>Nouvel onglet « Programmes » sur chaque fiche OP</b> (à côté de Essais · Composition · Suivi) : déposez vos programmes CN texte (<code>.spf</code>, <code>.mpf</code>, <code>.nc</code>, <code>.txt</code>) ; les fichiers binaires sont refusés avec un message clair.",
+    "<b>Pile de versions jamais écrasées + statut machine</b> : chaque dépôt ajoute une version datée avec sa source (« reçu Matis », « pupitre »…) et son statut (<code>Reçu → Analysé → Corrections envoyées → En machine</code>). Une seule version peut être « en machine » à la fois.",
+    "<b>Lecteur intégré &amp; notes par ligne</b> : lecture en monospace numérotée avec recherche occurrence par occurrence, surlignage et notes ancrées à un numéro de ligne (un tap sur une note saute directement à la ligne). Pensé pour le pupitre en Mode Atelier et en thème sombre.",
+    "<b>Lien automatique aux essais</b> : les champs Programme des essais autocomplètent sur les programmes de l'OP et affichent la version « en machine » active à la date de l'essai (un clic ouvre le lecteur). Hors correspondance, la saisie reste libre."
+  ]},
   { version:"4.172.1", date:"30/11/2026", points:[
     "<b>Corrigé : les temps de coupe des OP40 EMAG 1 (DV304 et DV356) réapparaissent.</b> La 4.172.0 refusait un temps de 0 s ; or le T548 est à 0 s dans ces OP (il n'existe pas dans les programmes). Un seul logement à 0 rendait toute l'OP « incomplète » et masquait la coupe pure. 0 s est de nouveau accepté. Les données du cloud n'ont jamais été touchées."
   ]},
@@ -16913,7 +17777,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.172.1";
+const TOOL_VERSION = "4.174.0";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -25426,6 +26290,27 @@ function syDecouper(etat){
           });
           ajoute("sc:" + o.id + ":" + cle, "sc", corps);
         });
+        delete O.programmes;
+        if(Array.isArray(o.programmes) && o.programmes.length){
+          O.programmeIds = [];
+          const vusPg = {};
+          o.programmes.forEach(pg => {
+            const clePg = syCleUnique(vusPg, pg.id);
+            O.programmeIds.push(clePg);
+            const corpsPg = JSON.parse(JSON.stringify(pg));
+            (corpsPg.versions || []).forEach(v => {
+              if(typeof v.contenu === "string"){
+                const sha = syShaDe(v.contenu);
+                blobs[sha] = v.contenu;
+                pgContenuMem[sha] = v.contenu;
+                v.contenuRef = PJ_PREFIXE + sha;
+                v.sha = sha;
+                delete v.contenu;
+              }
+            });
+            ajoute("pg:" + o.id + ":" + clePg, "pg", corpsPg);
+          });
+        }
         return O;
       });
       return R;
@@ -25459,6 +26344,11 @@ function syAssembler(m){
           const ids = O.scenarioIds || [];
           delete O.scenarioIds;
           O.scenarios = ids.map(cle => syRecomposerScenario(m, o.id, cle)).filter(Boolean);
+          const pgIds = O.programmeIds || [];
+          delete O.programmeIds;
+          if(pgIds.length){
+            O.programmes = pgIds.map(cle => m["pg:" + o.id + ":" + cle]).filter(Boolean).map(p => JSON.parse(JSON.stringify(p)));
+          }
           return O;
         });
         return R;
@@ -25783,7 +26673,7 @@ async function syPousser(){
   if(pjs.size){
     const manquantes = await syRpc("sync_blobs_manquants", { p_shas: [...pjs] });
     for(const sha of (manquantes || [])){
-      const d = await pjLire(sha);
+      const d = (await pjLire(sha)) || pgContenuMem[sha] || syMem.blobs[sha];
       if(d) await syRpc("sync_blob_put", { p_sha: sha, p_data: d });
     }
   }
@@ -31316,6 +32206,126 @@ function runTests(){
       config = savedCfg;
       bilanOpOuvert = savedBilan;
     }
+  }
+
+  // ---- v4.174.0 : Onglet « Programmes » par OP (dépôt, versions, lecteur, notes, lien essais, sync) ----
+  {
+    const spfSample = [
+      "; PROGRAM OP40",
+      "LIMS=3000",
+      "N100 G1 Z-51 F0.45 M870",
+      "N530 G0 G96 S650 X307",
+      "N271 G1 X236 Z=0.00 F0.35",
+      "N500 G1 X165 Z=0.00 F0.35 M870",
+      "N1010 RET"
+    ].join("\n");
+    const spfSampleV2 = spfSample.replace("N271 G1 X236 Z=0.00 F0.35", "N271 G1 X236 Z=0.00 F0.35 M870");
+
+    // 1. Validation texte / refus binaire
+    ok("4.174 validation : .SPF texte accepté, .pdf/.png/octet nul/vide refusés",
+      [
+        pgEstTexteValide(spfSample, "L140_1.SPF").ok,
+        pgEstTexteValide(new Uint8Array([0x25, 0x50, 0x44, 0x46]), "plan.pdf").ok,
+        pgEstTexteValide(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00]), "photo.png").ok,
+        pgEstTexteValide(new Uint8Array([0x47, 0x31, 0x00, 0x58]), "corrompu.nc").ok,
+        pgEstTexteValide("", "vide.txt").ok
+      ],
+      [true, false, false, false, false]);
+
+    // 2. Normalisation + pile de versions jamais écrasées + statut unique « en machine »
+    const sha1 = syShaDe(spfSample);
+    const sha2 = syShaDe(spfSampleV2);
+    const opPgTest = normalizeOp({
+      id: "opPgT", nom: "OP40", ordre: 40, scenarios: [],
+      programmes: [{
+        id: "pg1", nom: "L140_1.SPF", commentaire: "Finition piste gauche",
+        versions: [
+          { id: "pv1", numero: 1, nomFichier: "L140_1.SPF", dateAjout: "2026-11-10", source: "reçu Matis", statut: "recu", contenu: spfSample },
+          { id: "pv2", numero: 2, nomFichier: "L140_1.SPF", dateAjout: "2026-11-26", source: "pupitre", statut: "analyse", contenu: spfSampleV2 }
+        ]
+      }]
+    });
+    const pg1 = opPgTest.programmes[0];
+    ok("4.174 versions : pile conservée, empreintes SHA stables et distinctes",
+      [pg1.versions.length, pg1.versions[0].numero, pg1.versions[1].numero, pg1.versions[0].sha === sha1, pg1.versions[1].sha === sha2, sha1 !== sha2],
+      [2, 1, 2, true, true, true]);
+
+    pgDefinirStatut(pg1, "pv1", "en_machine", "2026-11-15");
+    ok("4.174 statut : v1 marquée en_machine depuis le 2026-11-15",
+      [pg1.versions[0].statut, pg1.versions[0].enMachineDepuis, pgVersionEnMachine(pg1).id],
+      ["en_machine", "2026-11-15", "pv1"]);
+
+    pgDefinirStatut(pg1, "pv2", "en_machine", "2026-11-27");
+    ok("4.174 statut unique : marquer v2 en_machine retire le statut de v1 en gardant son historique",
+      [pg1.versions[0].statut !== "en_machine", pg1.versions[0].enMachineDepuis, pg1.versions[0].enMachineJusqua, pg1.versions[1].statut, pgVersionEnMachine(pg1).id],
+      [true, "2026-11-15", "2026-11-27", "en_machine", "pv2"]);
+
+    // 3. Lecteur + recherche occurrence par occurrence + surlignage HTML
+    const rechM = pgRechercherLignes(spfSample, "m870");
+    ok("4.174 lecteur : recherche insensible à la casse trouve 2 occurrences M870 aux lignes 3 et 6",
+      [rechM.occurrences.length, rechM.occurrences[0].ligne, rechM.occurrences[1].ligne],
+      [2, 3, 6]);
+    const hlHtml = pgRendreLigneHTML("N100 G1 Z-51 F0.45 M870", rechM.parLigne.get(3), 0);
+    ok("4.174 lecteur : surlignage HTML marque l'occurrence courante is-cur",
+      /<mark class="pg-hl is-cur"[^>]*>M870<\/mark>/.test(hlHtml), true);
+
+    // 4. Notes par ligne : ajout, tri, modification, suppression
+    const nA = pgAjouterNote(pg1, "pv1", 5, "M870 manque avant G1 X236", "Benjamin");
+    const nB = pgAjouterNote(pg1, "pv1", 2, "LIMS 3000 vérifié", "Benjamin");
+    ok("4.174 notes : triées par numéro de ligne croissant",
+      pg1.versions[0].notes.map(x => x.ligne), [2, 5]);
+    pgModifierNote(pg1, "pv1", nA.id, 6, "M870 présent tardivement");
+    ok("4.174 notes : modification met à jour ligne et texte",
+      [pg1.versions[0].notes[1].ligne, pg1.versions[0].notes[1].texte], [6, "M870 présent tardivement"]);
+    pgSupprimerNote(pg1, "pv1", nB.id);
+    ok("4.174 notes : suppression retire la note ciblée",
+      pg1.versions[0].notes.length, 1);
+
+    // 5. Lien Essai → version « en machine » à la date de l'essai (avant / pendant v1 / après v2) + texte libre
+    ok("4.174 lien essai : correspondance avec ou sans extension .SPF, inconnu -> null",
+      [
+        pgTrouverParNom(opPgTest, "L140_1") === pg1,
+        pgTrouverParNom(opPgTest, "l140_1.spf") === pg1,
+        pgTrouverParNom(opPgTest, "AUTRE_999") === null
+      ],
+      [true, true, true]);
+    ok("4.174 lien essai : version en machine à la date (avant -> null, entre -> v1, après -> v2)",
+      [
+        pgVersionEnMachineADate(pg1, "2026-11-10"),
+        (pgVersionEnMachineADate(pg1, "2026-11-20") || {}).id,
+        (pgVersionEnMachineADate(pg1, "2026-11-27") || {}).id,
+        (pgVersionEnMachineADate(pg1, "2026-12-01") || {}).id
+      ],
+      [null, "pv1", "pv2", "pv2"]);
+
+    // 6. Synchro v2 : shard kind="pg" + déduplication SHA dans sync_blobs
+    const pgDup = normalizeProgramme({
+      id: "pg2", nom: "L140_2.SPF",
+      versions: [{ id: "pv3", numero: 1, nomFichier: "L140_2.SPF", dateAjout: "2026-12-01", contenu: spfSample }]
+    });
+    opPgTest.programmes.push(pgDup);
+    const decPg = syDecouper({ lignes: [{ id: "lPg", nom: "EMAG 1", references: [{ id: "rPg", nom: "DV304", ops: [opPgTest] }] }] });
+    const shardPg1 = decPg.shards["pg:opPgT:pg1"];
+    const shardPg2 = decPg.shards["pg:opPgT:pg2"];
+    const pjSet = syPjReferences(shardPg1.body, new Set());
+    const corpsPg = Object.fromEntries(Object.keys(decPg.shards).map(k => [k, decPg.shards[k].body]));
+    const rePg = syAssembler(corpsPg).lignes[0].references[0].ops[0];
+    ok("4.174 sync : shard kind='pg', déduplication SHA identique, aller-retour syDecouper/syAssembler",
+      [
+        shardPg1 && shardPg1.kind === "pg",
+        shardPg2 && shardPg2.kind === "pg",
+        shardPg1.body.versions[0].sha === shardPg2.body.versions[0].sha,
+        pjSet.has(sha1),
+        rePg.programmes.length,
+        rePg.programmes[0].nom
+      ],
+      [true, true, true, true, 2, "L140_1.SPF"]);
+
+    // 7. Rendu HTML de l'onglet Programmes
+    const pgHtml = programmesSectionHTML(opPgTest, true);
+    ok("4.174 UI : l'onglet Programmes rend dépôt, liste, versions, lecteur, recherche et notes",
+      [/pg-depot-btn/.test(pgHtml), /L140_1\.SPF/.test(pgHtml), /pg-lecteur/.test(pgHtml), /pg-rech-input/.test(pgHtml), /pg-note-add/.test(pgHtml)],
+      [true, true, true, true, true]);
   }
 
   /* v4.66.0 — on RECALCULE le nombre d'échecs au moment du retour.

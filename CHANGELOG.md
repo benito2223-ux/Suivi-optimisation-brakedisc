@@ -5,6 +5,22 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.174.0] — 2026-12-01 · Onglet « Programmes » par OP (dépôt, versions, lecteur, notes, lien essais) · SeptFons-Dev
+
+Brief validé par Benjamin le 01/12/2026 (la 4.173.0 ayant été revertée, le numéro n'est pas réutilisé). **Non déployé (DEV ni PROD).**
+
+### Ajouté
+- **4ᵉ onglet « Programmes » sur la fiche** (`spk-shell.js`, `spk-app.css`, `bilan_economique.html`) : Essais · Composition · Suivi · Programmes.
+- **Dépôt & validation texte** (`pgEstTexteValide`, `pgDeposerVersion`) : sélecteur de fichiers `.spf`, `.mpf`, `.nc`, `.txt` (tout texte, décodage UTF-8 avec repli Windows-1252) ; refus explicite des fichiers binaires. Commentaire général éditable par programme.
+- **Pile de versions jamais écrasées & statut machine** (`pgDefinirStatut`, `PG_STATUTS`) : chaque version porte contenu, date d'ajout, source libre (« reçu Matis », « pupitre »…), commentaire et statut (`Reçu → Analysé → Corrections envoyées → En machine`). Une seule version « en machine » à la fois (l'ancienne conserve son intervalle `enMachineDepuis` / `enMachineJusqua` pour l'historique).
+- **Lecteur CN intégré & notes par ligne** (`pgRendreLecteurDOM`, `pgRechercherLignes`, `pgAjouterNote`, `pgModifierNote`, `pgSupprimerNote`, `pgSauterALigne`) : affichage monospace numéroté, recherche occurrence par occurrence avec surlignage, notes ancrées à un n° de ligne cliquables pour sauter et surligner la ligne. Compatible Mode Atelier (cibles ≥ 56 px, police agrandie) et thème sombre.
+- **Lien aux essais** (`pgTrouverParNom`, `pgVersionEnMachineADate`) : autocomplétion `<datalist>` sur `programme`, `programmeGauche` et `programmeDroit` ; affichage en lecture seule de la version « en machine » à la date de l'essai (clic → lecteur intégré). Sans correspondance, les champs restent en texte libre.
+- **Stockage & synchro v2** : fiches programmes découpées en shards `pg:<opId>:<progId>` (`kind: "pg"`) dans `syDecouper` / `syAssembler` ; contenu texte adressé par empreinte `§pj§<sha>` (IndexedDB hors-ligne + `sync_blobs` dédupliqué par SHA, inliné à l'export JSON).
+- **Documentation & migration** : entité `Programme` ajoutée à `CONSTITUTION_SUIVI_v1.md` §2 ; migration additive `supabase_migrations/2026-12-01_programmes_cn_shards.sql` (index `(espace, kind)` + validation des shards `pg`).
+
+### Tests
+- Suite de bout en bout ajoutée dans `runTests()` (fixture réelle `L140_1.SPF` de `Programmes/EMAG1 - 304x28/`) : dépôt + rejet binaire + pile de versions + unicité « en machine », recherche occurrence par occurrence, notes par ligne + édition/suppression, lien essai→version « en machine » (avant/pendant/après), synchro shard `pg` + déduplication SHA `sync_blobs`.
+
 ## [4.172.1] — 2026-11-30 · Correctif : temps de coupe OP40 EMAG 1 (DV304 / DV356) disparus
 
 **Cause** : la 4.172.0 (`parseNombre`, `bornesChamp`) a classé `tempsCoupe` en « > 0 ». Les OP40 EMAG 1 portent `T548 = 0 s` (outil absent des programmes) : ce 0 était rejeté, `cycleDetailStatus` voyait 4/5 logements, l'OP devenait « incomplète » et tuile, barres et totaux de coupe pure disparaissaient. **Correctif** : `tempsCoupe` ≥ 0 (`bornesChamp` et `cycleDetailStatus`). Données cloud (prod/dev) vérifiées intactes : 5/5 temps présents. +1 test.

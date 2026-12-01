@@ -4,7 +4,11 @@
 | **Pris le** | — |
 | **Écrit dans** | — |
 | **Version visée** | — |
-| **Sujet** | *Personne n'écrit dans `bilan_economique.html`. Outil gelé. Dernier chantier : 4.169.0 Microscope (menu Export), branche `microscope-4.166`, non déployé.* |
+| **Sujet** | *Personne n'écrit dans `bilan_economique.html`. Dernier chantier : 4.174.0 Onglet « Programmes » par OP, branche `programmes-4.174.0`, non déployé.* |
+
+---
+
+✅ **Verrou pris puis libéré par SeptFons-Dev (TIMON) le 01/12/2026** (v4.174.0, branche `programmes-4.174.0`) — Onglet « Programmes » par OP (Essais · Composition · Suivi · Programmes) : dépôt texte + rejet binaire, pile de versions + statut unique « en machine », lecteur intégré + recherche, notes par ligne cliquables, lien essais → version « en machine » à la date, shard `pg` + `sync_blobs` SHA dedup, migration SQL, Constitution §2. **1084 tests | 0 échec (×2), VERDICT tout vert.** **Non déployé (DEV ni PROD), rien poussé.**
 
 ---
 

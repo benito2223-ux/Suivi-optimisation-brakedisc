@@ -44,6 +44,7 @@ l'arbre (pièce → OP → outil → logement), le CPP obtenu, sa référence, e
 | **Poste** | ligne × opCode — un groupe d'outils qui tournent ensemble | **dérivé** (`gainPoste`), jamais stocké |
 | **Livraison** | l'instantané FIGÉ et DATÉ des gains, que la hiérarchie lit | données (`livraisons`, 4.53) |
 | **Projet** | une étiquette de regroupement — jamais une livraison, jamais un propriétaire | données (4.1) |
+| **Programme** | un programme CN d'une OP (ex. `L140_1.SPF`), pile de versions jamais écrasées (statut, notes par ligne, référence « en machine »), lié aux essais par nom et date | données (`op.programmes[]`, shard `pg`, contenu texte dédupliqué dans `sync_blobs`, 4.174) |
 
 **Interdit** : inventer une entité dans le code qui n'est pas dans cette table (leçon
 Bol/Piste v4.39, leçon « tuiles fantômes » 4.51.2). Une nouvelle entité entre ici, par
