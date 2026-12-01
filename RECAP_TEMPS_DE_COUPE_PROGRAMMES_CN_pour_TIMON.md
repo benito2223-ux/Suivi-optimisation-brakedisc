@@ -89,6 +89,9 @@ EMAG 1 / 304 OP20 :
 
 Général : 13. Vc / f saisis = la condition dominante en temps. 14. G97 : un essai doit avoir ses propres tr/min pour que l'outil
 recalcule le temps (sinon il le dit). 15. Ce sont des temps de **coupe pure**, pas le cycle pupitre.
+16. **T549 rayon (précisé 01/12)** : le « R0.8 » des programmes = la plaquette série Kennametal DWG **wiper 0,5 mm + rε 0,8**
+(confirmé par Benjamin, tout l'atelier) ; les essais SL500 ont tourné en 090416F **arête vive R1,6 sans wiper** → pas de
+transposition à programme égal (drop-in R0,8 jamais testé ; sans wiper à f 0,3 la marge Ra est trop juste). Email du 01/12, point 2.
 
 ## 6. Ce qui reste à faire (dans l'ordre)
 

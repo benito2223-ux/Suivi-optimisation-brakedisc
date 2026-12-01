@@ -59,7 +59,7 @@ Précisé le 24/11 : les moyennes d'EMAG 2 portent sur le 356 seul, le hors coup
 
 ## Points à vérifier
 
-- T549 : le programme annonce R0.8 ; l'essai SL500 était en R1.6 (SNGN 090416). Quelle avance a tourné pendant l'essai ?
+- T549 : le programme annonce R0.8 ; l'essai SL500 était en R1.6 (SNGN 090416F, arête vive). **Précisé le 01/12** : la série (tout l'atelier) est une Kennametal DWG **wiper 0,5 mm + rayon 0,8** — les essais n'ont donc pas tourné sur la géométrie série, pas de transposition à programme égal (un drop-in SL500 R0,8 serait jamais testé et sans wiper à f 0,3 la marge Ra est trop juste). Voir email du 01/12 point 2 et journal d'essais 2026-12-01.
 - Vitesse plafonnée par LIMS sur T517 D2, T513 D1, T519 D1, T5211 D1 : la vitesse de coupe réelle est inférieure à celle programmée.
 - T529 : retour de 16,45 mm à F0.4 dans la fenêtre, avec 16 mm d'aller en plus : environ 3,4 s, à confirmer avec un opérateur.
 - Durée de vie en minutes : le Pareto donne la conso DWG de toute la ligne EMAG 2 (223 709 disques), alors que ce programme ne concerne que le 356x26 RPI (127 244 disques en 2025). La conso théorique du 356 seul se calcule avec les données de Matis de l'outil : 3 041 €/an avec T549 seul, 6 082 € avec T548 et T549 (voir §8 de `SPEC_TEMPS_DE_COUPE_LOT2_2026-11-23.md`). Avec la charnière théorique de 50 : 18,1 min de coupe par arête.
