@@ -4,7 +4,11 @@
 | **Pris le** | — |
 | **Écrit dans** | — |
 | **Version visée** | — |
-| **Sujet** | *Personne n'écrit dans `bilan_economique.html`. Dernier chantier : 4.174.1 correctifs Onglet « Programmes » suite revue GLM 5.4, branche `programmes-4.174.0`, non déployé.* |
+| **Sujet** | *Personne n'écrit dans `bilan_economique.html`. Dernier chantier : 4.174.1 déployée en DEV (`suivi-optimisation-projet.surge.sh`, 16/16 vérifiés) + migration SQL `programmes_cn_shards` appliquée sur `cxjfyaorkkxemjnollnj` ; PROD intacte (`4.172.1`).* |
+
+---
+
+✅ **Verrou pris puis libéré par SeptFons-Dev (TIMON) le 01/12/2026** (v4.174.1, branche `programmes-4.174.0`, commit `64f8372`, aucune écriture dans `bilan_economique.html`) — Migration SQL `supabase_migrations/2026-12-01_programmes_cn_shards.sql` appliquée 2× (idempotence 0 erreur) sur `cxjfyaorkkxemjnollnj` (projet réel de `bilan_economique.html` et `backup_supabase_auto.py` ; ancien projet vide `xlpfwvipdmgslwpbbfxs` laissé intact), puis déploiement **DEV** (`suivi-optimisation-projet.surge.sh`) des 16 fichiers (10 coque `dist/` + 6 checkup `2026-11-25.3` blobs `0ab66a5`) sur accord explicite de Benjamin. Harnais **1096 tests | 0 échec ×2** (`VERDICT : tout est vert`), 16/16 HTTP 200 + md5 identiques (`bilan_economique.html` `773f528c…`, `version.json` = `4.174.1`), sensibles en 404. **PROD intacte : `4.172.1`.**
 
 ---
 
