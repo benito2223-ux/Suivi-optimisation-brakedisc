@@ -1345,6 +1345,22 @@ select.backlog-type, select.backlog-statut{font-family:var(--font-body); font-si
 /* v4.25 — panneau de clôture d'essai */
 .cloture-champ{display:flex; align-items:center; gap:10px; margin:10px 0; font-size:13px; font-weight:500; color:var(--ink-soft);}
 .cloture-champ select, .cloture-champ input{flex:1; font-weight:400;}
+/* v4.176 (Lot 1) — l'état d'un essai : trois blocs indépendants (situation, résultats, conclusion) */
+.etat-bloc{border:1px solid var(--border); border-radius:var(--radius); padding:6px 12px 12px; margin:0 0 12px;}
+.etat-legend{font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-soft); padding:4px 0;}
+.etat-seg{display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-top:4px;}
+.etat-seg button{display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; padding:8px 12px; min-height:46px; border:1.5px solid var(--border); border-radius:var(--radius); background:var(--surface); cursor:pointer; font-family:var(--font-body);}
+.etat-seg button b{font-size:14px; font-weight:600; color:var(--ink);}
+.etat-seg button small{font-size:11.5px; color:var(--ink-faint); line-height:1.35;}
+.etat-seg button[aria-pressed="true"]{border-color:var(--blue); background:var(--blue-bg); box-shadow:inset 0 0 0 1px var(--blue);}
+.etat-seg button[aria-pressed="true"] b{color:var(--blue-dark);}
+.etat-seg button:focus-visible{outline:2px solid var(--blue); outline-offset:2px;}
+.etat-interruption{margin-top:10px; padding-top:4px; border-top:1px dashed var(--border);}
+.etat-encart{border-radius:var(--radius); padding:10px 12px; margin:0 0 12px; font-size:12.5px; line-height:1.5; color:var(--ink);}
+.etat-encart-clar{background:var(--amber-bg); border:1px solid var(--amber);}
+.etat-rassur{font-size:12.5px; line-height:1.5; color:var(--ink-soft); background:var(--green-bg); border:1px solid var(--green); border-radius:var(--radius); padding:8px 12px; margin:0 0 10px;}
+.etat-apercu{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12.5px; color:var(--ink-soft);}
+.etat-erreur{color:var(--red-dark); font-weight:600; font-size:12.5px; margin:6px 0 0;}
 .backlog-card{border:1px solid var(--border); border-radius:var(--radius-lg); background:var(--surface-alt); padding:12px;}
 .backlog-card-head{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;}
 .backlog-titre{width:100%; font-family:var(--font-disp); font-weight:800; font-size:14.5px; margin-bottom:6px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:6px 8px; color:var(--ink);}
@@ -1751,6 +1767,21 @@ button.ghost.small{padding:4px 8px; font-size:11px;}
 /* v4.25 — essai clôturé (arrêt anticipé) : neutre, distinct du non conforme (rouge) */
 .status-badge.arrete{background:var(--ink-faint); color:#fff;}
 .status-badge.arrete::before{content:"⏹";}
+/* v4.176 (Lot 1) — essai terminé sans être validé ni en échec (résultats ou conclusion à
+   compléter, tenue partielle) : bleu, à part du conforme (vert), du non conforme (rouge) et
+   de l'interrompu (gris). « À clarifier » est un signalement, jamais un verdict. */
+.status-badge.termine{background:var(--blue-bg); color:var(--blue-dark); border:1px solid var(--blue);}
+.status-badge.termine::before{content:"■";}
+.status-badge.aclarer{background:var(--amber-bg); color:var(--amber); border:1px solid var(--amber); white-space:normal;}
+.essai-cloture-clar{border-color:var(--amber); color:var(--amber); font-weight:600;}
+.essai-etat{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:4px 12px 10px; font-size:12px; color:var(--ink-soft);}
+.essai-et-b{display:inline-block; font-size:11px; font-weight:600; padding:2px 9px; border-radius:var(--radius); background:var(--blue-bg); color:var(--blue-dark); border:1px solid var(--border);}
+.essai-et-motif, .essai-et-conclusion{background:var(--surface-alt); color:var(--ink-soft);}
+.essai-et-clar{background:var(--amber-bg); color:var(--amber);}
+.essai-repere, .essai-reserve{flex-basis:100%; font-size:12px; color:var(--ink-faint); line-height:1.5;}
+.essai-repere b{color:var(--ink); font-weight:600;}
+.essai-repere em{font-style:normal; color:var(--ink-soft);}
+.essai-reserve{color:var(--ink-soft);}
 select.log-equipe{font-family:var(--font-body); font-size:12.5px; border:1px solid transparent; border-radius:var(--radius-sm); padding:5px 4px; background:transparent; color:var(--ink); width:100%;}
 select.log-equipe:hover{border-color:var(--border);}
 select.log-equipe:focus{border-color:var(--blue); outline:none; background:var(--surface);}
@@ -5078,6 +5109,22 @@ function rattacherReleves(sc){
   });
   return total;
 }
+/* v4.176 (Lot 1) — les trois dimensions d'un essai (situation, résultats, conclusion
+   technique, réserves, motif d'interruption) traversent intactes le chargement, l'import, la
+   fusion et la synchro. Rien n'est inventé : un champ absent reste absent (il se LIT via
+   essaiEtatResolve), une valeur inconnue — d'une version ultérieure — est conservée telle
+   quelle. La clôture d'origine, l'archive d'origine et la clarification sont recopiées, pour
+   que deux états ne partagent jamais la même référence. */
+function normalizeEssaiEtat(e){
+  const out = {};
+  ["situation", "resultats", "conclusionTech", "reserves", "motifInterruption", "detailInterruption", "dateInterruption"].forEach(k => {
+    if(e[k] !== undefined && e[k] !== null) out[k] = (typeof e[k] === "string") ? e[k] : String(e[k]);
+  });
+  if(e.cloture !== undefined && e.cloture !== null) out.cloture = JSON.parse(JSON.stringify(e.cloture));
+  if(e.origineLegacy) out.origineLegacy = JSON.parse(JSON.stringify(e.origineLegacy));
+  if(e.clarification) out.clarification = JSON.parse(JSON.stringify(e.clarification));
+  return out;
+}
 function normalizeScenario(sc){
   // statut de vie : le scenario de reference est par definition ce qui tourne en serie,
   // les autres sont en essai tant qu'on n'a pas tranche
@@ -5182,7 +5229,8 @@ function normalizeScenario(sc){
           }
         }
         return row;
-      }) }
+      }) },
+      normalizeEssaiEtat(e)   // v4.176 : les trois dimensions traversent intactes, rien n'est inventé
     );
   });
   rattacherReleves(merged); // v4.147
@@ -5971,14 +6019,17 @@ function rapportValidationHTML(sc){
   }
   const essaisRows = (sc.essais || []).map(es => {
     const est = essaiStats(sc, es);
-    const statutTxt = est.status === "ok" ? "Conforme" : est.status === "bad" ? "Non conforme" : "En cours";
+    /* v4.176 (Lot 1) — les trois dimensions en clair : situation · résultats · conclusion,
+       le statut calculé, le signalement « à clarifier » et les trois repères bornés. */
+    const etatHtml = essaiEtatBadges(est).map(b => `<span class="ev-et ev-et-${b.cle}">${escapeAttr(b.texte)}</span>`).join(" ");
+    const clarHtml = est.ambigue ? ` <span class="ev-clar" title="${escapeAttr(est.ambiguite.raison)}">⚠ À clarifier</span>` : "";
     return `<tr>
       <td>${escapeAttr(es.titre)}</td><td>${es.date || "—"}</td><td>${es.equipe || "—"}</td>
       <td>${escapeAttr(es.operateur) || "—"}</td>
       <td style="text-align:right;">${es.maturiteBruts === "" || es.maturiteBruts == null ? "—" : es.maturiteBruts}</td>
-      <td style="text-align:right;">${est.lastPiece ?? 0} / ${est.targetCharniere ?? "—"}</td>
+      <td style="text-align:right;">${est.dernierePieceMesuree ?? 0} / ${est.targetCharniere ?? "—"}</td>
       <td style="text-align:right;">${est.tauxHorsTol === null ? "—" : fmt(est.tauxHorsTol,0) + " %"}</td>
-      <td>${statutTxt}</td>
+      <td>${escapeAttr(essaiStatutTexte(est))}${clarHtml}<br><span class="ev-reperes">${escapeAttr(essaiReperesTexte(est))}</span><br>${etatHtml}${est.reserves ? `<br><span class="ev-reperes">Réserves : ${escapeAttr(est.reserves)}</span>` : ""}</td>
     </tr>`;
   }).join("") || `<tr><td colspan="8" style="text-align:center; color:#5a6470;">Aucun essai enregistré</td></tr>`;
 
@@ -5996,6 +6047,11 @@ function rapportValidationHTML(sc){
   .verdict.ok{background:#eaf5ee; color:#1a7a3f;}
   .verdict.bad{background:#fbe9ea; color:#b8001a;}
   .verdict.pending{background:#fbf1e2; color:#a5620b;}
+  .ev-et{display:inline-block; font-size:11px; padding:1px 8px; margin-top:2px; border-radius:999px; background:#eef1f5; color:#2F4159; border:1px solid #d5dbe3;}
+  .ev-et-situation{background:#e8f0fb; color:#154d8a; font-weight:700;}
+  .ev-et-motif{background:#e4e7eb; color:#4a5560;}
+  .ev-clar{color:#a5620b; font-weight:700;}
+  .ev-reperes{font-size:11.5px; color:#5a6470;}
   .kpi{display:flex; gap:20px; flex-wrap:wrap; margin-top:10px;}
   .kpi div{background:#f2f3f0; border-radius:4px; padding:10px 16px;}
   .kpi .l{font-size:10px; text-transform:uppercase; color:#7c837c;}
@@ -6142,8 +6198,16 @@ function essaiRapportHTML(sc, essai, photosRap){
   const ligneActive = getActiveLigne(), refActive = getActiveReference(), opActive = getActiveOp();
   const chemin = [ligneActive && ligneActive.nom, refActive && refActive.nom, opActive && opActive.nom].filter(Boolean).join(" — ");
   const est = essaiStats(sc, essai);
-  const badgeClass = est.status === "ok" ? "ok" : est.status === "bad" ? "bad" : est.status === "arrete" ? "arrete" : "pending";
-  const badgeLabel = est.status === "ok" ? "Conforme" : est.status === "bad" ? "Non conforme" : est.status === "arrete" ? est.raison : "En cours";
+  /* v4.176 (Lot 1) — le verdict du rapport suit les sept statuts. La ligne d'état dit les
+     trois dimensions en clair (situation · résultats · conclusion), les repères sont bornés
+     (« au moins N pièces »), et un essai ambigu est signalé sans être réécrit. */
+  const badgeClass = essaiBadgeClasse(est.status) === "risk" ? "bad" : essaiBadgeClasse(est.status);
+  const badgeLabel = essaiStatutTexte(est);
+  const etatBadges = essaiEtatBadges(est).map(b => `<span class="et-b et-b-${b.cle}">${escapeAttr(b.texte)}</span>`).join("");
+  /* la tenue et les trois repères, par logement suivi ; en clair pour un seul logement */
+  const tenueLignes = (est.logementProgress || []).length > 1
+    ? est.logementProgress.map(lp => (lp.outilNumero||"?") + " " + (lp.logementNom||"") + " — " + essaiReperesTexte(lp) + " — " + lp.tenueTexte)
+    : [est.tenueTexte];
   const snap = logementsSuivis(essai);
   const dateAff = essai.date ? new Date(essai.date + "T00:00").toLocaleDateString("fr-FR") : "—";
   /* v4.104 : le logo ne s'affiche plus dans l'outil ; les rapports A4 restent brandés. */
@@ -6251,6 +6315,14 @@ function essaiRapportHTML(sc, essai, photosRap){
   .verdict.bad{background:var(--gray-50); color:var(--red);}
   .verdict.pending{background:var(--gray-50); color:var(--amber);}
   .verdict.arrete{background:#e4e7eb; color:var(--ink-soft);}
+  .verdict.termine{background:#e8f0fb; color:var(--blue);}
+  .rep-etat-b{margin:0 0 10px; display:flex; flex-wrap:wrap; gap:6px;}
+  .et-b{display:inline-block; font-size:11.5px; padding:2px 10px; border-radius:999px; background:#eef1f5; color:#2F4159; border:1px solid #d5dbe3;}
+  .et-b-situation{background:#e8f0fb; color:var(--blue); font-weight:600;}
+  .et-b-motif{background:#e4e7eb; color:var(--ink-soft);}
+  .et-b-clar{background:#fff8ed; color:var(--amber); font-weight:700;}
+  .rep-tenue{font-size:12.5px; color:var(--ink-soft); margin:0 0 6px;}
+  .rep-clar{font-size:12.5px; color:var(--amber); margin:0 0 8px; font-weight:600;}
   h2{font-family:\'IBM Plex Mono\',ui-monospace, Menlo, Consolas,monospace; font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--ink-faint); margin:26px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--border);}
   .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:16px 24px;}
   .grid .l{font-family:\'IBM Plex Mono\',ui-monospace, Menlo, Consolas,monospace; font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:3px;}
@@ -6284,7 +6356,20 @@ function essaiRapportHTML(sc, essai, photosRap){
     <div class="hd-meta">${escapeAttr(sc.name)}<br>${dateAff}</div>
   </div>
 
-  <span class="verdict ${badgeClass}">${badgeLabel}${est.raison && est.status !== "arrete" ? " — " + escapeAttr(est.raison) : ""}</span>
+  <span class="verdict ${badgeClass}">${escapeAttr(badgeLabel)}${est.ambigue ? " · ⚠ À clarifier" : ""}</span>
+
+  <h2>État de l'essai</h2>
+  <div class="grid">
+    <div><div class="l">Situation</div><div class="v">${escapeAttr(ESSAI_SITUATIONS_LIBELLES[est.situation] || "—")}${est.situation === "interrompu" && est.motifInterruption ? " — " + escapeAttr(libelleMotifArret(est.motifInterruption)) + (est.dateInterruption ? " le " + escapeAttr(dateArretFr(est.dateInterruption)) : "") : ""}${est.detailInterruption ? " · " + escapeAttr(est.detailInterruption) : ""}</div></div>
+    <div><div class="l">Résultats</div><div class="v">${est.resultats === "a_completer" ? "À compléter" : est.resultats === "complets" ? "Complets" : "— (non précisé)"}</div></div>
+    <div><div class="l">Conclusion technique</div><div class="v">${escapeAttr(CONCLUSIONS_ESSAI[est.conclusionTech] || est.conclusionTech || "—")}</div></div>
+    <div><div class="l">Réserves</div><div class="v">${escapeAttr(est.reserves) || "—"}</div></div>
+  </div>
+  <p class="rep-etat-b">${etatBadges}${est.ambigue ? `<span class="et-b et-b-clar" title="${escapeAttr(est.ambiguite.raison)}">⚠ À clarifier</span>` : ""}</p>
+  ${est.ambigue ? `<p class="rep-clar">⚠ À clarifier — ${escapeAttr(est.ambiguite.raison)}</p>` : ""}
+  ${(est.logementProgress || []).length > 1 ? "" : `<p class="rep-tenue">${escapeAttr(essaiReperesTexte(est))}</p>`}
+  ${tenueLignes.map(l => `<p class="rep-tenue">${escapeAttr(l)}</p>`).join("")}
+  ${essai.origineLegacy ? `<p class="rep-tenue">Essai clarifié${essai.clarification && essai.clarification.faitLe ? " le " + escapeAttr(String(essai.clarification.faitLe).slice(0, 10).split("-").reverse().join("/")) : ""}${essai.clarification && essai.clarification.par ? " par " + escapeAttr(essai.clarification.par) : ""} — état d'origine conservé : ${escapeAttr(essaiOrigineTexte(essai) || "—")}</p>` : ""}
 
   <h2>Interlocuteurs</h2>
   <div class="grid">
@@ -7374,6 +7459,214 @@ function previsionChipHTML(sc, essai, lp){
   return `<span class="prev-chip ${cls}" title="${tip}">tendance : tol. vers ${piece} p ± ${marge}</span>`;
 }
 
+/* ═══ v4.176 (Lot 1) — LES TROIS DIMENSIONS D'UN ESSAI, INDÉPENDANTES ═════════════════
+   Terminer ou interrompre un essai ne doit jamais déformer son résultat. Trois faits
+   distincts vivent dans trois champs distincts :
+   - situation                 : ce qui s'est passé PHYSIQUEMENT — en_cours | termine | interrompu ;
+   - resultats                 : si les résultats sont disponibles — a_completer | complets ;
+   - conclusionTech + reserves : ce qu'on en retient techniquement, et sous quelles réserves.
+   Un essai antérieur à cette version ne porte aucun de ces champs : son état se LIT
+   (essaiEtatResolve), il ne se réécrit jamais au chargement — clôture d'origine, date de
+   fin et textes restent intacts. Quand une personne le clarifie, l'origine est archivée
+   (origineLegacy) et la clarification tracée (clarification). */
+const SITUATIONS_ESSAI = ["en_cours", "termine", "interrompu"];
+const RESULTATS_ESSAI = ["a_completer", "complets"];
+const CONCLUSIONS_ESSAI = {
+  "":"À conclure", conforme_cible:"Conforme à la cible", conforme_partiel:"Tenue partielle constatée",
+  hors_tolerance:"Limite / hors tolérance atteinte", casse_usure:"Casse / usure prématurée",
+  incident_externe:"Incident brut / machine / planning", non_concluant:"Non concluant"
+};
+/* motifs d'interruption, en deux familles : les techniques condamnent la tenue de l'outil,
+   les externes (atelier) ne la condamnent pas. Une seule source, partagée par le panneau,
+   les libellés et les règles de hors course. */
+const MOTIFS_ARRET_GROUPES = [
+  ["Techniques — tenue de l'outil", [["casse", "Casse / éclat d'arête"], ["horsTolerance", "Hors tolérance"],
+    ["usure_prematuree", "Usure prématurée"], ["casse_insert", "Casse insert"]]],
+  ["Externes — atelier (ne condamnent pas l'outil)", [["brut", "Problème de brut (éclat, maturité…)"],
+    ["machine", "Incident machine"], ["planning", "Planning"], ["outillage_autre", "Autre outillage (porte-outil, fixation…)"],
+    ["autre", "Autre"]]]
+];
+const MOTIFS_ARRET = MOTIFS_ARRET_GROUPES.flatMap(g => g[1]);
+const MOTIFS_INTERRUPTION_TECHNIQUE = MOTIFS_ARRET_GROUPES[0][1].map(x => x[0]);
+const MOTIFS_INTERRUPTION_EXTERNE = MOTIFS_ARRET_GROUPES[1][1].map(x => x[0]).filter(m => m !== "autre");
+/* libellé court de chaque statut calculé — LA source de tout affichage */
+const ESSAI_STATUTS_LIBELLES = { ok:"Conforme", bad:"Non conforme", pending:"En cours", arrete:"Interrompu",
+  a_completer:"Terminé · résultats à compléter", partiel:"Terminé · tenue partielle", termine:"Terminé" };
+/* l'état d'un essai, LU sans rien écrire : champs explicites s'ils existent, sinon déduits de
+   ce que portait l'ancien format (une clôture = un essai interrompu, une date de fin = un
+   essai terminé). La clôture d'origine n'est jamais modifiée. */
+function essaiEtatResolve(sc, e){
+  const legacy = (!e.situation && e.cloture && typeof e.cloture === "object") ? e.cloture : {};
+  const situation = e.situation || (legacy.motif ? "interrompu" : (e.dateFin ? "termine" : "en_cours"));
+  const arret = situation === "interrompu";
+  return { situation, resultats:e.resultats || "", conclusionTech:e.conclusionTech || "", reserves:e.reserves || "",
+    motifInterruption:arret ? (e.motifInterruption || legacy.motif || "") : "",
+    detailInterruption:arret ? (e.detailInterruption || legacy.detail || "") : "",
+    dateInterruption:arret ? (e.dateInterruption || legacy.date || "") : "" };
+}
+/* une fin TECHNIQUE (casse, usure prématurée, hors tolérance) condamne la tenue de l'outil ;
+   un problème de brut, de machine ou de planning, non */
+function essaiFinTechnique(etat){
+  return ["casse_usure", "hors_tolerance"].includes(etat.conclusionTech) ||
+    MOTIFS_INTERRUPTION_TECHNIQUE.includes(etat.motifInterruption);
+}
+/* v4.176 (Lot 1) — LES TROIS REPÈRES D'UN ESSAI, jamais confondus :
+   - dernierePieceMesuree   : plus grand n° de pièce saisi (évalué ou non, hors seuil compris) ;
+   - dernierePieceConforme  : plus grand n° de pièce ÉVALUÉE conforme (checkConform === true),
+                              arrêté à la première sortie de seuil : au-delà, l'outil a lâché,
+                              une cote retombée dans la tolérance ne « répare » pas la tenue ;
+   - premierePieceHorsSeuil : plus petit n° de pièce évaluée non conforme, ou null.
+   Ex. 20 OK, 40 OK, 50 hors seuil → 40 / 50 / 50 ; 30 OK, 50 OK, 60 sans valeur → 50 / null / 60. */
+function essaiReperesLogement(sc, essai, logementId){
+  const prels = (essai && essai.prelevements) || [];
+  // même règle de filtre que lastPieceLogement : dès qu'un prélèvement porte un logement, ne
+  // comptent que ceux du logement demandé ; sinon (anciens essais, flux unique) tous.
+  const utiliseLogements = prels.some(r => r.logementId);
+  const rows = (logementId && utiliseLogements) ? prels.filter(r => r.logementId === logementId) : prels;
+  const conformes = [];
+  let dernierePieceMesuree = null, premierePieceHorsSeuil = null;
+  rows.forEach(r => {
+    const p = parseFloat(r.piece);
+    if(!Number.isFinite(p)) return;
+    dernierePieceMesuree = Math.max(dernierePieceMesuree ?? p, p);
+    const conforme = checkConform(sc, r);
+    if(conforme === true) conformes.push(p);
+    else if(conforme === false) premierePieceHorsSeuil = Math.min(premierePieceHorsSeuil ?? p, p);
+  });
+  const avant = conformes.filter(p => premierePieceHorsSeuil === null || p < premierePieceHorsSeuil);
+  return { dernierePieceMesuree, dernierePieceConforme: avant.length ? Math.max(...avant) : null, premierePieceHorsSeuil };
+}
+/* v4.176 (Lot 1) — la tenue d'un outil, dite avec sa borne. Sans sortie de seuil on ne sait
+   qu'une chose : il a tenu AU MOINS jusqu'à la dernière pièce conforme. Jamais « > N », jamais
+   une tenue au-delà de la dernière pièce conforme. */
+function essaiTenueTexte(sc, essai, stats){
+  const r = stats || essaiReperesLogement(sc, essai);
+  const n = r.dernierePieceConforme, h = r.premierePieceHorsSeuil, m = r.dernierePieceMesuree;
+  if(h !== null && h !== undefined){
+    return (n === null ? "" : "Conforme jusqu'à " + n + " pièces · ") + "Hors seuil dès la pièce " + h
+      + ((n !== null && m !== null && m > n) ? " · mesuré jusqu'à " + m + " pièces" : "");
+  }
+  if(n === null || n === undefined) return "Tenue conforme non mesurée";
+  return "Tenue conforme sur au moins " + n + " pièces";
+}
+/* v4.176 (Lot 1) — un essai ancien (ou mal fermé) dont les données ne disent pas ce qui s'est
+   passé : il reste 100 % lisible, simplement signalé « à clarifier » — jamais réécrit, jamais
+   condamné. Rend { ambigue, code, libelle, raison }. `mesures` = { complete, anyBad, manquantes }
+   (fourni par essaiStats) ; sans lui, on le lit dans essaiStats. */
+function essaiAnalyserAmbiguite(sc, e, mesures){
+  const net = { ambigue:false, code:"", libelle:"", raison:"" };
+  if(e && e.clarification) return net;                 // clarifié : la question est tranchée, tracée
+  if(!mesures) return essaiStats(sc, e).ambiguite;
+  const etat = essaiEtatResolve(sc, e);
+  const partiel = !mesures.complete || mesures.manquantes > 0;
+  const sansConclusion = !etat.conclusionTech && !(e.conclusion && String(e.conclusion).trim());
+  let raison = "";
+  if(etat.situation === "interrompu"){
+    const motif = etat.motifInterruption;
+    const connu = MOTIFS_ARRET.some(x => x[0] === motif);
+    /* Tout ancien arrêt (sans situation explicite) dit « à clarifier », sauf la casse, l'usure
+       prématurée et la casse insert, qui parlent d'elles-mêmes : l'ancienne clôture forçait un
+       motif, « autre » ou « brut » ont souvent servi à fermer un essai allé au bout du lot. */
+    if(!e.situation && (motif === "autre" || !connu)) raison = "Ancien arrêt « " + (motif || "sans motif") + " » : la fin réelle de l'essai est à préciser";
+    else if(!e.situation && MOTIFS_INTERRUPTION_EXTERNE.includes(motif)) raison = "Ancien arrêt pour cause externe : interruption réelle, ou fin d'essai enregistrée faute d'autre choix ?";
+    else if(motif === "autre" && !etat.detailInterruption) raison = "Interruption « autre » sans précision : le motif réel est à préciser";
+    else if(motif === "horsTolerance" && !mesures.anyBad) raison = "Arrêt « hors tolérance » sans mesure hors seuil : à préciser";
+    else if(mesures.complete && mesures.anyBad && sansConclusion && MOTIFS_INTERRUPTION_EXTERNE.includes(motif)) raison = "Cible atteinte avec une sortie de tolérance : conclusion à trancher";
+  } else if(etat.situation === "termine"){
+    if(!e.situation && partiel) raison = "Fin d'essai renseignée avec des mesures partielles : essai terminé, ou encore en cours ?";
+    else if(e.situation && !e.resultats && partiel) raison = "Résultats à préciser : complets, ou à compléter ?";
+    else if(e.situation && e.resultats === "complets" && !mesures.complete && !etat.conclusionTech) raison = "Terminé avant la cible : conclusion technique à trancher";
+    else if(mesures.complete && mesures.anyBad && sansConclusion) raison = "Cible atteinte avec une sortie de tolérance : conclusion à trancher";
+  } else {
+    if(!e.situation && e.conclusion && partiel) raison = "Conclusion rédigée alors que les mesures sont partielles : essai terminé, ou encore en cours ?";
+    else if(e.situation && e.resultats === "complets" && partiel) raison = "Essai en cours déclaré « résultats complets » avec des mesures partielles";
+    else if(mesures.complete && mesures.anyBad && sansConclusion) raison = "Cible atteinte avec une sortie de tolérance : conclusion à trancher";
+  }
+  return raison ? { ambigue:true, code:"a_clarifier", libelle:"⚠ À clarifier", raison } : net;
+}
+/* v4.176 (Lot 1) — clarifier un essai ancien ou ambigu SANS rien perdre :
+   1. l'état d'origine (clôture, date de fin, observations, conclusion — et les trois dimensions
+      si elles existaient déjà) est archivé, une seule fois, dans essai.origineLegacy ;
+   2. la clarification est tracée : { faitLe, par, note } dans essai.clarification ;
+   3. les trois dimensions explicites sont posées (situation / resultats / conclusionTech /
+      reserves, et le motif d'interruption si l'essai est interrompu). La clôture d'origine
+      n'est JAMAIS supprimée : essaiEtatResolve ne la lit plus dès que situation est explicite.
+   `choix` = { situation, resultats?, conclusionTech?, reserves?, motifInterruption?,
+               detailInterruption?, dateInterruption?, dateFin?, resultatsSuggere?, par?, note? }.
+   v4.176 (passe corrective du Lot 1) — « Enregistrer » à l'identique n'écrit RIEN : la
+   clarification (et l'archive d'origine) ne se posent que si l'état a réellement changé,
+   ou si une note de clarification est saisie. Un ancien essai « ⚠ À clarifier » sur lequel
+   on valide sans rien toucher le reste : son signalement n'est pas consommé, rien n'est
+   tracé. Rend false quand rien n'a été écrit. */
+/* v4.176 (passe corrective du Lot 1) — l'état que « Enregistrer » va poser sur un essai.
+   Rend { cible, actuel, identique }. Calculé UNE seule fois et partagé par l'écriture
+   (clarifierEssaiLegacy) et par l'aperçu du panneau d'état : l'aperçu ne montre jamais un
+   état qui ne sera pas écrit.
+   - un champ ABSENT du choix garde sa valeur ; une valeur hors liste repart vide (rien n'est
+     inventé ; une fin normale ne porte JAMAIS de motif d'incident) ;
+   - un essai EN COURS ne porte jamais de date de fin (elle revenait dans le rapport d'essai
+     et la fiche imprimée d'un essai repris) ; un essai terminé sans date en reçoit une :
+     celle du jour ;
+   - la suggestion de résultats que le panneau pose sans geste de la personne
+     (choix.resultatsSuggere) n'est pas un changement : elle ne trace rien tant que rien
+     d'autre ne bouge. */
+function essaiEtatVise(sc, e, choix){
+  const etatAvant = essaiEtatResolve(sc, e);
+  const arret = choix.situation === "interrompu";
+  const cible = {
+    situation: choix.situation,
+    motifInterruption: arret ? (choix.motifInterruption || etatAvant.motifInterruption || "") : "",
+    detailInterruption: arret ? (choix.detailInterruption !== undefined ? choix.detailInterruption : etatAvant.detailInterruption) : "",
+    dateInterruption: arret ? (choix.dateInterruption !== undefined ? choix.dateInterruption : etatAvant.dateInterruption) : "",
+    resultats: (choix.resultats === undefined) ? etatAvant.resultats : (RESULTATS_ESSAI.includes(choix.resultats) ? choix.resultats : ""),
+    conclusionTech: (choix.conclusionTech === undefined) ? etatAvant.conclusionTech
+      : (Object.prototype.hasOwnProperty.call(CONCLUSIONS_ESSAI, choix.conclusionTech) ? choix.conclusionTech : ""),
+    reserves: (choix.reserves === undefined) ? etatAvant.reserves : (typeof choix.reserves === "string" ? choix.reserves : ""),
+    dateFin: choix.situation === "en_cours" ? ""
+      : (choix.dateFin !== undefined ? choix.dateFin
+        : ((choix.situation === "termine" && !e.dateFin) ? new Date().toISOString().slice(0, 10) : (e.dateFin || "")))
+  };
+  const actuel = { situation: etatAvant.situation, motifInterruption: etatAvant.motifInterruption,
+    detailInterruption: etatAvant.detailInterruption, dateInterruption: etatAvant.dateInterruption,
+    resultats: etatAvant.resultats, conclusionTech: etatAvant.conclusionTech, reserves: etatAvant.reserves, dateFin: e.dateFin || "" };
+  const texte = v => String(v || "").trim();
+  const identique = Object.keys(cible).every(k => {
+    if(k === "resultats" && choix.resultatsSuggere && !actuel.resultats) return true;
+    return (k === "reserves" || k === "detailInterruption") ? texte(cible[k]) === texte(actuel[k]) : cible[k] === actuel[k];
+  });
+  return { cible, actuel, identique };
+}
+function clarifierEssaiLegacy(sc, e, choix){
+  if(!e || !choix || !choix.situation) return false;
+  const vise = essaiEtatVise(sc, e, choix);
+  // rien n'a changé et pas de note : l'essai reste tel quel — ni archive, ni trace
+  if(vise.identique && !String(choix.note || "").trim()) return false;
+  const cible = vise.cible;
+  const legacy = !e.situation && (e.cloture || e.dateFin || e.conclusion);
+  if(!e.origineLegacy && (legacy || essaiAnalyserAmbiguite(sc, e).ambigue)){
+    const origine = {};
+    ["cloture", "observations", "conclusion", "dateFin"].forEach(k => { if(e[k]) origine[k] = JSON.parse(JSON.stringify(e[k])); });
+    ["situation", "resultats", "conclusionTech", "reserves", "motifInterruption", "detailInterruption", "dateInterruption"].forEach(k => {
+      if(e[k]) origine[k] = e[k];
+    });
+    if(Object.keys(origine).length) e.origineLegacy = origine;
+  }
+  if(legacy || e.origineLegacy || e.clarification || essaiAnalyserAmbiguite(sc, e).ambigue){
+    // essai ancien ou ambigu : la trace dit QUI a posé le dernier état explicite, et quand.
+    // (un essai ordinaire n'est pas tracé : ce ne sont que ses champs qui changent)
+    e.clarification = { faitLe:new Date().toISOString(), par:choix.par || auteurNom || e.operateur || "",
+      note:String(choix.note || "").trim() };
+  }
+  e.situation = cible.situation;
+  e.motifInterruption = cible.motifInterruption;
+  e.detailInterruption = cible.detailInterruption;
+  e.dateInterruption = cible.dateInterruption;
+  e.resultats = cible.resultats;
+  e.conclusionTech = cible.conclusionTech;
+  e.reserves = cible.reserves;
+  e.dateFin = cible.dateFin;
+  return true;
+}
 function essaiStats(sc, essai){
   const prels = essai.prelevements || [];
   // seules les lignes dont le logement suit la tolerance comptent pour la conformite /
@@ -7409,50 +7702,195 @@ function essaiStats(sc, essai){
     const lastPieceLog = lastPieceLogement(essai, lp.logementId);
     const complete = hasTarget && lastPieceLog !== null && lastPieceLog >= target;
     const nom = nomLogementActuel(sc, lp); // v4.22 : nom actuel (reprise, statut)
-    return { outilNumero: nom.outilNumero, logementNom: nom.logementNom, logementId: lp.logementId, target: hasTarget ? target : null, lastPiece: lastPieceLog, complete };
+    const rep = essaiReperesLogement(sc, essai, lp.logementId); // v4.176 : les trois repères, par logement
+    return { ...rep, tenueTexte: essaiTenueTexte(sc, essai, rep), lastPieceLog, outilNumero: nom.outilNumero, logementNom: nom.logementNom, logementId: lp.logementId, target: hasTarget ? target : null, lastPiece: lastPieceLog, complete };
   });
   const targetsValides = logementProgress.filter(lp => lp.target !== null);
   const tousComplets = targetsValides.length > 0 && targetsValides.every(lp => lp.complete);
 
+  /* v4.176 (Lot 1) — le statut se lit sur les trois dimensions :
+     - interrompu → "arrete" : la décision de record passe avant tout (une sortie de tolérance
+       éventuelle reste lisible dans les repères) ;
+     - une sortie de tolérance mesurée → "bad" : c'est un fait, pas une décision ;
+     - terminé sans sortie de tolérance → ce qui manque, SANS jamais réclamer de motif
+       d'incident : "a_completer" (résultats à compléter), "partiel" (tenue partielle
+       constatée), "ok" (cible tenue, ou conclusion explicite « conforme à la cible » avec
+       résultats complets), "termine" (le reste : ni validé, ni en échec, ni en cours) ;
+     - en cours → "pending", sauf cible atteinte → "ok". */
   let status = "pending", raison = "";
-  if(essai.cloture && essai.cloture.motif){
-    /* v4.25 — clôture (arrêt anticipé) : la décision de record passe AVANT tout. Un essai
-       arrêté pour casse avant la charnière n'est ni "en cours" (il n'attend plus rien),
-       ni "non conforme" (la casse n'est pas une sortie de tolérance mesurée) : il est
-       "arrêté", avec son motif. Ses prélèvements restent intacts pour les courbes. */
+  const etat = essaiEtatResolve(sc, essai);
+  if(etat.situation === "interrompu"){
     status = "arrete";
-    raison = "Arrêté — " + libelleMotifArret(essai.cloture.motif) +
-      (essai.cloture.date ? " le " + essai.cloture.date.split("-").reverse().join("/") : "") +
-      (essai.cloture.detail ? " · " + essai.cloture.detail : "");
+    /* v4.176 (passe corrective du Lot 1) — la date d'interruption FAIT PARTIE de la raison,
+       comme avant le Lot 1 : « Arrêté — Casse / éclat d'arête le 02/11/2026 · précision ».
+       Une seule source : la fiche (badge et bloc d'état), le rapport d'essai, le rapport de
+       validation, la comparaison et la mémoire des essais la lisent tous ici. */
+    raison = "Arrêté — " + libelleMotifArret(etat.motifInterruption)
+      + (etat.dateInterruption ? " le " + dateArretFr(etat.dateInterruption) : "")
+      + (etat.detailInterruption ? " · " + etat.detailInterruption : "");
   } else if(anyBad){
     status = "bad";
     const premierBad = evaluated.find(r => checkConform(sc,r) === false);
     raison = premierBad ? raisonNonConforme(sc, premierBad) : "hors tolérance";
-  } else if(!prels.length){
-    raison = "aucun prélèvement";
-  } else if(manquantes > 0){
-    raison = manquantes + " mesure" + (manquantes>1?"s":"") + " à saisir";
-  } else if(!targetsValides.length){
-    raison = "charnière non renseignée";
-  } else if(!tousComplets){
-    raison = targetsValides.filter(lp => !lp.complete)
-      .map(lp => (lp.outilNumero||"?") + " " + (lp.logementNom||"") + " " + (lp.lastPiece ?? 0) + "/" + lp.target)
-      .join(", ") + " p";
   } else {
-    status = "ok";
+    raison = !prels.length ? "aucun prélèvement"
+      : manquantes > 0 ? manquantes + " mesure" + (manquantes>1?"s":"") + " à saisir"
+      : !targetsValides.length ? "charnière non renseignée"
+      : !tousComplets ? targetsValides.filter(lp => !lp.complete)
+          .map(lp => (lp.outilNumero||"?") + " " + (lp.logementNom||"") + " " + (lp.lastPiece ?? 0) + "/" + lp.target)
+          .join(", ") + " p"
+      : "";
+    /* la cible n'est « tenue » que si toutes les mesures sont saisies ET la charnière atteinte */
+    const cibleTenue = prels.length > 0 && manquantes === 0 && targetsValides.length > 0 && tousComplets;
+    status = cibleTenue ? "ok" : "pending";
+    if(etat.situation === "termine") status = essaiStatutTermine(etat, cibleTenue);
+    else if(status === "ok" && etat.resultats === "a_completer"){ status = "pending"; raison = "résultats à compléter"; }
+    else if(status === "pending" && etat.resultats === "a_completer") raison += " · résultats à compléter";
+    // une conclusion d'échec sans mesure hors seuil (casse, hors tolérance) se nomme : ce
+    // n'est pas une pièce non conforme, c'est la conclusion technique qui fait foi
+    if(status === "bad") raison = CONCLUSIONS_ESSAI[etat.conclusionTech] || "échec technique";
+    else if(status === "termine" && ["incident_externe", "non_concluant"].includes(etat.conclusionTech))
+      raison = [raison, CONCLUSIONS_ESSAI[etat.conclusionTech]].filter(Boolean).join(" · ");
   }
-  return { count: prels.length, evaluatedCount: evaluated.length, badCount, tauxHorsTol, manquantes,
-           lastPiece, logementProgress, complete: tousComplets, anyBad, status, raison };
+  const reperes = essaiReperesLogement(sc, essai);
+  // plusieurs logements suivis : la tenue se dit PAR logement (un logement ne tient pas pour un autre)
+  const tenueTexte = logementProgress.length > 1
+    ? logementProgress.map(lp => (lp.outilNumero || "?") + " " + (lp.logementNom || "") + " — " + lp.tenueTexte).join(" · ")
+    : essaiTenueTexte(sc, essai, reperes);
+  const ambiguite = essaiAnalyserAmbiguite(sc, essai, { complete: tousComplets, anyBad, manquantes });
+  return { ...etat, ...reperes, ambiguite, ambigue: ambiguite.ambigue, libelleStatut: ESSAI_STATUTS_LIBELLES[status] || status,
+    tenueTexte, estTermine: etat.situation === "termine",
+    count: prels.length, evaluatedCount: evaluated.length, badCount, tauxHorsTol, manquantes,
+    lastPiece, logementProgress, complete: tousComplets, anyBad, status, raison,
+    targetCharniere: logementProgress.length === 1 ? logementProgress[0].target : null };
+}
+/* v4.176 (Lot 1) — situation « terminé » (fin normale) sans sortie de tolérance mesurée.
+   L'ordre compte : les résultats attendus prime (rien n'est concluant avant d'être dépouillé),
+   puis la conclusion technique explicite, puis la cible. Un essai terminé à 50 pièces sur une
+   cible de 80 avec « tenue partielle » n'est NI « cible 80 validée », NI hors course. */
+function essaiStatutTermine(etat, tousComplets){
+  if(etat.resultats === "a_completer") return "a_completer";
+  if(essaiFinTechnique(etat)) return "bad";
+  if(etat.conclusionTech === "conforme_partiel") return "partiel";
+  if(etat.conclusionTech === "non_concluant" || etat.conclusionTech === "incident_externe") return "termine";
+  if(tousComplets || (etat.conclusionTech === "conforme_cible" && etat.resultats === "complets")) return "ok";
+  return "termine";
+}
+/* v4.176 (Lot 1) — L'AFFICHAGE D'UN STATUT, UNE SEULE SOURCE : fiche, rapports, frises.
+   Sept statuts : ok, bad, pending, arrete, a_completer, partiel, termine. */
+function essaiBadgeClasse(status){
+  return status === "ok" ? "ok" : status === "bad" ? "risk" : status === "arrete" ? "arrete" : status === "pending" ? "pending" : "termine";
+}
+/* v4.176 (passe corrective du Lot 1) — une date d'arrêt en clair (JJ/MM/AAAA) ; vide ou
+   absente → rien (on n'écrit jamais une date qu'on n'a pas). */
+function dateArretFr(d){
+  return d ? pgFmtDate(d) : "";
+}
+function essaiBadgeTexte(st){
+  if(st.status === "arrete") return "⏹ " + st.raison;
+  if(st.status === "ok") return "✓ Conforme";
+  if(st.status === "bad") return "✗ Non conforme — " + st.raison;
+  if(st.status === "pending") return st.raison ? "En cours — " + st.raison : "En cours";
+  return (ESSAI_STATUTS_LIBELLES[st.status] || st.status) + (st.raison ? " — " + st.raison : "");
+}
+/* le statut en texte nu (tableaux de rapports, frises, dossier de visite, A4) */
+function essaiStatutTexte(st){
+  if(st.status === "arrete") return st.raison;
+  if(st.status === "ok") return "Conforme";
+  if(st.status === "bad") return "Non conforme — " + st.raison;
+  if(st.status === "pending") return st.raison ? "En cours — " + st.raison : "En cours";
+  return (ESSAI_STATUTS_LIBELLES[st.status] || st.status) + (st.raison ? " — " + st.raison : "");
+}
+const ESSAI_SITUATIONS_LIBELLES = { en_cours:"En cours", termine:"Terminé", interrompu:"Interrompu" };
+/* les trois dimensions en clair, dans l'ordre : situation · motif (si interrompu) · résultats ·
+   conclusion technique. Rend un tableau de { cle, texte } — à afficher en badges distincts. */
+function essaiEtatBadges(st){
+  const out = [];
+  const sit = ESSAI_SITUATIONS_LIBELLES[st.situation];
+  if(sit) out.push({ cle:"situation", texte:sit });
+  if(st.situation === "interrompu" && st.motifInterruption) out.push({ cle:"motif", texte:libelleMotifArret(st.motifInterruption) });
+  if(st.resultats === "a_completer") out.push({ cle:"resultats", texte:"Résultats à compléter" });
+  else if(st.resultats === "complets") out.push({ cle:"resultats", texte:"Résultats complets" });
+  if(st.conclusionTech) out.push({ cle:"conclusion", texte:CONCLUSIONS_ESSAI[st.conclusionTech] || st.conclusionTech });
+  return out;
+}
+/* les trois repères en une phrase, pour les rapports et la mémoire des essais. La dernière
+   pièce conforme est TOUJOURS bornée : « au moins N pièces ». */
+function essaiReperesTexte(st){
+  const n = st.dernierePieceConforme, h = st.premierePieceHorsSeuil, m = st.dernierePieceMesuree;
+  return "Dernière pièce mesurée : " + (m === null || m === undefined ? "—" : m)
+    + " · Dernière pièce conforme : " + (n === null || n === undefined ? "—" : "au moins " + n + " pièces")
+    + " · 1re pièce hors seuil : " + (h === null || h === undefined ? "aucune" : "pièce " + h);
+}
+/* l'origine archivée d'un essai clarifié, en clair (rapport, mémoire des essais) */
+function essaiOrigineTexte(e){
+  const o = e && e.origineLegacy;
+  if(!o) return "";
+  const bits = [];
+  if(o.cloture && o.cloture.motif) bits.push("ancienne clôture : " + libelleMotifArret(o.cloture.motif) + (o.cloture.date ? " le " + o.cloture.date : ""));
+  if(o.dateFin) bits.push("fin d'essai : " + o.dateFin);
+  if(o.situation) bits.push("situation : " + (ESSAI_SITUATIONS_LIBELLES[o.situation] || o.situation));
+  if(o.resultats) bits.push("résultats : " + (o.resultats === "a_completer" ? "à compléter" : "complets"));
+  if(o.conclusionTech) bits.push("conclusion : " + (CONCLUSIONS_ESSAI[o.conclusionTech] || o.conclusionTech));
+  return bits.join(" · ");
+}
+/* v4.176 (Lot 1) — le bouton d'état de la fiche dit ce que l'essai EST : terminer un essai en
+   cours, préciser un essai terminé, reprendre un essai interrompu, clarifier un ancien essai
+   ambigu. La classe .essai-cloture est conservée (câblage et tests existants). */
+function essaiEtatBouton(st){
+  if(st.ambigue) return { lib:"⚠ À clarifier",
+    titre:"Cet essai ne dit pas clairement comment il s'est terminé — " + st.ambiguite.raison + ". Ouvrir pour préciser sa situation, ses résultats et sa conclusion : l'état d'origine est conservé." };
+  if(st.status === "arrete") return { lib:"⏹ Interrompu",
+    titre:"Essai interrompu — " + libelleMotifArret(st.motifInterruption) + (st.dateInterruption ? " le " + dateArretFr(st.dateInterruption) : "")
+      + ". Ouvrir pour modifier la situation, le motif, les résultats ou la conclusion." };
+  if(st.situation === "termine"){
+    const fin = st.status === "ok" ? "conforme" : st.status === "bad" ? "non conforme"
+      : st.status === "a_completer" ? "à compléter" : st.status === "partiel" ? "tenue partielle" : "voir l'état";
+    return { lib:"✓ Terminé · " + fin,
+      titre:"Essai terminé (" + fin + "). Ouvrir pour compléter les résultats, la conclusion technique, ou remettre l'essai en cours." };
+  }
+  if(st.status === "bad") return { lib:"✓ Terminer…",
+    titre:"Terminer ou interrompre cet essai non conforme : fin normale, interruption, résultats, conclusion technique. La charnière cible du scénario n'est jamais modifiée." };
+  return { lib:"✓ Terminer…",
+    titre:"Terminer ou interrompre cet essai : fin normale, interruption, résultats, conclusion technique. Aucun motif d'incident n'est demandé pour une fin normale, et la charnière cible du scénario n'est jamais modifiée." };
+}
+/* les trois repères en clair pour la fiche (n° de pièces bruts : rien à échapper) */
+function essaiReperesHTML(x){
+  const m = x.dernierePieceMesuree, n = x.dernierePieceConforme, h = x.premierePieceHorsSeuil;
+  return "Dernière mesurée : <b>" + (m === null || m === undefined ? "—" : m) + "</b>"
+    + " · Dernière conforme : <b>" + (n === null || n === undefined ? "—" : "au moins " + n + " pièces") + "</b>"
+    + " · 1re hors seuil : <b>" + (h === null || h === undefined ? "aucune" : "pièce " + h) + "</b>";
+}
+/* v4.176 (Lot 1) — le bloc d'état de la fiche : les trois dimensions en badges distincts, le
+   signalement « à clarifier », les trois repères et la tenue bornée, les réserves. Un essai
+   neuf en cours sans rien de saisi n'affiche rien. */
+function essaiEtatBlocHTML(sc, essai, st){
+  const vide = st.situation === "en_cours" && !st.resultats && !st.conclusionTech && !st.reserves && !st.count && !st.ambigue;
+  if(vide) return "";
+  const badges = essaiEtatBadges(st).map(b => `<span class="essai-et-b essai-et-${b.cle}">${escapeAttr(b.texte)}</span>`).join("");
+  const clar = st.ambigue ? `<span class="essai-et-b essai-et-clar" title="${escapeAttr(st.ambiguite.raison)}">⚠ À clarifier</span>` : "";
+  let reperes = "";
+  if(st.count > 0){
+    const lps = st.logementProgress || [];
+    reperes = lps.length > 1
+      ? lps.map(lp => `<div class="essai-repere"><b>${escapeAttr((lp.outilNumero || "—") + " · " + (lp.logementNom || "—"))}</b> ${essaiReperesHTML(lp)} · <em>${escapeAttr(lp.tenueTexte)}</em></div>`).join("")
+      : `<div class="essai-repere">${essaiReperesHTML(st)} · <em>${escapeAttr(st.tenueTexte)}</em></div>`;
+  }
+  const reserves = st.reserves ? `<div class="essai-reserve">Réserves : ${escapeAttr(st.reserves)}</div>` : "";
+  /* v4.176 (passe corrective du Lot 1) — la date d'arrêt est affichée SYSTÉMATIQUEMENT quand
+     elle existe, avec ou sans précision (elle ne dépendait jusque-là de la précision) :
+     « Arrêté le 02/11/2026 · éclat d'arête p30 ». */
+  const arretTxt = st.situation === "interrompu"
+    ? [st.dateInterruption ? "Arrêté le " + dateArretFr(st.dateInterruption) : "", st.detailInterruption || ""].filter(Boolean).join(" · ")
+    : "";
+  const arret = arretTxt ? `<div class="essai-reserve">${escapeAttr(arretTxt)}</div>` : "";
+  return `<div class="essai-etat">${badges}${clar}${reperes}${reserves}${arret}</div>`;
 }
 
-/* v4.25 — motifs d'arrêt anticipé d'un essai clôturé avant sa charnière */
-const MOTIFS_ARRET = [
-  ["casse", "Casse / éclat d'arête"],
-  ["horsTolerance", "Hors tolérance"],
-  ["brut", "Problème de brut (éclat, maturité…)"],
-  ["machine", "Incident machine"],
-  ["autre", "Autre"]
-];
+/* v4.25 — motifs d'arrêt anticipé d'un essai clôturé avant sa charnière. v4.176 (Lot 1) : la
+   liste vit dans MOTIFS_ARRET_GROUPES (deux familles, techniques / externes), définie avec
+   les trois dimensions d'un essai — une seule source pour le panneau, les libellés et le
+   scénario hors course. */
 function libelleMotifArret(m){
   const t = MOTIFS_ARRET.find(x => x[0] === m);
   return t ? t[1] : (m || "motif inconnu");
@@ -7464,12 +7902,15 @@ function scenarioStats(sc){
   const validCount = list.filter(s => s.status === "ok").length;
   const badCount = list.filter(s => s.status === "bad").length;
   const arreteCount = list.filter(s => s.status === "arrete").length;
+  /* v4.176 (Lot 1) — terminés SANS être validés ni en échec (résultats ou conclusion à
+     compléter, tenue partielle) : comptés à part, jamais dans le protocole 5×. */
+  const termineCount = list.filter(s => ["a_completer", "partiel", "termine"].includes(s.status)).length;
   const threshold = parseFloat(sc.validationThreshold);
   const validated = !isNaN(threshold) && threshold > 0 && validCount >= threshold;
   const allEvaluated = essais.flatMap(e => (e.prelevements||[]).filter(r => checkConform(sc,r) !== null));
   const allBad = allEvaluated.filter(r => checkConform(sc,r) === false).length;
   const rate = allEvaluated.length ? (allBad/allEvaluated.length)*100 : null;
-  return { essaisCount: essais.length, validCount, badCount, arreteCount, rate, validated };
+  return { essaisCount: essais.length, validCount, badCount, arreteCount, termineCount, rate, validated };
 }
 
 /* ---- v4.101 — scénario HORS COURSE (échec de terrain) -----------------------
@@ -7477,7 +7918,9 @@ function scenarioStats(sc){
    (a) un essai ARRÊTÉ avant sa charnière (clôturé avec motif) — le terrain a parlé,
        la durée de vie déclarée n'est pas tenue (ex. SN60 OP40 EMAG 2 / DV356) ;
    (b) une campagne FINIE sans un seul essai conforme, au moins un non conforme —
-       « rien donné de bon ». Les essais encore en cours ne condamnent personne.
+       « rien donné de bon ». Les essais encore en cours ne condamnent personne ;
+       v4.176 (passe corrective) : ni ceux encore « ⚠ À clarifier » (leur fin réelle
+       n'est pas tranchée).
    Un scénario hors course GARDE sa fiche, ses courbes et son histoire, mais il est
    exclu du choix du « meilleur scénario » (gainPoste) — donc des gains projetés du
    tableau de bord et de l'A4 Mission — et son verdict porte le tampon FAILED.
@@ -7487,14 +7930,32 @@ function scenarioEchec(sc){
   if(!sc || sc.baseline) return null;
   const preuves = [];
   (sc.essais || []).forEach(es => {
-    if(!(es.cloture && es.cloture.motif)) return;
+    const etat = essaiEtatResolve(sc, es);
+    const technique = essaiFinTechnique(etat);
+    /* v4.176 (Lot 1) — quatre cas ne condamnent JAMAIS le scénario par cet essai :
+       une fin normale sans conclusion d'échec ; un essai en attente de résultats ; une
+       interruption pour cause EXTERNE (brut, machine, planning, autre outillage — sauf
+       conclusion explicite de casse / hors tolérance) ; un ancien arrêt « autre » ou de
+       motif non reconnu sans sortie de tolérance mesurée (il est signalé à clarifier). */
+    if(etat.situation === "termine" && !technique) return;
+    if(etat.resultats === "a_completer" && !technique) return;
     const st = essaiStats(sc, es);
+    if(!technique){
+      if(etat.situation !== "interrompu") return;                      // essai en cours : il ne condamne personne
+      if(MOTIFS_INTERRUPTION_EXTERNE.includes(etat.motifInterruption)) return;   // cause externe
+      if(!st.anyBad) return;                                            // motif « autre » / non reconnu : rien de mesuré
+    }
     const insuffisant = (st.logementProgress || []).some(lp =>
       lp.target !== null && (lp.lastPiece ?? 0) < lp.target);
     if(insuffisant) preuves.push("essai « " + (es.titre || "sans titre") + " » arrêté avant sa charnière");
   });
   const list = (sc.essais || []).map(e => essaiStats(sc, e));
-  const enCours = list.some(s => s.status === "pending");
+  /* une campagne dont un essai attend encore ses résultats n'est pas terminée. v4.176 (passe
+     corrective du Lot 1) — ni celle dont un essai est encore « ⚠ À clarifier » : sa fin réelle
+     n'est pas tranchée, elle ne peut pas servir à déclarer « terminée sans un seul essai
+     conforme ». Le tampon reste possible sur l'autre preuve (essai arrêté avant sa charnière),
+     et le signalement dit ce qu'il reste à clarifier. */
+  const enCours = list.some(s => s.status === "pending" || s.status === "a_completer" || s.ambigue);
   if(list.length && !enCours && list.some(s => s.status === "bad") && !list.some(s => s.status === "ok")){
     preuves.push("campagne terminée sans un seul essai conforme");
   }
@@ -7737,6 +8198,7 @@ function atelierHTML(){
       <div>
         <div class="at-titre">${escapeAttr(essai.titre)}</div>
         <div class="at-sous">${escapeAttr(sc.name)} — tolérance ${fmt(parseFloat(limiteDe(sc)),3)}</div>
+        ${prog && prog.dernierePieceMesuree !== null ? `<div class="at-sous" id="atTenue">Tenue : <b>${escapeAttr(prog.tenueTexte)}</b> · dernière mesurée : ${prog.dernierePieceMesuree}</div>` : ""}
       </div>
       <button class="ghost at-close" id="atelierClose">Fermer</button>
     </div>
@@ -8232,8 +8694,13 @@ function charniereReelle(sc, logementId){
        une borne inférieure : l'arrêt pour casse/brut/incident est la preuve que la
        durée de vie s'arrête là où le terrain l'a arrêtée. Avant, il remontait la
        moyenne SANS lever l'alerte (borneInf restait vrai) — l'écart charnière
-       restait invisible et le coût réel avec. */
-    if(es.cloture && es.cloture.motif && !echec) echec = true;
+       restait invisible et le coût réel avec.
+       v4.176 (Lot 1) — la borne ne se lève que sur une preuve TECHNIQUE : une sortie de
+       tolérance mesurée (ci-dessus), ou un arrêt / une conclusion de type casse, usure
+       prématurée, hors tolérance (anciens cloture.motif techniques compris). Une fin
+       normale, un arrêt pour brut, machine ou planning ne dit rien de la tenue de l'outil :
+       la vie observée reste une BORNE INFÉRIEURE (« au moins N pièces »). */
+    if(essaiFinTechnique(essaiEtatResolve(sc, es))) echec = true;
     // sortie de tolerance des le premier prelevement : la duree de vie observee est nulle,
     // il faut le voir plutot que d'ignorer l'essai en silence
     if(derniereConforme !== null || echec){
@@ -9260,7 +9727,8 @@ function rendreComparaison(){
     : `Deux <b>scénarios différents</b> — comparez la dérive et le niveau des courbes, chacun avec sa propre tolérance.`;
 
   const stA = essaiStats(A.sc, A.es), stB = essaiStats(B.sc, B.es);
-  const statutTxt = st => st.status === "ok" ? "✓ Conforme" : st.status === "bad" ? "✗ Non conforme" : st.status === "arrete" ? "⏹ " + st.raison : "En cours — " + st.raison;
+  /* v4.176 (Lot 1) — les sept statuts, une seule source ; le texte (motif, précision) est échappé */
+  const statutTxt = st => escapeAttr((st.status === "arrete" ? "⏹ " : st.status === "ok" ? "✓ " : st.status === "bad" ? "✗ " : "") + essaiStatutTexte(st));
   // v4.28 : noms actuels des logements, pas les noms figés à l'essai
   const plaquettesDe = (sc, es) => logementsSuivis(es).map(lp => {
     const n = nomLogementActuel(sc, lp);
@@ -10396,6 +10864,7 @@ function scenarioBlockHTML(sc, interactive){
         <span><b>${stats.essaisCount}</b> essai${stats.essaisCount>1?"s":""} enregistré${stats.essaisCount>1?"s":""}</span>
         <span><b>${stats.badCount}</b> non conforme${stats.badCount>1?"s":""}</span>
         ${stats.arreteCount ? `<span><b>${stats.arreteCount}</b> arrêté${stats.arreteCount>1?"s":""} avant charnière</span>` : ""}
+        ${stats.termineCount ? `<span title="Terminés sans être validés ni en échec : résultats ou conclusion technique à compléter, ou tenue partielle constatée. Ils ne comptent ni dans le protocole 5×, ni comme échec."><b>${stats.termineCount}</b> terminé${stats.termineCount>1?"s":""} — résultats ou conclusion à compléter</span>` : ""}
         <span><b>${stats.rate === null ? "—" : fmt(stats.rate,0)+" %"}</b> de prélèvements hors tolérance (tous essais)</span>
       </div>
     </div>
@@ -11698,25 +12167,26 @@ document.addEventListener("change", (e) => {
 
 function essaiCardHTML(sc, essai, interactive){
   const es = essaiStats(sc, essai);
-  const badgeClass = es.status === "ok" ? "ok" : es.status === "bad" ? "risk" : es.status === "arrete" ? "arrete" : "pending";
-  const badgeText = es.status === "ok" ? "✓ Conforme"
-    : es.status === "bad" ? "✗ Non conforme — " + es.raison
-    : es.status === "arrete" ? "⏹ " + es.raison
-    : "En cours — " + es.raison;
+  /* v4.176 (Lot 1) — le badge suit les sept statuts (une seule source), le bouton dit l'état
+     réel de l'essai, et un essai ambigu est signalé sans être réécrit. */
+  const badgeClass = essaiBadgeClasse(es.status);
+  const badgeText = escapeAttr(essaiBadgeTexte(es));
+  const etatBtn = essaiEtatBouton(es);
+  const clarBadge = es.ambigue ? `<span class="status-badge aclarer" title="${escapeAttr(es.ambiguite.raison)}">⚠ À clarifier</span>` : "";
 
   const head = interactive ? `
     <input class="cell ref essai-titre" data-id="${sc.id}" data-essai="${essai.id}" data-field="titre" value="${escapeAttr(essai.titre)}">
     <input class="cell" data-id="${sc.id}" data-essai="${essai.id}" data-field="date" type="date" min="2025-01-01" max="2035-12-31" value="${essai.date ?? ""}">
     <select class="cell log-equipe" data-id="${sc.id}" data-essai="${essai.id}" data-field="equipe">${equipeOptions(essai.equipe)}</select>
     <input class="cell ref" data-id="${sc.id}" data-essai="${essai.id}" data-field="operateur" value="${escapeAttr(essai.operateur)}" placeholder="Opérateur">
-    <span class="status-badge ${badgeClass}">${badgeText}</span>
-    <button class="ghost small essai-cloture" data-id="${sc.id}" data-essai="${essai.id}" title="${essai.cloture ? "Modifier le motif ou réouvrir cet essai arrêté" : "Clôturer cet essai — arrêt anticipé avant la charnière (casse, brut, incident...)"}">${essai.cloture ? "⏹ Arrêté" : "⏹ Clôturer"}</button>
+    <span class="status-badge ${badgeClass}">${badgeText}</span>${clarBadge}
+    <button class="ghost small essai-cloture${es.ambigue ? " essai-cloture-clar" : ""}" data-id="${sc.id}" data-essai="${essai.id}" title="${escapeAttr(etatBtn.titre)}">${etatBtn.lib}</button>
     <button class="ghost small essai-reattribue" data-id="${sc.id}" data-essai="${essai.id}" title="Déplacer cet essai vers n'importe quel scénario de la même machine (autre OP ou autre référence compris) — l'essai voyage entier, l'origine reste tracée">⇄ Réattribuer</button>
     <button class="log-del essai-del" data-id="${sc.id}" data-essai="${essai.id}">✕ Essai</button>
   ` : `
     <span class="sc-name-print" style="font-size:14px;">${escapeAttr(essai.titre)}</span>
     <span class="essai-meta-print">${essai.date || "—"} · ${essai.equipe || "—"} · ${escapeAttr(essai.operateur) || "—"}</span>
-    <span class="status-badge ${badgeClass}">${badgeText}</span>
+    <span class="status-badge ${badgeClass}">${badgeText}</span>${clarBadge}
   `;
 
   const butRow = interactive
@@ -11913,6 +12383,7 @@ function essaiCardHTML(sc, essai, interactive){
       </div>
       ${addPrelBtn}
       <div class="essai-progress-multi">${progressRows || ""}</div>
+      ${essaiEtatBlocHTML(sc, essai, es)}
       ${conclRow}
       ${interactive ? photosHTML(sc, essai) : ""}
       ${interactive ? marpossHTML(sc, essai) : ""}
@@ -11933,7 +12404,7 @@ function essaiCardHTML(sc, essai, interactive){
       <summary>
         <span class="essai-tile-title">${escapeAttr(essai.titre || "Essai")}</span>
         ${tileMeta ? `<span class="essai-tile-meta">${escapeAttr(tileMeta)}</span>` : ""}
-        <span class="status-badge ${badgeClass}">${badgeText}</span>
+        <span class="status-badge ${badgeClass}">${badgeText}</span>${clarBadge}
       </summary>
       <div class="essai-body">${body}</div>
     </details>
@@ -15086,6 +15557,7 @@ function attachDetailHandlers(sc){
         params: { logements: snapshotLogements(sc) },
         marposs: { debut:"", fin:"", releves:[] },
         photos: [],
+        situation:"en_cours", resultats:"", conclusionTech:"", reserves:"", motifInterruption:"", detailInterruption:"", dateInterruption:"",
         prelevements: [],
         modifieLe: new Date().toISOString() });
       essaisOuverts.add(sc.id + "|" + nouvelId);
@@ -15190,6 +15662,7 @@ function attachDetailHandlers(sc){
         params: { logements: snapshotLogements(sc) },
         marposs: { debut:"", fin:"", releves:[] },
         photos: [],
+        situation:"en_cours", resultats:"", conclusionTech:"", reserves:"", motifInterruption:"", detailInterruption:"", dateInterruption:"",
         prelevements: [],
         modifieLe: new Date().toISOString() });
       // le nouvel essai s'ouvre deplie (saisie immediate) ; les autres restent en tuile
@@ -15395,7 +15868,8 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
     });
   });
 
-  /* v4.25 — clôture d'essai (arrêt anticipé) */
+  /* v4.25 → v4.176 (Lot 1) : le bouton d'état d'un essai (terminer, interrompre, préciser,
+     clarifier) ouvre le panneau des trois dimensions — jamais une clôture forcée */
   root.querySelectorAll(".essai-cloture").forEach(el => {
     el.addEventListener("click", () => {
       clotureCtx = { scId: el.getAttribute("data-id"), essaiId: el.getAttribute("data-essai") };
@@ -17030,6 +17504,13 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.176.0", date:"02/12/2026", points:[
+    "<b>Essais fidèles au terrain (Lot 1)</b> : l'état d'un essai se règle en trois choix indépendants — la <b>situation physique</b> (En cours · Terminé · Interrompu), la <b>disponibilité des résultats</b> (à compléter · complets) et la <b>conclusion technique</b> avec ses réserves. « Terminé » est une fin normale : aucun motif d'incident n'est demandé. Le motif ne se choisit que pour « Interrompu », et rien n'est pré-coché (un arrêt pour brut n'est jamais écrit « casse »).",
+    "<b>Terminer ou interrompre un essai ne touche plus à la charnière cible</b> : la charnière du scénario et celle des conditions d'essai restent intactes (l'ancienne case « aligner la charnière sur le réel » est retirée). Les prélèvements restent intacts, et l'essai peut toujours revenir « En cours ».",
+    "<b>Trois repères de pièces, jamais confondus</b> : dernière pièce mesurée · dernière pièce conforme · 1re pièce hors seuil. La tenue est toujours bornée : « au moins 50 pièces ». Avec plusieurs logements suivis, elle se dit logement par logement.",
+    "<b>Un essai terminé n'est plus écrit « en cours »</b> : il s'affiche « Terminé · résultats à compléter », « Terminé · tenue partielle » ou « Interrompu » sur sa fiche, dans les rapports, la frise des essais et l'A4 Mission, et il quitte le bandeau de reprise. Il ne compte ni comme conforme ni comme non conforme tant que ses résultats ne sont pas complets.",
+    "<b>Anciens essais clarifiés sans rien perdre</b> : un essai fermé en « autre » ou sans fin claire porte « ⚠ À clarifier » et dit pourquoi. Préciser son état archive l'état d'origine sur l'essai et trace la clarification (qui, quand). Le scénario ne passe hors course que sur preuve technique (casse, usure, sortie de tolérance mesurée) — jamais sur une fin normale, un problème de brut, de machine ou de planning."
+  ]},
   { version:"4.175.0", date:"02/12/2026", points:[
     "<b>Export &amp; restauration complets (Lot 0)</b> : l'export JSON inclut désormais les 12 jeux partagés (specs usine, livraisons, catalogue, plan, consommations, réglages), les pièces jointes et les textes complets des programmes CN ; la restauration et le rechargement à froid restituent l'ensemble à l'identique.",
     "<b>Isolement DEV renforcé</b> : les photos envoyées depuis DEV sont rangées sous préfixe dédié et aucune suppression DEV ne peut atteindre une photo PROD ; l'outil Checkup détecte l'environnement et bloque toute écriture vers le journal PROD hors production."
@@ -18096,7 +18577,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.175.0";
+const TOOL_VERSION = "4.176.0";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -18558,8 +19039,11 @@ function renderVisite(){
     h += `<table class="simul-table"><thead><tr><th>Date</th><th>Essai</th><th>Poste</th><th>Auteur</th><th>Résultat</th></tr></thead><tbody>`;
     d.essais.forEach(e => {
       const cls = e.etat === "ok" ? "val" : e.etat === "bad" ? "" : "attente";
-      const lab = e.etat === "ok" ? "Conforme" : e.etat === "bad" ? "Non conforme" : e.etat === "arrete" ? "Arrêté" : "En cours";
-      h += `<tr><td class="mono">${escapeAttr(fr(e.date))}</td><td>${escapeAttr(e.titre)}</td><td>${escapeAttr(e.ligne)} · ${escapeAttr(e.opCode)}</td><td>${escapeAttr(e.auteur || "—")}</td><td><span class="pc-stat ${cls}">${escapeAttr(lab)}${e.raison && e.etat !== "ok" ? " — " + escapeAttr(e.raison) : ""}</span></td></tr>`;
+      /* v4.176 (Lot 1) — les essais terminés non validés et les essais à clarifier se disent */
+      const lab = e.ambigue ? "⚠ À clarifier" : e.etat === "ok" ? "Conforme" : e.etat === "bad" ? "Non conforme"
+        : e.etat === "arrete" ? "Arrêté" : (ESSAI_STATUTS_LIBELLES[e.etat] || "En cours");
+      const complement = e.ambigue ? e.ambiguiteRaison : (e.raison && e.etat !== "ok" ? e.raison : "");
+      h += `<tr><td class="mono">${escapeAttr(fr(e.date))}</td><td>${escapeAttr(e.titre)}</td><td>${escapeAttr(e.ligne)} · ${escapeAttr(e.opCode)}</td><td>${escapeAttr(e.auteur || "—")}</td><td><span class="pc-stat ${cls}">${escapeAttr(lab)}${complement ? " — " + escapeAttr(complement) : ""}</span></td></tr>`;
     });
     h += `</tbody></table>`;
     if(d.essaisOk.length) h += `<p class="panel-hint">Conforme(s) : ${d.essaisOk.length} — chaque essai conforme compte pour le protocole (répété 5×, validé 5× et viable éco → production).</p>`;
@@ -21811,18 +22295,41 @@ function memoireNorm(t){ return String(t == null ? "" : t).replace(/\s+/g, " ").
 function memoireEssais(arbre){
   const out = [];
   (arbre || lignes).forEach(l => (l.references || []).forEach(r => (r.ops || []).forEach(o => (o.scenarios || []).forEach(sc => (sc.essais || []).forEach(es => {
-    const c = es.cloture || {};
+    /* v4.176 (Lot 1) — la mémoire garde les trois dimensions d'un essai (situation, résultats,
+       conclusion technique, réserves, motif d'interruption, ambiguïté), la tenue bornée et
+       l'origine archivée d'un essai clarifié : l'ancienne clôture reste lisible, elle n'est
+       plus confondue avec l'état actuel. */
+    const etat = essaiEtatResolve(sc, es);
+    let st = null;
+    try{ st = essaiStats(sc, es); }catch(err){ st = null; }
+    const orig = es.origineLegacy || {};
     out.push({ ligne: l.nom || "", reference: r.nom || "", op: o.nom || "", scenario: sc.name || sc.nom || "", scenarioId: sc.id || "",
       statut: sc.statut || "", statutMotif: sc.statutMotif || "",
       essaiId: es.id, titre: es.titre || "", date: es.date || "", operateur: es.operateur || "", equipe: es.equipe || "",
       releves: (es.prelevements || []).length,
       but: es.but || "", observations: es.observations || "", conclusion: es.conclusion || "",
-      arretMotif: c.motif ? libelleMotifArret(c.motif) : "", arretDate: c.date || "", arretDetail: c.detail || "" });
+      arretMotif: etat.motifInterruption ? libelleMotifArret(etat.motifInterruption) : "",
+      arretDate: etat.dateInterruption || "", arretDetail: etat.detailInterruption || "",
+      situation: ESSAI_SITUATIONS_LIBELLES[etat.situation] || etat.situation || "",
+      resultats: etat.resultats === "a_completer" ? "À compléter" : etat.resultats === "complets" ? "Complets" : "",
+      conclusionTech: etat.conclusionTech ? (CONCLUSIONS_ESSAI[etat.conclusionTech] || etat.conclusionTech) : "",
+      reserves: etat.reserves || "",
+      statutEssai: st ? essaiStatutTexte(st) : "",
+      ambiguite: (st && st.ambigue) ? "⚠ À clarifier — " + st.ambiguite.raison : "",
+      tenue: st ? st.tenueTexte : "", reperes: st ? essaiReperesTexte(st) : "",
+      origine: essaiOrigineTexte(es),
+      // textes de l'origine archivée : un texte conservé dans l'archive n'est pas « perdu »
+      origineTextes: [orig.cloture && orig.cloture.detail, orig.observations, orig.conclusion].filter(Boolean).join(" "),
+      clarification: es.clarification
+        ? [es.clarification.faitLe ? "clarifié le " + String(es.clarification.faitLe).slice(0, 10).split("-").reverse().join("/") : "",
+          es.clarification.par ? "par " + es.clarification.par : "", es.clarification.note || ""].filter(Boolean).join(" · ")
+        : "" });
   })))));
   return out;
 }
 function memoireADuTexte(e){
-  return !!(String(e.but).trim() || String(e.observations).trim() || String(e.conclusion).trim() || String(e.arretDetail).trim() || String(e.statutMotif).trim());
+  return !!(String(e.but).trim() || String(e.observations).trim() || String(e.conclusion).trim() || String(e.arretDetail).trim()
+    || String(e.reserves || "").trim() || String(e.statutMotif).trim());
 }
 /* les copies de ce navigateur : points de reprise automatiques + sauvegarde avant le dernier geste risqué */
 function memoireSnapshots(){
@@ -21847,8 +22354,9 @@ function memoireTextesRetrouves(snaps){
       if(texte.length < 4) return;
       const cur = actuel[e.essaiId];
       if(cur && memoireNorm(cur[champ]).indexOf(memoireNorm(texte)) > -1) return;
-      /* déjà contenu ailleurs dans l'essai (ex. restauré dans un autre champ) : pas perdu */
-      if(cur && memoireNorm([cur.but, cur.observations, cur.conclusion, cur.arretDetail].join(" ")).indexOf(memoireNorm(texte)) > -1) return;
+      /* déjà contenu ailleurs dans l'essai (ex. restauré dans un autre champ) : pas perdu.
+         v4.176 : un texte conservé dans l'archive d'origine d'un essai clarifié non plus. */
+      if(cur && memoireNorm([cur.but, cur.observations, cur.conclusion, cur.arretDetail, cur.origineTextes].join(" ")).indexOf(memoireNorm(texte)) > -1) return;
       const cle = e.essaiId + "|" + champ + "|" + memoireNorm(texte);
       if(vus.has(cle)) return;
       vus.add(cle);
@@ -21875,8 +22383,11 @@ function memoireRestaurerTexte(essaiId, champ, texte){
 function memoireCSV(essais){
   const cell = v => { const x = String(v == null ? "" : v).replace(/\r?\n/g, " ⏎ "); return /[";]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
   const L = ["sep=;", "Mémoire des essais - " + new Date().toLocaleDateString("fr-FR"), "",
-    ["Ligne", "Référence", "OP", "Scénario", "Statut du scénario", "Motif du scénario", "Essai", "Date", "Opérateur", "Équipe", "Relevés", "Objectif", "Observations", "Conclusion", "Arrêt", "Date d'arrêt", "Détail de l'arrêt"].join(";")];
-  (essais || memoireEssais()).forEach(e => L.push([e.ligne, e.reference, e.op, e.scenario, e.statut, e.statutMotif, e.titre, e.date, e.operateur, e.equipe, e.releves, e.but, e.observations, e.conclusion, e.arretMotif, e.arretDate, e.arretDetail].map(cell).join(";")));
+    ["Ligne", "Référence", "OP", "Scénario", "Statut du scénario", "Motif du scénario", "Essai", "Date", "Opérateur", "Équipe", "Relevés", "Objectif", "Observations", "Conclusion", "Arrêt", "Date d'arrêt", "Détail de l'arrêt",
+     "Situation", "Résultats", "Conclusion technique", "Réserves", "Statut de l'essai", "À clarifier", "Tenue", "Repères pièces", "Origine conservée", "Clarification"].join(";")];
+  /* v4.176 (Lot 1) : les trois dimensions, la tenue bornée, l'ambiguïté et l'origine archivée partent dans le CSV */
+  (essais || memoireEssais()).forEach(e => L.push([e.ligne, e.reference, e.op, e.scenario, e.statut, e.statutMotif, e.titre, e.date, e.operateur, e.equipe, e.releves, e.but, e.observations, e.conclusion, e.arretMotif, e.arretDate, e.arretDetail,
+    e.situation, e.resultats, e.conclusionTech, e.reserves, e.statutEssai, e.ambiguite, e.tenue, e.reperes, e.origine, e.clarification].map(cell).join(";")));
   return "\uFEFF" + L.join("\r\n");
 }
 function memoireCorpsHTML(filtre, seulementNotes){
@@ -21887,18 +22398,27 @@ function memoireCorpsHTML(filtre, seulementNotes){
   retrouves.forEach(t => { (parEssai[t.essaiId] = parEssai[t.essaiId] || []).push(t); });
   const orphelins = retrouves.filter(t => !t.essaiExiste);
   const bloc = (t, v) => String(v || "").trim() ? `<div style="margin:4px 0;"><span style="font-size:12px; color:var(--ink-soft);">${t}</span><div style="white-space:pre-wrap;">${escapeAttr(v)}</div></div>` : "";
-  const texteEssai = e => [e.ligne, e.reference, e.op, e.scenario, e.titre, e.but, e.observations, e.conclusion, e.arretDetail, e.arretMotif, e.statutMotif, e.operateur].join(" ");
+  const texteEssai = e => [e.ligne, e.reference, e.op, e.scenario, e.titre, e.but, e.observations, e.conclusion, e.arretDetail, e.arretMotif, e.statutMotif, e.operateur,
+    e.situation, e.resultats, e.conclusionTech, e.reserves, e.ambiguite, e.tenue, e.origine, e.clarification].join(" ");
   const liste = tous.filter(e => (!seulementNotes || memoireADuTexte(e) || (parEssai[e.essaiId] || []).length) && (!q || memoireNorm(texteEssai(e)).indexOf(q) > -1));
   const sansNote = tous.filter(e => !memoireADuTexte(e)).length;
   const carte = e => {
     const rec = parEssai[e.essaiId] || [];
+    /* v4.176 (Lot 1) — l'état de l'essai en clair : situation · résultats · conclusion technique */
+    const etatLigne = [e.situation, e.resultats, e.conclusionTech].filter(Boolean).join(" · ");
     return `<div class="mem-essai" style="border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; margin:8px 0;">
       <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;"><b>${escapeAttr(e.titre || "Essai")}</b>
         <span style="font-size:12.5px; color:var(--ink-soft);">${escapeAttr(e.date || "sans date")}${e.operateur ? " · " + escapeAttr(e.operateur) : ""}${e.equipe ? " · " + escapeAttr(e.equipe) : ""} · ${e.releves} relevé(s)</span></div>
       <div style="font-size:12.5px; color:var(--ink-soft);">${escapeAttr(e.ligne)} › ${escapeAttr(e.reference)} › ${escapeAttr(e.op)} › ${escapeAttr(e.scenario)}${e.statut ? " · " + escapeAttr(e.statut) : ""}</div>
+      ${etatLigne ? `<div style="font-size:12.5px; color:var(--ink-soft); margin-top:4px;">État : <b>${escapeAttr(etatLigne)}</b>${e.statutEssai ? " — " + escapeAttr(e.statutEssai) : ""}</div>` : ""}
+      ${e.ambiguite ? `<div style="font-size:12.5px; color:var(--amber); font-weight:600; margin-top:2px;">${escapeAttr(e.ambiguite)}</div>` : ""}
       ${bloc("Objectif", e.but)}${bloc("Observations", e.observations)}${bloc("Conclusion", e.conclusion)}
       ${e.arretMotif ? bloc("Arrêt — " + escapeAttr(e.arretMotif) + (e.arretDate ? " le " + escapeAttr(e.arretDate.split("-").reverse().join("/")) : ""), e.arretDetail || "(pas de détail)") : ""}
       ${bloc("Motif du scénario", e.statutMotif)}
+      ${bloc("Réserves", e.reserves)}
+      ${e.tenue ? bloc("Tenue", e.tenue + " — " + e.reperes) : ""}
+      ${bloc("Origine conservée (avant clarification)", e.origine)}
+      ${bloc("Clarification", e.clarification)}
       ${memoireADuTexte(e) ? "" : `<div style="color:#999; font-style:italic;">Aucune note saisie sur cet essai.</div>`}
       ${rec.map(t => `<div style="margin-top:8px; padding:8px 10px; background:#fff7e6; border:1px solid #f0c36d; border-radius:6px;"><div style="font-size:12px; color:#8a5a00;">⟲ Texte retrouvé (${escapeAttr(t.libelle)}) — ${escapeAttr(t.source)}</div>
           <div style="white-space:pre-wrap;">${escapeAttr(t.texte)}</div>
@@ -24427,8 +24947,14 @@ function planChronologieEssais(){
         ligne: l.nom || "?", ligneId: l.id, ref: r.nom || "?", opCode: op.opCode || op.nom || "?",
         scenario: sc.name || "Sans nom", scenarioId: sc.id, baseline: !!sc.baseline,
         statutScenario: sc.statut || "essai",
-        etat: st.status, raison: st.raison, motif: (es.cloture && es.cloture.motif) || "",
-        motifLibelle: (es.cloture && es.cloture.motif) ? libelleMotifArret(es.cloture.motif) : "",
+        etat: st.status, raison: st.raison,
+        /* v4.176 (Lot 1) — le motif et l'ambiguïté se lisent sur l'état RÉSOLU de l'essai : un
+           ancien arrêt clarifié en « fin normale » n'est plus listé comme arrêté. */
+        motif: st.motifInterruption || "",
+        motifLibelle: st.motifInterruption ? libelleMotifArret(st.motifInterruption) : "",
+        libelle: ["a_completer", "partiel", "termine"].includes(st.status) ? essaiStatutTexte(st) : "",
+        ambigue: st.ambigue, ambiguiteRaison: st.ambigue ? st.ambiguite.raison : "",
+        tenueTexte: st.tenueTexte,
         prelevements: (es.prelevements || []).length,
         horsCourse: !!scenarioEchec(sc)
       });
@@ -24591,8 +25117,14 @@ function planCoutCible(coutActuel, prixA, prixCible, viePct){
    a fait quoi (Benjamin et Matis, pour justifier le travail dans la
    hiérarchie). Le tableau reste la source : la frise est une vue. */
 function planChronologieHTML(chrono){
+  /* v4.176 (Lot 1) — les essais terminés sans être validés (résultats ou conclusion à
+     compléter, tenue partielle) ont leur couleur : ils ne sont plus « en cours » sur la frise. */
   const etats = { ok: { c: "var(--green)", l: "conforme" }, bad: { c: "var(--red)", l: "non conforme" },
-                  arrete: { c: "var(--amber)", l: "arrêté" }, pending: { c: "var(--gray-300)", l: "en cours" } };
+                  arrete: { c: "var(--amber)", l: "arrêté" }, pending: { c: "var(--gray-300)", l: "en cours" },
+                  a_completer: { c: "var(--blue)", l: "terminé — résultats ou conclusion à compléter" },
+                  partiel: { c: "var(--blue)", l: "terminé — résultats ou conclusion à compléter" },
+                  termine: { c: "var(--blue)", l: "terminé — résultats ou conclusion à compléter" } };
+  const legendeCles = ["ok", "bad", "arrete", "a_completer", "pending"];
   const W = 720, H = 96, mg = 16, md = 16, mt = 30;
   const iw = W - mg - md;
   const dates = chrono.essais.map(e => e.date).filter(Boolean).sort();
@@ -24624,7 +25156,7 @@ function planChronologieHTML(chrono){
     </svg>`;
   }
   /* la légende des états */
-  const legende = Object.keys(etats).map(k =>
+  const legende = legendeCles.map(k =>
     `<span class="pc-leg"><i style="background:${etats[k].c}"></i>${etats[k].l}</span>`).join("");
   /* le tableau des essais : c'est là que le chiffre est justifiable */
   const lignesEssais = chrono.essais.slice().reverse().map(e => `
@@ -24634,7 +25166,7 @@ function planChronologieHTML(chrono){
       <td>${escapeAttr(e.scenario)}${e.baseline ? ' <span class="statut-pill serie">base</span>' : ""}</td>
       <td>${escapeAttr(e.titre)}</td>
       <td>${escapeAttr(e.auteur || "—")}</td>
-      <td>${e.motifLibelle ? `<span style="color:var(--amber);">${escapeAttr(e.motifLibelle)}</span>` : escapeAttr(e.raison || "—")}</td>
+      <td>${e.ambigue ? `<span style="color:var(--amber); font-weight:600;">⚠ À clarifier</span> — ${escapeAttr(e.ambiguiteRaison)}` : e.motifLibelle ? `<span style="color:var(--amber);">${escapeAttr(e.motifLibelle)}</span>` : escapeAttr(e.libelle || e.raison || "—")}</td>
       <td class="mono">${e.prelevements}</td>
     </tr>`).join("");
   const auteurs = chrono.auteurs.map(a => `<li><b>${escapeAttr(a.nom)}</b><span>${a.nb} essai${a.nb > 1 ? "s" : ""}</span></li>`).join("");
@@ -25714,7 +26246,8 @@ function essaisRecents(n){
         (o.scenarios || []).forEach(sc => {
           (sc.essais || []).forEach(es => {
             out.push({ date: es.date || "", ligne: l.nom || "", opCode: o.opCode || o.nom || "",
-                       scNom: sc.name || "", titre: es.titre || "", statut: (essaiStats(sc, es) || {}).status || "pending" });
+                       scNom: sc.name || "", titre: es.titre || "", statut: (essaiStats(sc, es) || {}).status || "pending",
+                       ambigue: !!(essaiStats(sc, es) || {}).ambigue });   // v4.176 : un essai à clarifier se dit
           });
         });
       });
@@ -25741,7 +26274,11 @@ function missionA4HTML(){
       `<span class="m4-stat">${statutTxt}</span></div>`;
   }).join("");
   const essaisRows = essaisRecents(8).map(e => {
-    const stTxt = e.statut === "ok" ? "conforme" : e.statut === "bad" ? "non conforme" : e.statut === "arrete" ? "arrêté" : "en cours";
+    const stTxt = e.ambigue ? "à clarifier"
+      : e.statut === "ok" ? "conforme" : e.statut === "bad" ? "non conforme" : e.statut === "arrete" ? "arrêté"
+      : ["a_completer", "partiel", "termine"].includes(e.statut)
+        ? "terminé" + (e.statut === "a_completer" ? ", résultats à compléter" : e.statut === "partiel" ? ", tenue partielle" : "")
+        : "en cours";
     return `<div class="m4-row"><span class="m4-date">${escapeAttr(e.date || "—")}</span>` +
       `<span class="m4-titre">${escapeAttr(e.ligne)} · ${escapeAttr(e.opCode)} — ${escapeAttr(e.scNom)} · ${escapeAttr(e.titre)}</span>` +
       `<span class="m4-stat${e.statut === "bad" ? " bad" : ""}">${stTxt}</span></div>`;
@@ -26035,78 +26572,202 @@ function renderCopieOutilsPanel(){
   });
 }
 
-/* ---- v4.25 — clôture d'un essai arrêté avant sa charnière (casse, brut, incident) ----
-   Le statut d'un essai est CALCULÉ : sans ça, un essai arrêté net (insert cassé sans
-   sortie de tolérance mesurée) restait "en cours — X pièces à saisir" pour toujours et
-   re-remplissait le bandeau de reprise. La clôture pose une décision de record : le
-   statut devient "arrêté", il sort du protocole 5× et de la reprise, et le rapport
-   d'essai le documente avec le motif. Réouvrable : la donnée n'est jamais perdue. */
+/* ---- v4.176 (Lot 1) — L'ÉTAT D'UN ESSAI : terminer, interrompre, préciser ----
+   (remplace la clôture « arrêt anticipé avec motif obligatoire » de la v4.25)
+   Trois blocs indépendants, pour Benjamin comme pour Matis au poste :
+   1. la situation physique — En cours / Terminé / Interrompu (gros boutons, 1 tap en Mode
+      Atelier). « Terminé » est une fin normale : AUCUN motif d'incident n'est demandé ni
+      enregistré. Le motif d'interruption ne se déplie que pour « Interrompu », et rien
+      n'est pré-coché : une casse ne se déduit jamais d'un arrêt ;
+   2. la disponibilité des résultats — À compléter / Complets (suggestion visible quand
+      on termine, modifiable ; jamais posée sans validation) ;
+   3. la conclusion technique, ses réserves, la date de fin.
+   Terminer ou interrompre un essai ne modifie JAMAIS la charnière cible du scénario ni
+   celle des conditions d'essai : l'ancienne case « aligner la charnière sur le réel » est
+   retirée. Un essai ancien ambigu est clarifié sans perte : son état d'origine est archivé
+   (origineLegacy) et la clarification tracée. Réouvrable à tout moment : « En cours ».
+   v4.176 (passe corrective du Lot 1) :
+   - « Enregistrer » sans aucun changement (et sans note) n'écrit rien : le signalement
+     « ⚠ À clarifier » n'est pas consommé, aucun archivage ni traçage ; l'aperçu montre
+     l'état qui sera RÉELLEMENT écrit ;
+   - « En cours » est l'état neutre : la date de fin et le choix de résultats repartent vides ;
+   - la date d'interruption n'est pré-remplie (aujourd'hui) que pour un NOUVEL arrêt, jamais
+     pour un ancien arrêt qui n'en portait pas (aucune date n'est inventée). */
 function renderCloturePanel(){
   const wrap = document.getElementById("cloturePanel");
   if(!wrap || wrap.hidden) return;
   const sc = data.find(s => s.id === (clotureCtx && clotureCtx.scId));
   const es = sc && (sc.essais || []).find(e => e.id === (clotureCtx && clotureCtx.essaiId));
   if(!es){ fermerPanneaux(); return; }
-  const c = es.cloture || {};
-  const options = MOTIFS_ARRET.map(([v, l]) => `<option value="${v}" ${c.motif === v ? "selected" : ""}>${escapeAttr(l)}</option>`).join("");
-  /* v4.101 — si la charnière n'est pas atteinte, la clôture peut ALIGNER le scénario
-     sur le réel : les logements suivis par cet essai portent leur charnière à la
-     dernière pièce atteinte. C'est un geste explicite (case cochée par défaut),
-     pas une réécriture silencieuse — l'essai clôturé reste la trace du pourquoi. */
-  const insuffisants = logementsSuivis(es).map(lp => {
-    const target = parseFloat(lp.charniere);
-    const last = lastPieceLogement(es, lp.logementId);
-    return { lp, target, last, ok: !isNaN(target) && last !== null && last < target };
-  }).filter(x => x.ok);
-  const ajusterLabel = insuffisants.map(x => {
-    const nom = nomLogementActuel(sc, x.lp);
-    return (nom.outilNumero || "?") + " " + (nom.logementNom || "") + " → " + x.last + " p (au lieu de " + x.target + ")";
-  }).join(", ");
+  const st = essaiStats(sc, es);
+  const amb = st.ambiguite;
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  /* l'état du formulaire : ce que l'essai EST (champs explicites, ou déduction de l'ancien
+     format). Rien n'est écrit tant que la personne ne valide pas. */
+  const form = { situation: SITUATIONS_ESSAI.includes(st.situation) ? st.situation : "en_cours",
+    resultats: st.resultats || "", conclusionTech: st.conclusionTech || "",
+    motifInterruption: st.motifInterruption || "" };
+  const optionsMotif = `<option value="" ${form.motifInterruption ? "" : "selected"}>— choisir le motif —</option>` +
+    MOTIFS_ARRET_GROUPES.map(([lib, liste]) => `<optgroup label="${escapeAttr(lib)}">` +
+      liste.map(([v, l]) => `<option value="${v}" ${form.motifInterruption === v ? "selected" : ""}>${escapeAttr(l)}</option>`).join("") + "</optgroup>").join("");
+  const optionsConclusion = `<option value="" ${form.conclusionTech ? "" : "selected"}>${escapeAttr(CONCLUSIONS_ESSAI[""])}</option>` +
+    Object.keys(CONCLUSIONS_ESSAI).filter(v => v).map(v => `<option value="${v}" ${form.conclusionTech === v ? "selected" : ""}>${escapeAttr(CONCLUSIONS_ESSAI[v])}</option>`).join("");
+  const suivi = logementsSuivis(es);
+  const charnieresTxt = suivi.map(lp => {
+    const n = nomLogementActuel(sc, lp);
+    return (n.outilNumero || "?") + " " + (n.logementNom || "") + " " + (lp.charniere === "" || lp.charniere == null ? "—" : lp.charniere) + " p";
+  }).join(" · ");
+  /* ce que l'essai portait avant clarification — rappelé, jamais modifié ici */
+  const origineTxt = essaiOrigineTexte(es) || [
+    es.cloture && es.cloture.motif ? "ancienne clôture « " + libelleMotifArret(es.cloture.motif) + " »" + (es.cloture.date ? " le " + es.cloture.date : "") : "",
+    es.dateFin ? "fin d'essai " + es.dateFin : "",
+    st.count + " prélèvement" + (st.count > 1 ? "s" : "")
+  ].filter(Boolean).join(" · ");
+  /* la suggestion de résultats : posée quand on termine un essai qui n'a pas encore de
+     réponse, visible et modifiable ; retirée si l'on revient en cours / interrompu sans
+     l'avoir choisie. Elle ne s'écrit que par la validation. */
+  let resultatsChoisi = form.resultats !== "";
+  let resultatsSuggere = "";
+  let gesteSituation = false;   // la personne a choisi une situation depuis l'ouverture du panneau
+  const suggereResultats = () => {
+    if(resultatsChoisi){ resultatsSuggere = ""; return; }
+    if(form.situation === "termine"){
+      form.resultats = (st.complete && st.manquantes === 0) ? "complets" : "a_completer";
+      resultatsSuggere = form.resultats;
+    } else { form.resultats = ""; resultatsSuggere = ""; }
+  };
+  suggereResultats();
   wrap.innerHTML = `
-    <h3>${c.motif ? "Essai arrêté" : "Clôturer l'essai"} — ${escapeAttr(es.titre || "")}</h3>
-    <p class="panel-hint">Un essai arrêté avant sa charnière reste dans le suivi et dans le rapport d'essai (avec le motif), mais il ne compte ni comme conforme ni comme non conforme : il sort du compteur 5× et du bandeau de reprise. Ses prélèvements restent intacts — courbes et historique ne bougent pas. Réouvrable à tout moment.</p>
-    <label class="cloture-champ">Motif d'arrêt
-      <select id="clotureMotif" class="cell">${options}</select></label>
-    <label class="cloture-champ">Précision
-      <input id="clotureDetail" class="cell ref" value="${escapeAttr(c.detail || "")}" placeholder="ex. éclat d'arête Inter à la pièce 37"></label>
-    <label class="cloture-champ">Date d'arrêt
-      <input id="clotureDate" type="date" min="2025-01-01" max="2035-12-31" class="cell" value="${escapeAttr(c.date || new Date().toISOString().slice(0,10))}"></label>
-    ${insuffisants.length ? `
-    <label class="cloture-champ" style="display:flex; flex-direction:row; align-items:flex-start; gap:10px;">
-      <input type="checkbox" id="clotureAjuster" checked style="width:17px; height:17px; margin-top:2px; accent-color:var(--blue);">
-      <span style="font-size:12.5px; line-height:1.5;">Aligner la <b>charnière du scénario sur le réel</b> — le scénario passera
-      <b>⛔ hors course</b> et sortira des gains projetés : ${escapeAttr(ajusterLabel)}.
-      La durée de vie déclarée n'était pas tenue : le coût du scénario se calcule désormais sur ce qu'il a réellement tenu.</span></label>` : ""}
+    <h3>État de l'essai — ${escapeAttr(es.titre || "")}</h3>
+    <p class="panel-hint">Trois choix indépendants. <b>Terminé</b> est une fin normale : aucun motif d'incident n'est demandé. <b>Interrompu</b> demande ce qui a stoppé l'essai. Terminer ou interrompre ne change ni les prélèvements, ni la charnière visée.</p>
+    ${amb.ambigue ? `
+    <div class="etat-encart etat-encart-clar">
+      <b>⚠ Cet essai est à clarifier.</b> ${escapeAttr(amb.raison)}.<br>
+      Données d'origine conservées à l'identique : ${escapeAttr(origineTxt)}.<br>
+      Changez un choix ou saisissez une note : à l'enregistrement, cet état d'origine est <b>archivé sur l'essai</b> (rien n'est perdu) et la clarification est tracée (qui, quand). Un enregistrement sans aucun changement ne fait rien : l'essai reste à clarifier.
+      <label class="cloture-champ" style="margin:10px 0 0;">Note de clarification
+        <input id="etatNote" class="cell ref" value="" placeholder="Facultatif — ex. l'essai était allé au bout du lot"></label>
+    </div>` : ""}
+    <div class="etat-bloc">
+      <div class="etat-legend">1 · Situation physique</div>
+      <div class="etat-seg" role="group" aria-label="Situation physique de l'essai">
+        <button type="button" data-etat-situation="en_cours" aria-pressed="false"><b>En cours</b><small>L'essai continue</small></button>
+        <button type="button" data-etat-situation="termine" aria-pressed="false"><b>Terminé</b><small>Fin normale — aucun motif d'incident requis</small></button>
+        <button type="button" data-etat-situation="interrompu" aria-pressed="false"><b>Interrompu</b><small>Arrêté avant la fin prévue</small></button>
+      </div>
+      <div id="etatInterruption" class="etat-interruption" hidden>
+        <label class="cloture-champ">Motif de l'interruption
+          <select id="etatMotif" class="cell">${optionsMotif}</select></label>
+        <label class="cloture-champ">Précision
+          <input id="etatDetail" class="cell ref" value="${escapeAttr(st.detailInterruption || "")}" placeholder="ex. éclat d'arête Inter à la pièce 37"></label>
+        <label class="cloture-champ">Date d'interruption
+          <input id="etatDateInter" type="date" min="2025-01-01" max="2035-12-31" class="cell" value="${escapeAttr(st.situation === "interrompu" ? st.dateInterruption : aujourdhui)}"></label>
+      </div>
+    </div>
+    <div class="etat-bloc">
+      <div class="etat-legend">2 · Disponibilité des résultats</div>
+      <div class="etat-seg" role="group" aria-label="Disponibilité des résultats">
+        <button type="button" data-etat-resultats="a_completer" aria-pressed="false"><b>Résultats à compléter</b><small>Mesures ou dépouillement encore en attente</small></button>
+        <button type="button" data-etat-resultats="complets" aria-pressed="false"><b>Résultats complets</b><small>Tout est dépouillé</small></button>
+      </div>
+      <p class="panel-hint" id="etatSuggestion" style="margin:8px 0 0;"></p>
+    </div>
+    <div class="etat-bloc">
+      <div class="etat-legend">3 · Conclusion technique et réserves</div>
+      <label class="cloture-champ">Conclusion technique
+        <select id="etatConclusion" class="cell">${optionsConclusion}</select></label>
+      <label class="cloture-champ">Réserves
+        <input id="etatReserves" class="cell ref" value="${escapeAttr(st.reserves || "")}" placeholder="Réserves éventuelles : bruts frais, mesures Marposs en attente…"></label>
+      <label class="cloture-champ">Date de fin
+        <input id="etatDateFin" type="date" min="2025-01-01" max="2035-12-31" class="cell" value="${escapeAttr(es.dateFin || "")}"></label>
+    </div>
+    <p class="etat-rassur">🔒 <b>La charnière cible du scénario et des conditions d'essai reste conservée intacte.</b>${charnieresTxt ? " Visée : " + escapeAttr(charnieresTxt) + "." : ""}</p>
+    <div class="etat-apercu"><span>Statut qui sera affiché :</span><span id="etatApercu"></span></div>
+    <p class="etat-erreur" id="etatErreur" hidden></p>
     <div class="panel-actions">
-      <button class="ghost" id="clotureAnnuler">Annuler</button>
-      ${c.motif ? `<button class="ghost" id="clotureReouvrir">Réouvrir l'essai</button>` : ""}
-      <button class="primary" id="clotureGo">${c.motif ? "Mettre à jour" : "Clôturer l'essai"}</button>
+      <button class="ghost" id="etatAnnuler">Annuler</button>
+      <button class="primary" id="etatGo">Enregistrer l'état</button>
     </div>`;
-  document.getElementById("clotureAnnuler").addEventListener("click", fermerPanneaux);
-  document.getElementById("clotureGo").addEventListener("click", () => {
-    es.cloture = {
-      motif: document.getElementById("clotureMotif").value,
-      detail: document.getElementById("clotureDetail").value.trim(),
-      date: document.getElementById("clotureDate").value
-    };
-    const chk = document.getElementById("clotureAjuster");
-    if(chk && chk.checked){
-      insuffisants.forEach(x => {
-        const o = sc.outils.find(o2 => o2.id === x.lp.outilId);
-        const l = o && o.logements.find(l2 => l2.id === x.lp.logementId);
-        if(l) l.charniere = x.last;
-      });
-    }
+  wrap.setAttribute("aria-label", "État de l'essai — " + (es.titre || ""));
+  const q = sel => Array.from(wrap.querySelectorAll(sel));
+  const el = id => document.getElementById(id);
+  /* l'état que « Enregistrer » poserait, lu dans le formulaire. Le MÊME choix est montré en
+     aperçu et écrit : une seule définition de « ce qui change » (essaiEtatVise). */
+  const choixCourant = () => {
+    const inter = form.situation === "interrompu";
+    const noteEl = wrap.querySelector("#etatNote");
+    return { situation: form.situation, resultats: form.resultats, conclusionTech: form.conclusionTech,
+      reserves: el("etatReserves").value.trim(),
+      motifInterruption: inter ? form.motifInterruption : "",
+      detailInterruption: inter ? el("etatDetail").value.trim() : "",
+      dateInterruption: inter ? el("etatDateInter").value : "",
+      dateFin: el("etatDateFin").value,
+      // la suggestion posée à l'ouverture, sans aucun geste, ne compte pas comme un changement
+      resultatsSuggere: !!resultatsSuggere && !resultatsChoisi && !gesteSituation,
+      par: auteurNom || es.operateur || "", note: noteEl ? noteEl.value.trim() : "" };
+  };
+  /* remise en cohérence de l'écran : boutons enfoncés, bloc interruption, aperçu du statut */
+  const maj = () => {
+    q("[data-etat-situation]").forEach(b => b.setAttribute("aria-pressed", b.getAttribute("data-etat-situation") === form.situation ? "true" : "false"));
+    q("[data-etat-resultats]").forEach(b => b.setAttribute("aria-pressed", (form.resultats !== "" && b.getAttribute("data-etat-resultats") === form.resultats) ? "true" : "false"));
+    el("etatInterruption").hidden = form.situation !== "interrompu";
+    el("etatSuggestion").textContent = resultatsSuggere
+      ? "Suggestion, à corriger si besoin : " + (resultatsSuggere === "complets"
+          ? "toutes les mesures prévues sont saisies → résultats complets."
+          : "il manque des mesures ou la cible n'est pas atteinte → résultats à compléter.")
+      : ((form.situation === "termine" && !form.resultats) ? "Précisez la disponibilité des résultats." : "");
+    /* l'aperçu montre l'état qui sera RÉELLEMENT écrit : sans aucun changement (ni note),
+       c'est celui de l'essai — un essai « à clarifier » y reste signalé */
+    const choix = choixCourant();
+    const ecrit = !essaiEtatVise(sc, es, choix).identique || !!choix.note;
+    const apercu = ecrit
+      ? essaiStats(sc, Object.assign({}, es, { situation: form.situation, resultats: form.resultats, conclusionTech: form.conclusionTech,
+          motifInterruption: form.situation === "interrompu" ? form.motifInterruption : "",
+          detailInterruption: (form.situation === "interrompu" && el("etatDetail")) ? el("etatDetail").value.trim() : "",
+          dateInterruption: (form.situation === "interrompu" && el("etatDateInter")) ? el("etatDateInter").value : "" }))
+      : st;
+    const manquant = form.situation === "interrompu" && !form.motifInterruption;
+    el("etatApercu").innerHTML = manquant ? ""
+      : `<span class="status-badge ${essaiBadgeClasse(apercu.status)}">${escapeAttr(essaiBadgeTexte(apercu))}</span>`
+        + (apercu.count > 0 ? `<span>${escapeAttr(apercu.tenueTexte)}</span>` : "")
+        + ((apercu.ambigue && !amb.ambigue) ? `<span class="essai-et-b essai-et-clar" title="${escapeAttr(apercu.ambiguite.raison)}">⚠ À clarifier</span>` : "")
+        + (!ecrit && amb.ambigue ? `<span class="essai-et-b essai-et-clar" title="${escapeAttr(amb.raison)}">⚠ À clarifier</span><span>Aucun changement : modifiez un choix ou saisissez une note pour le clarifier.</span>` : "");
+    el("etatErreur").hidden = !manquant;
+    el("etatErreur").textContent = manquant ? "Un essai interrompu a besoin de son motif : choisissez-le ci-dessus." : "";
+    el("etatGo").disabled = manquant;
+  };
+  q("[data-etat-situation]").forEach(b => b.addEventListener("click", () => {
+    form.situation = b.getAttribute("data-etat-situation");
+    gesteSituation = true;
+    suggereResultats();
+    if(form.situation === "termine" && !el("etatDateFin").value) el("etatDateFin").value = aujourdhui;
+    // « En cours » est l'état neutre : plus de date de fin, plus de choix de résultats
+    if(form.situation === "en_cours"){ el("etatDateFin").value = ""; form.resultats = ""; resultatsChoisi = false; }
+    maj();
+  }));
+  q("[data-etat-resultats]").forEach(b => b.addEventListener("click", () => {
+    form.resultats = b.getAttribute("data-etat-resultats");
+    resultatsChoisi = true;
+    resultatsSuggere = "";   // la suggestion est tranchée : le rappel s'efface
+    maj();
+  }));
+  el("etatMotif").addEventListener("change", () => { form.motifInterruption = el("etatMotif").value; maj(); });
+  el("etatConclusion").addEventListener("change", () => { form.conclusionTech = el("etatConclusion").value; maj(); });
+  // les champs libres (réserves, précision, dates, note) rafraîchissent l'aperçu : la date
+  // d'arrêt y est dite en direct, et « rien ne sera écrit » devient faux dès qu'une note existe
+  ["etatReserves", "etatDetail", "etatDateInter", "etatDateFin", "etatNote"].forEach(id => {
+    const c = wrap.querySelector("#" + id);
+    if(c){ c.addEventListener("input", maj); c.addEventListener("change", maj); }
+  });
+  el("etatAnnuler").addEventListener("click", fermerPanneaux);
+  el("etatGo").addEventListener("click", () => {
+    if(form.situation === "interrompu" && !form.motifInterruption){ maj(); return; }
+    /* « Enregistrer » sans aucun changement (ni note) : l'essai reste tel quel — pas de
+       sauvegarde, pas de trace, le signalement « à clarifier » n'est pas consommé */
+    if(!clarifierEssaiLegacy(sc, es, choixCourant())){ fermerPanneaux(); return; }
     toucherEssai(es); saveData(); fermerPanneaux(); render();
   });
-  const re = document.getElementById("clotureReouvrir");
-  if(re) re.addEventListener("click", () => {
-    dialogueConfirmer("Réouvrir cet essai ? Il redevient « en cours » et repart à sa place dans le protocole.", { titre: "Réouvrir l'essai ?", okLabel: "Réouvrir" }).then(ok => {
-      if(!ok) return;
-      delete es.cloture;
-      toucherEssai(es); saveData(); fermerPanneaux(); render();
-    });
-  });
+  maj();
 }
 document.getElementById("csvBtn").addEventListener("click", () => {
   ouvrirPanneau("csvPanel");
@@ -26271,6 +26932,18 @@ function appliquerFondLigne(){
     + "html[data-mode=\"atelier\"] .pj-aide{ display:none; }"
     + "html[data-mode=\"atelier\"] .status-badge.ok, html[data-mode=\"atelier\"] .statut-pill.serie{ background:var(--green); color:#fff; }"
     + "html[data-mode=\"atelier\"] .status-badge.pending, html[data-mode=\"atelier\"] .statut-pill.essai{ background:var(--amber); color:#fff; }"
+    /* v4.176 (Lot 1) : l'état d'un essai (terminé, à clarifier, les trois repères) reste lisible au poste */
+    + "html[data-mode=\"atelier\"] .status-badge.termine{ background:var(--blue); color:#fff; }"
+    + "html[data-mode=\"atelier\"] .status-badge.aclarer{ background:var(--amber-bg); color:var(--amber); }"
+    + "html[data-mode=\"atelier\"] .essai-etat{ font-size:16px !important; gap:8px 12px !important; }"
+    + "html[data-mode=\"atelier\"] .essai-et-b{ font-size:14px !important; padding:4px 12px !important; }"
+    + "html[data-mode=\"atelier\"] .essai-repere, html[data-mode=\"atelier\"] .essai-reserve{ font-size:16px !important; }"
+    + "html[data-mode=\"atelier\"] .etat-seg button, html[data-mode=\"atelier\"] .etat-legend, html[data-mode=\"atelier\"] .etat-rassur, html[data-mode=\"atelier\"] .etat-encart, html[data-mode=\"atelier\"] .etat-apercu, html[data-mode=\"atelier\"] .etat-erreur, html[data-mode=\"atelier\"] .cloture-champ{ font-size:16px !important; }"
+    + "html[data-mode=\"atelier\"] .etat-seg button b{ font-size:18px !important; }"
+    + "html[data-mode=\"atelier\"] .etat-seg button small{ font-size:14px !important; }"
+    + "html[data-mode=\"atelier\"] .etat-seg button[aria-pressed=\"true\"]{ background:var(--fill) !important; border-color:var(--fill) !important; box-shadow:none !important; }"
+    + "html[data-mode=\"atelier\"] .etat-seg button[aria-pressed=\"true\"] b{ color:#fff !important; }"
+    + "html[data-mode=\"atelier\"] .etat-seg button[aria-pressed=\"true\"] small{ color:var(--fill-ink-soft) !important; }"
     + "html[data-mode=\"atelier\"] .toolbar{ backdrop-filter:none !important; -webkit-backdrop-filter:none !important; background:var(--surface) !important; }"
     + "html[data-mode=\"atelier\"] .ap-tuile, html[data-mode=\"atelier\"] .pcb-banner, html[data-mode=\"atelier\"] .foot-cell, html[data-mode=\"atelier\"] .tab-card, html[data-mode=\"atelier\"] .panel{ border-color:var(--bord-atelier); }"
     + "html[data-mode=\"atelier\"] input.cell, html[data-mode=\"atelier\"] input.cell-cycle, html[data-mode=\"atelier\"] select{ border-color:var(--bord-atelier); }"
@@ -33096,6 +33769,430 @@ function runTests(){
     const toutesClesDansExport = SY_CLES_PARTAGEES.every(k => srcExp.indexOf(k + ":") !== -1);
     ok("4.175.0 [Lot 0] construirePayloadExport porte les 12 clés SY_CLES_PARTAGEES",
       toutesClesDansExport, true);
+  }
+
+  /* ════════════════════════════════════════════════════════════════════════════════════
+     v4.176.0 — LOT 1 : REPRÉSENTER FIDÈLEMENT LES ESSAIS
+     Trois dimensions indépendantes (situation · résultats · conclusion technique), fin
+     normale sans motif, charnière cible intacte, repères de pièces bornés, anciens essais
+     clarifiés sans perte. Le parcours DOM du panneau d'état est joué par le script dédié
+     scripts/test_lot1_essais.js (porté par le harnais) ; ici : le modèle, pur. */
+  {
+    const lAvL1 = lignes, dAvL1 = data, aAvL1 = activeId, autAvL1 = auteurNom;
+    try {
+      const mkL1 = (id, charniere, essais) => {
+        const sc = normalizeScenario({ id, name: "Scénario " + id, baseline: false, statut: "essai",
+          outils: [{ id: "t" + id, numero: "T1", logements: [{ id: "g" + id, nom: "D1", prix: 10, aretes: 8, charniere }] }],
+          essais: [], scrapLog: [] });
+        sc.essais = (essais || []).map((e, i) => Object.assign({ id: "e" + id + i, titre: "Essai " + (i + 1), date: "2026-11-20",
+          params: { logements: snapshotLogements(sc) }, prelevements: [] }, e));
+        return sc;
+      };
+      const pL1 = (id, piece, batt) => ({ id, piece: String(piece), batt: batt === null ? "" : String(batt), battD: "", battG: "", logementId: "", pointMesure: "" });
+      const stL1 = (charniere, essai) => { const sc = mkL1("x", charniere, [essai]); return essaiStats(sc, sc.essais[0]); };
+      const echL1 = (charniere, essai) => scenarioEchec(mkL1("x", charniere, [essai]));
+      const ambL1 = essai => stL1(80, essai).ambiguite;
+      const ARRET_AVANT = ["essai « Essai 1 » arrêté avant sa charnière"];
+
+      /* ---- 1. le modèle : trois dimensions, LUES sans rien réécrire ---- */
+      ok("4.176.0 [Lot 1] essaiEtatResolve : un essai sans champ est « en cours », sans résultat ni conclusion",
+        essaiEtatResolve({}, { prelevements: [] }),
+        { situation:"en_cours", resultats:"", conclusionTech:"", reserves:"", motifInterruption:"", detailInterruption:"", dateInterruption:"" });
+      ok("4.176.0 [Lot 1] essaiEtatResolve : une ancienne clôture se lit « interrompu » avec son motif, sa précision et sa date — la clôture n'est pas touchée",
+        (() => { const e = { cloture: { motif: "casse", detail: "éclat p37", date: "2026-09-23" } }; const et = essaiEtatResolve({}, e);
+          return [et.situation, et.motifInterruption, et.detailInterruption, et.dateInterruption, et.resultats, e.situation, e.cloture.motif]; })(),
+        ["interrompu", "casse", "éclat p37", "2026-09-23", "", undefined, "casse"]);
+      ok("4.176.0 [Lot 1] essaiEtatResolve : une ancienne date de fin seule se lit « terminé » ; un texte de conclusion ne change pas la situation",
+        [essaiEtatResolve({}, { dateFin: "2026-11-18" }).situation, essaiEtatResolve({}, { conclusion: "Vu" }).situation], ["termine", "en_cours"]);
+      ok("4.176.0 [Lot 1] essaiEtatResolve : la situation explicite prime sur l'ancienne clôture — une fin normale ne porte AUCUN motif",
+        (() => { const e = { situation: "termine", resultats: "a_completer", cloture: { motif: "autre", detail: "Talon" } }; const et = essaiEtatResolve({}, e);
+          return [et.situation, et.resultats, et.motifInterruption, et.detailInterruption, e.cloture.detail]; })(),
+        ["termine", "a_completer", "", "", "Talon"]);
+      const srcB = { id: "b", titre: "neuf", situation: "termine", resultats: "a_completer", conclusionTech: "conforme_partiel", reserves: "Sous réserve",
+        motifInterruption: "", detailInterruption: "", dateInterruption: "", dateFin: "2026-12-01",
+        origineLegacy: { cloture: { motif: "autre" } }, clarification: { faitLe: "2026-12-01T10:00:00.000Z", par: "Benjamin", note: "n" } };
+      const nL1 = normalizeScenario({ id: "N", name: "n", outils: [], essais: [
+        { id: "a", titre: "ancien", cloture: { motif: "autre", date: "2026-11-20", detail: "Talon" } },
+        srcB,
+        { id: "c", titre: "future", situation: "inconnue_demain", reserves: 5 } ] });
+      const na = nL1.essais[0], nb = nL1.essais[1], nc = nL1.essais[2];
+      ok("4.176.0 [Lot 1] normalizeScenario : un ancien essai reste sans situation ni résultats (rien n'est inventé), sa clôture est conservée",
+        [("situation" in na), ("resultats" in na), ("conclusionTech" in na), ("origineLegacy" in na), na.cloture],
+        [false, false, false, false, { motif: "autre", date: "2026-11-20", detail: "Talon" }]);
+      ok("4.176.0 [Lot 1] normalizeScenario : situation, résultats, conclusion, réserves, date de fin, origineLegacy et clarification traversent intacts — sans partager la référence",
+        [nb.situation, nb.resultats, nb.conclusionTech, nb.reserves, nb.dateFin, nb.origineLegacy.cloture.motif, nb.clarification.par, nb.clarification.note,
+          nb.origineLegacy !== srcB.origineLegacy, nb.clarification !== srcB.clarification],
+        ["termine", "a_completer", "conforme_partiel", "Sous réserve", "2026-12-01", "autre", "Benjamin", "n", true, true]);
+      ok("4.176.0 [Lot 1] normalizeScenario : une valeur inconnue (d'une version ultérieure) est conservée, un type est ramené à du texte — rien n'est effacé",
+        [nc.situation, nc.reserves, nc.resultats], ["inconnue_demain", "5", undefined]);
+      ok("4.176.0 [Lot 1] un essai neuf (« + Ajouter un essai », « Nouvel essai avec les conditions actuelles ») naît « en cours », sans résultat ni conclusion",
+        (String(attachDetailHandlers).match(/situation:"en_cours", resultats:"", conclusionTech:"", reserves:"", motifInterruption:""/g) || []).length, 2);
+
+      /* ---- 2. le statut calculé : sept états, jamais un motif pour une fin normale ---- */
+      ok("4.176.0 [Lot 1] statut « a_completer » : terminé, résultats à compléter, mesures partielles (50/80) — aucun motif, tenue « au moins 50 pièces »",
+        (() => { const st = stL1(80, { situation: "termine", resultats: "a_completer", prelevements: [pL1("p1", 25, 0.05), pL1("p2", 50, 0.05)] });
+          return [st.status, st.situation, st.resultats, st.motifInterruption, st.libelleStatut, st.estTermine, st.tenueTexte, st.raison, st.ambigue]; })(),
+        ["a_completer", "termine", "a_completer", "", "Terminé · résultats à compléter", true, "Tenue conforme sur au moins 50 pièces", "T1 D1 50/80 p", false]);
+      ok("4.176.0 [Lot 1] statut « a_completer » : terminé, résultats à compléter, cible atteinte — pas encore compté dans le protocole 5×",
+        (() => { const sc = mkL1("ac", 80, [{ situation: "termine", resultats: "a_completer", prelevements: [pL1("p1", 80, 0.05)] }]);
+          return [essaiStats(sc, sc.essais[0]).status, scenarioStats(sc).validCount, scenarioStats(sc).termineCount]; })(),
+        ["a_completer", 0, 1]);
+      ok("4.176.0 [Lot 1] statut « partiel » : terminé, résultats complets, tenue partielle constatée — ni validé, ni en échec, ni hors course",
+        (() => { const sc = mkL1("p", 80, [{ situation: "termine", resultats: "complets", conclusionTech: "conforme_partiel", prelevements: [pL1("p1", 50, 0.05)] }]);
+          const st = essaiStats(sc, sc.essais[0]), s = scenarioStats(sc);
+          return [st.status, s.validCount, s.badCount, s.termineCount, scenarioEchec(sc), st.ambigue]; })(),
+        ["partiel", 0, 0, 1, null, false]);
+      ok("4.176.0 [Lot 1] statut « ok » : terminé avec conclusion « conforme à la cible » et résultats complets, même en dessous de la cible (décision explicite)",
+        stL1(80, { situation: "termine", resultats: "complets", conclusionTech: "conforme_cible", prelevements: [pL1("p1", 50, 0.05)] }).status, "ok");
+      ok("4.176.0 [Lot 1] statut « ok » : un ancien essai (date de fin, sans situation) dont la cible est atteinte reste conforme — comportement d'avant conservé",
+        [stL1(80, { dateFin: "2026-11-18", prelevements: [pL1("p1", 80, 0.05)] }).status, stL1(80, { prelevements: [pL1("p1", 80, 0.05)] }).status], ["ok", "ok"]);
+      ok("4.176.0 [Lot 1] statut « termine » : terminé sans résultats précisés, mesures partielles — lisible, signalé à clarifier",
+        (() => { const st = stL1(80, { situation: "termine", prelevements: [pL1("p1", 40, 0.05)] }); return [st.status, st.ambigue, st.ambiguite.libelle, st.libelleStatut]; })(),
+        ["termine", true, "⚠ À clarifier", "Terminé"]);
+      ok("4.176.0 [Lot 1] statut « termine » : une conclusion « non concluant » ou « incident externe » n'est ni un conforme ni un échec — elle se nomme",
+        [stL1(80, { situation: "termine", resultats: "complets", conclusionTech: "non_concluant", prelevements: [pL1("p1", 50, 0.05)] }),
+         stL1(80, { situation: "termine", resultats: "complets", conclusionTech: "incident_externe", prelevements: [pL1("p1", 50, 0.05)] })]
+          .map(st => [st.status, st.raison]),
+        [["termine", "T1 D1 50/80 p · Non concluant"], ["termine", "T1 D1 50/80 p · Incident brut / machine / planning"]]);
+      /* v4.176 (passe corrective) : la preuve (b) exige une campagne vraiment tranchée. Un
+         essai « terminé » sans résultats précisés sur des mesures partielles est « ⚠ À
+         clarifier » : il garde la preuve technique (a), mais ne déclare plus la campagne. */
+      ok("4.176.0 [Lot 1] statut « bad » : terminé avec conclusion « casse / usure » — la conclusion se nomme, et le scénario est hors course (avant sa charnière, et sans un seul essai conforme)",
+        (() => { const sc = mkL1("k", 80, [{ situation: "termine", resultats: "complets", conclusionTech: "casse_usure", prelevements: [pL1("p1", 30, 0.05)] }]);
+          return [essaiStats(sc, sc.essais[0]).status, essaiStats(sc, sc.essais[0]).raison, essaiStats(sc, sc.essais[0]).ambigue, scenarioEchec(sc)]; })(),
+        ["bad", "Casse / usure prématurée", false, ARRET_AVANT.concat(["campagne terminée sans un seul essai conforme"])]);
+      ok("4.176.0 [Lot 1] statut « bad » : même conclusion « casse / usure » SANS résultats précisés — l'essai est aussi « à clarifier » : la preuve technique reste, la campagne n'est pas déclarée terminée",
+        (() => { const sc = mkL1("k2", 80, [{ situation: "termine", conclusionTech: "casse_usure", prelevements: [pL1("p1", 30, 0.05)] }]);
+          return [essaiStats(sc, sc.essais[0]).status, essaiStats(sc, sc.essais[0]).ambigue, scenarioEchec(sc)]; })(),
+        ["bad", true, ARRET_AVANT]);
+      ok("4.176.0 [Lot 1] statut « pending » : en cours, résultats à compléter bien que la cible soit atteinte — pas encore validé",
+        (() => { const st = stL1(80, { situation: "en_cours", resultats: "a_completer", prelevements: [pL1("p1", 80, 0.05)] }); return [st.status, st.raison]; })(),
+        ["pending", "résultats à compléter"]);
+      ok("4.176.0 [Lot 1] statut « pending » : en cours, cible non atteinte, résultat demandé « complet » — signalé (contradiction), jamais réécrit",
+        (() => { const st = stL1(80, { situation: "en_cours", resultats: "complets", prelevements: [pL1("p1", 50, 0.05)] }); return [st.status, st.ambigue]; })(),
+        ["pending", true]);
+      ok("4.176.0 [Lot 1] statut « arrete » : interrompu, même avec une sortie de tolérance mesurée (la décision de record passe avant) — les repères restent lisibles",
+        (() => { const st = stL1(80, { situation: "interrompu", motifInterruption: "brut", prelevements: [pL1("p1", 30, 0.15)] });
+          return [st.status, st.raison, st.dernierePieceConforme, st.premierePieceHorsSeuil]; })(),
+        ["arrete", "Arrêté — Problème de brut (éclat, maturité…)", null, 30]);
+      /* v4.176 (passe corrective) — la date d'interruption fait partie de la raison (elle
+         avait été perdue) : fiche, rapport d'essai, rapport de validation la lisent ici. */
+      ok("4.176.0 [Lot 1] statut « arrete » : la date d'interruption est DITE dans la raison — « Arrêté — motif le JJ/MM/AAAA · précision » ; sans date, rien n'est inventé",
+        [stL1(80, { situation: "interrompu", motifInterruption: "horsTolerance", dateInterruption: "2026-10-15", prelevements: [pL1("p1", 35, 0.15)] }).raison,
+         stL1(80, { cloture: { motif: "casse", detail: "éclat arête p30", date: "2026-10-21" }, prelevements: [pL1("p1", 30, 0.06)] }).raison,
+         stL1(80, { situation: "interrompu", motifInterruption: "brut", detailInterruption: "Éclat de brut à la pièce 30", dateInterruption: "2026-11-21", prelevements: [pL1("p1", 30, 0.05)] }).raison,
+         stL1(80, { situation: "interrompu", motifInterruption: "brut", prelevements: [pL1("p1", 30, 0.05)] }).raison],
+        ["Arrêté — Hors tolérance le 15/10/2026", "Arrêté — Casse / éclat d'arête le 21/10/2026 · éclat arête p30",
+         "Arrêté — Problème de brut (éclat, maturité…) le 21/11/2026 · Éclat de brut à la pièce 30", "Arrêté — Problème de brut (éclat, maturité…)"]);
+      ok("4.176.0 [Lot 1] statut « bad » : une sortie de tolérance mesurée sur un essai terminé reste non conforme (un fait, pas une décision)",
+        (() => { const st = stL1(80, { situation: "termine", resultats: "complets", conclusionTech: "conforme_cible", prelevements: [pL1("p1", 40, 0.05), pL1("p2", 50, 0.15)] });
+          return [st.status, st.raison, st.situation]; })(),
+        ["bad", "hors tolérance", "termine"]);
+      ok("4.176.0 [Lot 1] le badge : classe et texte suivent les sept statuts (une seule source pour fiche, rapports et frises)",
+        [["ok", "bad", "pending", "arrete", "a_completer", "partiel", "termine"].map(s => essaiBadgeClasse(s)),
+         essaiBadgeTexte({ status: "a_completer", raison: "T1 D1 50/80 p" }), essaiBadgeTexte({ status: "partiel", raison: "" }),
+         essaiStatutTexte({ status: "termine", raison: "T1 D1 40/80 p" }), essaiStatutTexte({ status: "arrete", raison: "Arrêté — Casse / éclat d'arête" })],
+        [["ok", "risk", "pending", "arrete", "termine", "termine", "termine"],
+         "Terminé · résultats à compléter — T1 D1 50/80 p", "Terminé · tenue partielle", "Terminé — T1 D1 40/80 p", "Arrêté — Casse / éclat d'arête"]);
+      ok("4.176.0 [Lot 1] le bouton d'état dit ce que l'essai est : terminer, terminé (conforme / à compléter / tenue partielle), interrompu, à clarifier",
+        [essaiEtatBouton({ status: "pending" }).lib, essaiEtatBouton({ status: "bad" }).lib, essaiEtatBouton({ status: "ok", situation: "en_cours" }).lib,
+         essaiEtatBouton({ status: "ok", situation: "termine" }).lib, essaiEtatBouton({ status: "a_completer", situation: "termine" }).lib,
+         essaiEtatBouton({ status: "partiel", situation: "termine" }).lib, essaiEtatBouton({ status: "arrete" }).lib,
+         essaiEtatBouton({ status: "arrete", ambigue: true, ambiguite: { raison: "r" } }).lib],
+        ["✓ Terminer…", "✓ Terminer…", "✓ Terminer…", "✓ Terminé · conforme", "✓ Terminé · à compléter", "✓ Terminé · tenue partielle", "⏹ Interrompu", "⚠ À clarifier"]);
+
+      /* ---- 3. les trois repères et la restitution bornée ---- */
+      const repL1 = (rows) => { const r = essaiReperesLogement({ id: "r", outils: [] }, { prelevements: rows });
+        return [r.dernierePieceMesuree, r.dernierePieceConforme, r.premierePieceHorsSeuil]; };
+      ok("4.176.0 [Lot 1] repères : 20 OK, 40 OK, 50 hors seuil → dernière mesurée 50 / dernière conforme 40 / 1re hors seuil 50",
+        repL1([pL1("a", 20, 0.05), pL1("b", 40, 0.05), pL1("c", 50, 0.15)]), [50, 40, 50]);
+      ok("4.176.0 [Lot 1] repères : 30 OK, 50 OK, 60 sans valeur → 60 / 50 / aucune (une pièce sans mesure est mesurée, jamais déclarée conforme)",
+        repL1([pL1("a", 30, 0.05), pL1("b", 50, 0.05), pL1("c", 60, null)]), [60, 50, null]);
+      ok("4.176.0 [Lot 1] repères : hors seuil à 20 puis des OK → aucune conforme avant la sortie ; OK à 20, hors seuil à 40, OK à 60 → la conforme reste 20",
+        [repL1([pL1("a", 20, 0.15), pL1("b", 40, 0.05), pL1("c", 60, 0.05)]), repL1([pL1("a", 20, 0.05), pL1("b", 40, 0.15), pL1("c", 60, 0.05)])],
+        [[60, null, 20], [60, 20, 40]]);
+      ok("4.176.0 [Lot 1] repères : plusieurs prélèvements sur une même pièce, ou rien → la conforme est le plus grand n°, la hors seuil le plus petit",
+        [repL1([]), repL1([pL1("a", 30, 0.05), pL1("b", 20, 0.15), pL1("c", 30, 0.15)])], [[null, null, null], [30, null, 20]]);
+      ok("4.176.0 [Lot 1] repères par logement : chaque logement garde son flux (mesures menées en parallèle) ; la vue globale s'arrête à la première sortie de seuil, tous logements",
+        (() => { const essai = { prelevements: [pL1("a", 20, 0.05), pL1("b", 40, 0.05), pL1("c", 20, 0.05), pL1("d", 30, 0.15), pL1("e", 50, 0.05)] };
+          essai.prelevements.forEach((p, i) => { p.logementId = i < 2 ? "gA" : "gB"; });
+          const un = x => { const r = essaiReperesLogement({ id: "r", outils: [] }, essai, x); return [r.dernierePieceMesuree, r.dernierePieceConforme, r.premierePieceHorsSeuil]; };
+          return [un("gA"), un("gB"), un(undefined)]; })(),
+        [[40, 40, null], [50, 20, 30], [50, 20, 30]]);
+      ok("4.176.0 [Lot 1] tenue d'un essai sur plusieurs logements : dite PAR logement — un logement ne tient jamais pour un autre",
+        (() => { const sc = mkL1("ml", 80, [{ situation: "termine", prelevements: [pL1("a", 20, 0.05), pL1("b", 40, 0.05), pL1("c", 20, 0.05), pL1("d", 30, 0.15), pL1("e", 50, 0.05)] }]);
+          sc.essais[0].prelevements.forEach((p, i) => { p.logementId = i < 2 ? "gA" : "gB"; });
+          sc.essais[0].params.logements = [{ outilId: "tA", logementId: "gA", outilNumero: "TA", logementNom: "A" }, { outilId: "tB", logementId: "gB", outilNumero: "TB", logementNom: "B" }];
+          return essaiStats(sc, sc.essais[0]).tenueTexte; })(),
+        "TA A — Tenue conforme sur au moins 40 pièces · TB B — Conforme jusqu'à 20 pièces · Hors seuil dès la pièce 30 · mesuré jusqu'à 50 pièces");
+      ok("4.176.0 [Lot 1] restitution bornée : « au moins N pièces » sur la dernière conforme — et la distinction est dite quand il y a une sortie de seuil",
+        [essaiTenueTexte({}, { prelevements: [pL1("a", 30, 0.05), pL1("b", 50, 0.05), pL1("c", 60, null)] }),
+         essaiTenueTexte({}, { prelevements: [pL1("a", 20, 0.05), pL1("b", 40, 0.15), pL1("c", 60, 0.05)] }),
+         essaiTenueTexte({}, { prelevements: [pL1("a", 20, 0.15), pL1("b", 40, 0.05)] }),
+         essaiTenueTexte({}, { prelevements: [] }),
+         essaiReperesTexte({ dernierePieceMesuree: 50, dernierePieceConforme: 50, premierePieceHorsSeuil: null })],
+        ["Tenue conforme sur au moins 50 pièces", "Conforme jusqu'à 20 pièces · Hors seuil dès la pièce 40 · mesuré jusqu'à 60 pièces",
+         "Hors seuil dès la pièce 20", "Tenue conforme non mesurée", "Dernière pièce mesurée : 50 · Dernière pièce conforme : au moins 50 pièces · 1re pièce hors seuil : aucune"]);
+      ok("4.176.0 [Lot 1] logementProgress porte les trois repères et sa tenue ; lastPiece / lastPieceLog restent des alias de dernierePieceMesuree",
+        (() => { const lp = stL1(120, { prelevements: [pL1("a", 30, 0.05), pL1("b", 60, 0.05)] }).logementProgress[0];
+          return [lp.dernierePieceMesuree, lp.lastPiece, lp.lastPieceLog, lp.dernierePieceConforme, lp.premierePieceHorsSeuil, lp.tenueTexte, lp.target]; })(),
+        [60, 60, 60, 60, null, "Tenue conforme sur au moins 60 pièces", 120]);
+
+      /* ---- 4. le scénario hors course : jamais sur une fin normale, une attente de résultats ou une cause externe ---- */
+      const matriceEchec = [
+        ["interrompu — brut avant charnière", { situation: "interrompu", motifInterruption: "brut", prelevements: [pL1("p", 30, 0.05)] }, null],
+        ["interrompu — machine avant charnière", { situation: "interrompu", motifInterruption: "machine", prelevements: [pL1("p", 30, 0.05)] }, null],
+        ["interrompu — planning", { situation: "interrompu", motifInterruption: "planning", prelevements: [pL1("p", 30, 0.05)] }, null],
+        ["interrompu — autre outillage", { situation: "interrompu", motifInterruption: "outillage_autre", prelevements: [pL1("p", 30, 0.05)] }, null],
+        ["interrompu — motif « autre » sans sortie de tolérance", { situation: "interrompu", motifInterruption: "autre", prelevements: [pL1("p", 30, 0.05)] }, null],
+        ["ancien arrêt « brut » (clôture d'avant)", { cloture: { motif: "brut", date: "2026-11-20" }, prelevements: [pL1("p", 30, 0.05)] }, null],
+        ["ancien arrêt « autre » sans sortie de tolérance", { cloture: { motif: "autre", date: "2026-11-20", detail: "Talon" }, prelevements: [pL1("p", 30, 0.05)] }, null],
+        ["terminé, résultats à compléter", { situation: "termine", resultats: "a_completer", prelevements: [pL1("p", 30, 0.05)] }, null],
+        ["terminé avant cible, sans conclusion d'échec", { situation: "termine", resultats: "complets", prelevements: [pL1("p", 30, 0.05)] }, null],
+        ["terminé, conclusion « non concluant »", { situation: "termine", resultats: "complets", conclusionTech: "non_concluant", prelevements: [pL1("p", 30, 0.05)] }, null],
+        ["ancienne fin renseignée avant cible", { dateFin: "2026-11-18", prelevements: [pL1("p", 30, 0.05)] }, null],
+        ["essai en cours", { situation: "en_cours", prelevements: [pL1("p", 30, 0.05)] }, null],
+        ["casse APRÈS la charnière (cible tenue)", { situation: "interrompu", motifInterruption: "casse", prelevements: [pL1("p", 80, 0.05)] }, null],
+        ["interrompu — casse avant charnière", { situation: "interrompu", motifInterruption: "casse", prelevements: [pL1("p", 30, 0.05)] }, ARRET_AVANT],
+        ["interrompu — casse + résultats à compléter (la preuve technique prime)", { situation: "interrompu", motifInterruption: "casse", resultats: "a_completer", prelevements: [pL1("p", 30, 0.05)] }, ARRET_AVANT],
+        ["interrompu — usure prématurée", { situation: "interrompu", motifInterruption: "usure_prematuree", prelevements: [pL1("p", 30, 0.05)] }, ARRET_AVANT],
+        ["interrompu — hors tolérance", { situation: "interrompu", motifInterruption: "horsTolerance", prelevements: [pL1("p", 30, 0.15)] }, ARRET_AVANT],
+        ["ancienne clôture « casse » (test historique 4.101)", { cloture: { motif: "casse", detail: "éclat arête p30", date: "2026-10-21" }, prelevements: [pL1("p", 30, 0.06)] }, ARRET_AVANT],
+        ["ancienne clôture « casse_insert » (test historique 4.108)", { cloture: { motif: "casse_insert", date: "2026-10-18" }, prelevements: [pL1("p", 40, 0.05)] }, ARRET_AVANT],
+        ["interrompu pour brut, avec conclusion explicite « hors tolérance »", { situation: "interrompu", motifInterruption: "brut", conclusionTech: "hors_tolerance", prelevements: [pL1("p", 30, 0.05)] }, ARRET_AVANT],
+        ["interrompu pour brut, avec conclusion explicite « casse / usure »", { situation: "interrompu", motifInterruption: "brut", conclusionTech: "casse_usure", prelevements: [pL1("p", 30, 0.05)] }, ARRET_AVANT],
+        ["terminé avec conclusion « casse / usure »", { situation: "termine", resultats: "complets", conclusionTech: "casse_usure", prelevements: [pL1("p", 30, 0.05)] }, ARRET_AVANT],
+        ["ancien arrêt « autre » AVEC sortie de tolérance mesurée", { cloture: { motif: "autre" }, prelevements: [pL1("p", 30, 0.15)] }, ARRET_AVANT]
+      ];
+      ok("4.176.0 [Lot 1] scenarioEchec, 23 cas : jamais de hors course sur une fin normale, une attente de résultats, une cause externe ou un ancien « autre » sans mesure ; toujours sur preuve technique avant charnière",
+        matriceEchec.map(([nom, essai]) => echL1(80, essai) === null ? 0 : 1), [0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1]);
+      /* v4.176 (passe corrective) — un « non conforme mesuré » n'est comparable que s'il n'a
+         rien à clarifier : terminé, résultats complets, cible atteinte, une pièce hors seuil
+         et la conclusion rédigée (sans conclusion technique d'échec, qui serait la preuve (a)). */
+      const NC_NET = { situation: "termine", resultats: "complets", conclusion: "pièce 80 hors tolérance, lot isolé", prelevements: [pL1("p", 30, 0.05), pL1("q", 80, 0.15)] };
+      const NC_A_CLARIFIER = { situation: "termine", prelevements: [pL1("p", 30, 0.05), pL1("q", 40, 0.15)] };
+      const TERMINE_NET = { situation: "termine", resultats: "complets", conclusionTech: "non_concluant", prelevements: [pL1("r", 30, 0.05)] };
+      const ambDe = essai => { const sc = mkL1("z", 80, [essai]); return essaiStats(sc, sc.essais[0]).ambigue; };
+      ok("4.176.0 [Lot 1] scenarioEchec (b) : campagne finie sans un seul conforme → hors course ; un essai en attente de résultats l'en empêche",
+        [scenarioEchec(mkL1("b1", 80, [NC_NET, TERMINE_NET])),
+         scenarioEchec(mkL1("b2", 80, [NC_NET, { situation: "termine", resultats: "a_completer", prelevements: [pL1("r", 30, 0.05)] }])),
+         scenarioEchec(mkL1("b3", 80, [NC_NET, { situation: "termine", resultats: "complets", conclusionTech: "conforme_cible", prelevements: [pL1("r", 30, 0.05)] }]))],
+        [["campagne terminée sans un seul essai conforme"], null, null]);
+      ok("4.176.0 [Lot 1] scenarioEchec (b) : un essai encore « ⚠ À clarifier » ne suffit pas à déclarer la campagne « terminée sans un seul essai conforme » — ni l'ancien arrêt « autre », ni un non conforme dont les résultats ne sont pas précisés",
+        [ambDe(NC_NET), ambDe(NC_A_CLARIFIER), ambDe({ cloture: { motif: "autre", date: "2026-11-20", detail: "Talon" }, prelevements: [pL1("r", 30, 0.05)] }),
+         scenarioEchec(mkL1("b4", 80, [NC_NET, { cloture: { motif: "autre", date: "2026-11-20", detail: "Talon" }, prelevements: [pL1("r", 30, 0.05)] }])),
+         scenarioEchec(mkL1("b5", 80, [NC_NET, NC_A_CLARIFIER])),
+         scenarioEchec(mkL1("b6", 80, [NC_A_CLARIFIER, TERMINE_NET])),
+         // clarifié, l'ancien arrêt ne retient plus la campagne : la preuve (b) revient
+         scenarioEchec(mkL1("b8", 80, [NC_NET, { situation: "termine", resultats: "complets", conclusionTech: "non_concluant", prelevements: [pL1("r", 30, 0.05)],
+           origineLegacy: { cloture: { motif: "autre", date: "2026-11-20", detail: "Talon" } }, clarification: { faitLe: "2026-12-02T10:00:00.000Z", par: "Benjamin", note: "allé au bout du lot" } }]))],
+        [false, true, true, null, null, null, ["campagne terminée sans un seul essai conforme"]]);
+      ok("4.176.0 [Lot 1] charniereReelle : la borne inférieure ne se lève que sur preuve technique (sortie de tolérance mesurée, casse, usure, hors tolérance) — jamais sur une fin normale, un brut, une machine ou un planning",
+        [charniereReelle(mkL1("c1", 80, [{ situation: "termine", prelevements: [pL1("p", 50, 0.05)] }]), "gc1").borneInf,
+         charniereReelle(mkL1("c2", 80, [{ situation: "interrompu", motifInterruption: "brut", prelevements: [pL1("p", 50, 0.05)] }]), "gc2").borneInf,
+         charniereReelle(mkL1("c3", 80, [{ cloture: { motif: "brut" }, prelevements: [pL1("p", 50, 0.05)] }]), "gc3").borneInf,
+         charniereReelle(mkL1("c4", 80, [{ cloture: { motif: "casse" }, prelevements: [pL1("p", 50, 0.05)] }]), "gc4").borneInf,
+         charniereReelle(mkL1("c5", 80, [{ situation: "interrompu", motifInterruption: "brut", conclusionTech: "hors_tolerance", prelevements: [pL1("p", 50, 0.05)] }]), "gc5").borneInf,
+         charniereReelle(mkL1("c6", 80, [{ prelevements: [pL1("p", 50, 0.15)] }]), "gc6").borneInf,
+         charniereReelle(mkL1("c7", 80, [{ situation: "interrompu", motifInterruption: "machine", prelevements: [pL1("p", 50, 0.05)] }]), "gc7").moyenne],
+        [true, true, true, false, false, false, 50]);
+
+      /* ---- 5. les anciens essais : signalés « à clarifier », jamais réécrits ; clarifiés sans perte ---- */
+      ok("4.176.0 [Lot 1] à clarifier : tout ancien arrêt « autre » (avec ou sans précision — le cas DV356), motif non reconnu, cause externe d'avant, « hors tolérance » sans mesure",
+        [ambL1({ cloture: { motif: "autre", date: "2026-09-23", detail: "Talon" }, prelevements: [pL1("p", 40, 0.05)] }).ambigue,
+         ambL1({ cloture: { motif: "autre" }, prelevements: [pL1("p", 40, 0.05)] }).ambigue,
+         ambL1({ cloture: { motif: "Fin de lot", date: "2026-12-01" }, prelevements: [pL1("p", 60, 0.03)] }).ambigue,
+         ambL1({ cloture: { motif: "brut" }, prelevements: [pL1("p", 40, 0.05)] }).ambigue,
+         ambL1({ cloture: { motif: "machine" }, prelevements: [pL1("p", 40, 0.05)] }).ambigue,
+         ambL1({ cloture: { motif: "horsTolerance" }, prelevements: [pL1("p", 40, 0.05)] }).ambigue,
+         ambL1({ situation: "interrompu", motifInterruption: "autre", prelevements: [pL1("p", 40, 0.05)] }).ambigue],
+        [true, true, true, true, true, true, true]);
+      ok("4.176.0 [Lot 1] rien à clarifier : une casse, une usure ou une casse insert parle d'elle-même ; une interruption externe CHOISIE (nouveau modèle) est explicite",
+        ["casse", "casse_insert", "usure_prematuree"].map(m => ambL1({ cloture: { motif: m }, prelevements: [pL1("p", 40, 0.05)] }).ambigue)
+          .concat([ambL1({ situation: "interrompu", motifInterruption: "brut", prelevements: [pL1("p", 40, 0.05)] }).ambigue,
+                  ambL1({ situation: "interrompu", motifInterruption: "machine", prelevements: [pL1("p", 40, 0.05)] }).ambigue,
+                  ambL1({ situation: "interrompu", motifInterruption: "horsTolerance", prelevements: [pL1("p", 40, 0.15)] }).ambigue]),
+        [false, false, false, false, false, false]);
+      ok("4.176.0 [Lot 1] à clarifier : une fin renseignée sans situation (date ou conclusion) sur des mesures partielles, une cible atteinte avec sortie de tolérance sans conclusion, un terminé sans résultats ou avant cible sans conclusion",
+        [ambL1({ dateFin: "2026-11-18", prelevements: [pL1("p", 40, 0.05)] }).ambigue,
+         ambL1({ conclusion: "Vu avec Matis", prelevements: [pL1("p", 40, 0.05)] }).ambigue,
+         ambL1({ prelevements: [pL1("p", 40, 0.05), pL1("q", 80, 0.15)] }).ambigue,
+         ambL1({ prelevements: [pL1("p", 40, 0.05), pL1("q", 80, 0.15)], conclusion: "pièce 80 isolée, retirée du lot" }).ambigue,
+         ambL1({ prelevements: [pL1("p", 40, 0.05), pL1("q", 80, 0.15)], conclusionTech: "hors_tolerance" }).ambigue,
+         ambL1({ situation: "termine", prelevements: [pL1("p", 40, 0.05)] }).ambigue,
+         ambL1({ situation: "termine", resultats: "complets", prelevements: [pL1("p", 40, 0.05)] }).ambigue,
+         ambL1({ dateFin: "2026-11-18", prelevements: [pL1("p", 80, 0.05)] }).ambigue],
+        [true, true, true, false, false, true, true, false]);
+      const leg = mkL1("q", 80, [{ cloture: { motif: "autre", date: "2026-09-23", detail: "Talon" }, observations: "Obs d'origine", conclusion: "Concl d'origine",
+        dateFin: "2026-09-23", prelevements: [pL1("p1", 40, 0.05)] }]);
+      const eQ = leg.essais[0], clotureQ = JSON.stringify(eQ.cloture);
+      auteurNom = "Benjamin";
+      ok("4.176.0 [Lot 1] clarifierEssaiLegacy : l'état d'origine (clôture, observations, conclusion, date de fin) est archivé, la clôture reste en place, la clarification est tracée (qui, quand, note)",
+        [clarifierEssaiLegacy(leg, eQ, { situation: "termine", resultats: "complets", conclusionTech: "conforme_partiel", reserves: "Sous réserve des mesures Marposs", note: "essai allé au bout du lot" }),
+          eQ.origineLegacy, JSON.stringify(eQ.cloture) === clotureQ, eQ.clarification.par, eQ.clarification.note, !!eQ.clarification.faitLe],
+        [true, { cloture: { motif: "autre", date: "2026-09-23", detail: "Talon" }, observations: "Obs d'origine", conclusion: "Concl d'origine", dateFin: "2026-09-23" },
+          true, "Benjamin", "essai allé au bout du lot", true]);
+      ok("4.176.0 [Lot 1] clarifierEssaiLegacy : l'essai bascule sur les trois dimensions, SANS aucun motif d'interruption ; plus ambigu, statut « partiel », pas hors course",
+        [eQ.situation, eQ.resultats, eQ.conclusionTech, eQ.reserves, eQ.motifInterruption, eQ.detailInterruption, eQ.origineLegacy === eQ.cloture,
+          essaiStats(leg, eQ).status, essaiStats(leg, eQ).ambigue, scenarioEchec(leg), essaiOrigineTexte(eQ)],
+        ["termine", "complets", "conforme_partiel", "Sous réserve des mesures Marposs", "", "", false, "partiel", false, null,
+          "ancienne clôture : Autre le 2026-09-23 · fin d'essai : 2026-09-23"]);
+      const origineQ = JSON.stringify(eQ.origineLegacy);
+      clarifierEssaiLegacy(leg, eQ, { situation: "interrompu", motifInterruption: "brut", detailInterruption: "Brut éclaté", dateInterruption: "2026-11-25", par: "Matis", note: "correction" });
+      const apresInter = [eQ.situation, eQ.motifInterruption, eQ.detailInterruption, eQ.dateInterruption, eQ.resultats, eQ.conclusionTech, eQ.reserves, essaiStats(leg, eQ).status,
+        eQ.clarification.par, eQ.clarification.note];
+      clarifierEssaiLegacy(leg, eQ, { situation: "en_cours" });
+      ok("4.176.0 [Lot 1] clarifierEssaiLegacy : une seconde clarification ne réécrit jamais l'archive d'origine ; le motif d'interruption se pose, puis repart vide quand l'essai est remis en cours ; un champ absent du choix garde sa valeur ; la trace dit le dernier état posé",
+        [JSON.stringify(eQ.origineLegacy) === origineQ, JSON.stringify(eQ.cloture) === clotureQ, apresInter,
+          [eQ.situation, eQ.motifInterruption, eQ.detailInterruption, eQ.resultats, eQ.conclusionTech, eQ.reserves, essaiStats(leg, eQ).status, eQ.clarification.par]],
+        [true, true, ["interrompu", "brut", "Brut éclaté", "2026-11-25", "complets", "conforme_partiel", "Sous réserve des mesures Marposs", "arrete", "Matis", "correction"],
+          ["en_cours", "", "", "complets", "conforme_partiel", "Sous réserve des mesures Marposs", "pending", "Benjamin"]]);
+      ok("4.176.0 [Lot 1] clarifierEssaiLegacy : refuse un choix sans situation ; une valeur hors liste repart vide (rien n'est inventé)",
+        [clarifierEssaiLegacy(leg, eQ, {}), clarifierEssaiLegacy(leg, eQ, { situation: "termine", resultats: "peut-etre", conclusionTech: "oui" }),
+          [eQ.situation, eQ.resultats, eQ.conclusionTech]], [false, true, ["termine", "", ""]]);
+      /* v4.176 (passe corrective) — « Enregistrer » à l'identique ne consomme pas « ⚠ À clarifier »,
+         et un essai remis « en cours » ne garde ni date de fin ni trace dans les rapports. */
+      ok("4.176.0 [Lot 1] clarifierEssaiLegacy : « Enregistrer » à l'identique n'écrit RIEN — false, ni archive ni trace, l'essai reste tel quel (note vide ou toute blanche) ; une note saisie suffit à tracer ; la suggestion de résultats non confirmée n'est pas un changement",
+        (() => { const sc = { id: "p", outils: [{ id: "t", logements: [{ id: "g", nom: "D1", prix: 10, aretes: 8, charniere: 80 }] }] };
+          const e = mkL1("idem", 80, [{ cloture: { motif: "autre", date: "2026-11-20", detail: "Talon" }, prelevements: [pL1("p1", 30, 0.05)] }]).essais[0];
+          const av = JSON.stringify(e), meme = { situation: "interrompu", motifInterruption: "autre", detailInterruption: "Talon", dateInterruption: "2026-11-20" };
+          const r1 = clarifierEssaiLegacy(sc, e, Object.assign({}, meme));
+          const r2 = clarifierEssaiLegacy(sc, e, Object.assign({}, meme, { note: "  " }));
+          const intact = JSON.stringify(e) === av;
+          const r3 = clarifierEssaiLegacy(sc, e, Object.assign({}, meme, { note: "vu avec Matis" }));
+          const sugg = mkL1("sugg", 80, [{ dateFin: "2026-11-18", prelevements: [pL1("p2", 30, 0.05)] }]).essais[0];
+          const r4 = clarifierEssaiLegacy(sc, sugg, { situation: "termine", resultats: "a_completer", dateFin: "2026-11-18", resultatsSuggere: true });
+          return [r1, r2, intact, r3, e.clarification.note, !!e.origineLegacy, r4, ("situation" in sugg), ("clarification" in sugg), essaiStats(sc, sugg).ambigue]; })(),
+        [false, false, true, true, "vu avec Matis", true, false, false, false, true]);
+      ok("4.176.0 [Lot 1] clarifierEssaiLegacy : un essai remis « en cours » ne porte plus de date de fin (même si l'appelant en transmet une) — plus de trace dans les rapports",
+        (() => { const sc = { id: "p", outils: [{ id: "t", logements: [{ id: "g", nom: "D1", prix: 10, aretes: 8, charniere: 80 }] }] };
+          const e = mkL1("ec", 80, [{ situation: "termine", resultats: "complets", dateFin: "2026-11-20", prelevements: [pL1("p1", 50, 0.05)] }]).essais[0];
+          const r = clarifierEssaiLegacy(sc, e, { situation: "en_cours", dateFin: "2026-11-20" });
+          const residuel = mkL1("ec2", 80, [{ situation: "en_cours", dateFin: "2026-11-20", prelevements: [] }]).essais[0];
+          const r2 = clarifierEssaiLegacy(sc, residuel, { situation: "en_cours", dateFin: residuel.dateFin });
+          return [r, e.situation, e.dateFin, essaiStats(sc, e).status, r2, residuel.dateFin,
+            essaiEtatVise(sc, { id: "x", titre: "X", situation: "termine", resultats: "complets", dateFin: "2026-11-20", prelevements: [] }, { situation: "en_cours", dateFin: "2026-11-20" }).cible.dateFin]; })(),
+        [true, "en_cours", "", "pending", true, "", ""]);
+
+      /* ---- 6. le voyage : fusion de fichiers, synchro, mémoire des essais ---- */
+      const essaiEntrantF = () => ({ id: "eF", titre: "F", modifieLe: "2026-12-02T09:00:00.000Z", situation: "termine", resultats: "a_completer", conclusionTech: "non_concluant",
+        reserves: "Marposs en attente", origineLegacy: { dateFin: "2026-11-20" }, clarification: { faitLe: "2026-12-02T09:00:00.000Z", par: "Julien", note: "n" }, prelevements: [pL1("p1", 30, 0.05)] });
+      const locL1 = [normalizeLigne({ id: "lF", nom: "EMAG 2", references: [{ id: "rF", nom: "DV356", ops: [{ id: "oF", nom: "OP40", scenarios: [mkL1("f", 80, [{ id: "eF", titre: "F", modifieLe: "2026-11-20T10:00:00.000Z", prelevements: [pL1("p1", 30, 0.05)] }])] }] }] })];
+      const entL1 = [normalizeLigne({ id: "lF", nom: "EMAG 2", references: [{ id: "rF", nom: "DV356", ops: [{ id: "oF", nom: "OP40", scenarios: [mkL1("f", 80, [essaiEntrantF()])] }] }] })];
+      const bF = fusionnerLignes(locL1, entL1);
+      const eF = locL1[0].references[0].ops[0].scenarios[0].essais[0];
+      ok("4.176.0 [Lot 1] fusionnerLignes : l'essai reçu plus récent arrive ENTIER (situation, résultats, conclusion, réserves, origineLegacy, clarification)",
+        [bF.essaisMaj, bF.essaisConserves, eF.situation, eF.resultats, eF.conclusionTech, eF.reserves, eF.origineLegacy.dateFin, eF.clarification.par, essaiStats(locL1[0].references[0].ops[0].scenarios[0], eF).status],
+        [1, 0, "termine", "a_completer", "non_concluant", "Marposs en attente", "2026-11-20", "Julien", "a_completer"]);
+      ok("4.176.0 [Lot 1] fusionnerLignes : deux postes qui changent deux champs du MÊME essai à plus de 10 minutes d'écart — la version la plus récente gagne en entier, jamais deux moitiés recousues",
+        (() => { const base = { id: "eG", titre: "G", modifieLe: "2026-12-01T08:00:00.000Z", situation: "termine", resultats: "a_completer", prelevements: [] };
+          const mk = (e) => [normalizeLigne({ id: "lF", nom: "EMAG 2", references: [{ id: "rF", nom: "DV356", ops: [{ id: "oF", nom: "OP40", scenarios: [mkL1("g", 80, [e])] }] }] })];
+          const L = mk(Object.assign({}, base, { modifieLe: "2026-12-01T10:00:00.000Z", reserves: "Réserves du poste A" }));
+          const E = mk(Object.assign({}, base, { modifieLe: "2026-12-01T15:00:00.000Z", conclusionTech: "non_concluant" }));
+          const b = fusionnerLignes(L, E); const e = L[0].references[0].ops[0].scenarios[0].essais[0];
+          return [b.essaisMaj, b.conflits.length, e.conclusionTech, e.reserves]; })(),
+        [1, 0, "non_concluant", undefined]);
+      const decL1 = syDecouper({ lignes: JSON.parse(JSON.stringify(locL1)) });
+      const idScL1 = Object.keys(decL1.shards).find(id => id.indexOf("sc:oF:f") === 0);
+      const baseL1 = decL1.shards[idScL1].body, locB = JSON.parse(JSON.stringify(baseL1)), distB = JSON.parse(JSON.stringify(baseL1));
+      locB.essais[0].reserves = "Réserves posées ici";
+      distB.essais[0].situation = "interrompu"; distB.essais[0].motifInterruption = "machine"; distB.essais[0].detailInterruption = "Panne broche";
+      const conflitsL1 = [];
+      const fusL1 = syFusion(baseL1, locB, distB, conflitsL1, idScL1, "local");
+      const recL1 = syAssembler(Object.fromEntries(Object.keys(decL1.shards).map(id => [id, id === idScL1 ? fusL1 : decL1.shards[id].body]))).lignes[0].references[0].ops[0].scenarios[0].essais[0];
+      ok("4.176.0 [Lot 1] syDecouper → syFusion → syAssembler : deux postes se cumulent champ par champ (réserves ici, interruption machine là-bas), sans conflit ; origineLegacy et clarification voyagent",
+        [conflitsL1.length, !!idScL1, recL1.reserves, recL1.situation, recL1.motifInterruption, recL1.detailInterruption, recL1.resultats, recL1.conclusionTech, recL1.origineLegacy.dateFin, recL1.clarification.note],
+        [0, true, "Réserves posées ici", "interrompu", "machine", "Panne broche", "a_completer", "non_concluant", "2026-11-20", "n"]);
+      const lAvM = lignes; lignes = locL1;
+      const memE = memoireEssais()[0], memHtml = memoireCorpsHTML("", true), csvL1 = memoireCSV();
+      lignes = lAvM;
+      ok("4.176.0 [Lot 1] mémoire des essais : les trois dimensions, la tenue bornée, l'ambiguïté, l'origine et la clarification sont conservées (écran et CSV)",
+        [memE.situation, memE.resultats, memE.conclusionTech, memE.reserves, memE.statutEssai, memE.tenue, memE.origine, memE.clarification, memE.arretMotif,
+          /Situation;Résultats;Conclusion technique;Réserves;Statut de l'essai;À clarifier;Tenue;Repères pièces;Origine conservée;Clarification/.test(csvL1), /Réserves posées ici/.test(csvL1) === false,
+          /État : <b>Terminé · À compléter · Non concluant<\/b>/.test(memHtml), /Origine conservée \(avant clarification\)/.test(memHtml)],
+        ["Terminé", "À compléter", "Non concluant", "Marposs en attente", "Terminé · résultats à compléter — T1 D1 30/80 p", "Tenue conforme sur au moins 30 pièces",
+          "fin d'essai : 2026-11-20", "clarifié le 02/12/2026 · par Julien · n", "", true, true, true, true]);
+
+      /* ---- 7. l'affichage : fiche, rapports, frise, bandeau de reprise, dossier de visite ---- */
+      const scA = mkL1("a", 80, [
+        { situation: "termine", resultats: "a_completer", prelevements: [pL1("p1", 25, 0.05), pL1("p2", 50, 0.05)] },
+        { situation: "interrompu", motifInterruption: "brut", detailInterruption: "Brut éclaté <b>pièce 30</b>", prelevements: [pL1("p3", 30, 0.05)] },
+        { cloture: { motif: "autre", date: "2026-11-20", detail: "Talon" }, prelevements: [pL1("p4", 40, 0.05)] },
+        { situation: "en_cours", prelevements: [pL1("p5", 25, 0.05)] },
+        { situation: "en_cours", date: "2026-11-01", prelevements: [] }
+      ]);
+      const cA = scA.essais.map(e => essaiCardHTML(scA, e, true));
+      ok("4.176.0 [Lot 1] fiche d'essai : badges des trois dimensions, bouton d'état adapté, ⚠ À clarifier sur la tuile et le corps, repères bornés — et le texte saisi est échappé",
+        [/status-badge termine/.test(cA[0]), />Terminé</.test(cA[0]), />Résultats à compléter</.test(cA[0]), /essai-cloture[^>]*>✓ Terminé · à compléter</.test(cA[0]),
+          /au moins 50 pièces/.test(cA[0]), /Dernière mesurée : <b>50<\/b>/.test(cA[0]), /1re hors seuil : <b>aucune<\/b>/.test(cA[0]),
+          /status-badge arrete/.test(cA[1]), /essai-cloture[^>]*>⏹ Interrompu</.test(cA[1]), /Brut éclaté &lt;b>pièce 30&lt;\/b>/.test(cA[1]), !/Brut éclaté <b>/.test(cA[1]),
+          (cA[2].match(/⚠ À clarifier/g) || []).length >= 2, /essai-cloture essai-cloture-clar[^>]*>⚠ À clarifier/.test(cA[2]), /essai-et-clar/.test(cA[2]), /Ancien arrêt « autre »/.test(cA[2]),
+          /essai-cloture[^>]*>✓ Terminer…</.test(cA[3]), /essai-etat/.test(cA[3]), /au moins 25 pièces/.test(cA[3]),
+          /essai-cloture[^>]*>✓ Terminer…</.test(cA[4]), !/essai-etat/.test(cA[4])],
+        Array(20).fill(true));
+      ok("4.176.0 [Lot 1] fiche d'essai (impression) : même état, même signalément, sans bouton",
+        (() => { const c = essaiCardHTML(scA, scA.essais[2], false); return [/status-badge aclarer/.test(c), /⚠ À clarifier/.test(c), /essai-cloture/.test(c), /au moins 40 pièces/.test(c)]; })(),
+        [true, true, false, true]);
+      const rapA = essaiRapportHTML(scA, scA.essais[0], []), rapC = essaiRapportHTML(scA, scA.essais[2], []);
+      ok("4.176.0 [Lot 1] rapport d'essai : situation · résultats · conclusion en clair, verdict aux sept états, repères bornés, ⚠ À clarifier motivé — jamais d'alignement de charnière",
+        [/Terminé · résultats à compléter/.test(rapA), /Résultats à compléter/.test(rapA), />Terminé</.test(rapA), /au moins 50 pièces/.test(rapA), /1re pièce hors seuil : aucune/.test(rapA),
+          /verdict termine/.test(rapA), /⚠ À clarifier — Ancien arrêt « autre »/.test(rapC), />Interrompu</.test(rapC), !/Aligner la charnière/.test(rapA)],
+        [true, true, true, true, true, true, true, true, true]);
+      const rvA = rapportValidationHTML(scA);
+      ok("4.176.0 [Lot 1] rapport de validation : les sept états, ⚠ À clarifier, repères bornés — un essai terminé ou interrompu n'est plus écrit « En cours », et la cible est affichée",
+        [/Terminé · résultats à compléter/.test(rvA), /Arrêté — Problème de brut/.test(rvA), /⚠ À clarifier/.test(rvA), /au moins 50 pièces/.test(rvA), !/>En cours<\/td>/.test(rvA), /50 \/ 80</.test(rvA)],
+        [true, true, true, true, true, true]);
+      /* v4.176 (passe corrective) — la date d'arrêt, qui avait été perdue, se lit partout :
+         fiche (badge de tête et bloc d'état, avec ou sans précision), rapport d'essai et
+         rapport de validation. Cas vu réel : EMAG 2, essai du 02/11, arrêt « hors tolérance » du 15/10. */
+      const scD = mkL1("d", 80, [{ date: "2026-11-02", cloture: { motif: "horsTolerance", date: "2026-10-15" }, prelevements: [pL1("p1", 20, 0.05), pL1("p2", 35, 0.15)] }]);
+      const esD = scD.essais[0], stD = essaiStats(scD, esD);
+      const carteD = essaiCardHTML(scD, esD, true), rapD = essaiRapportHTML(scD, esD, []), valD = rapportValidationHTML(scD);
+      const seul = { situation: "interrompu", motifInterruption: "casse", dateInterruption: "2026-10-21", prelevements: [] };
+      const sansDate = { situation: "interrompu", motifInterruption: "brut", prelevements: [] };
+      ok("4.176.0 [Lot 1] date d'arrêt : la fiche (badge de tête et bloc d'état), le rapport d'essai (bandeau et situation) et le rapport de validation disent « Hors tolérance le 15/10/2026 » ; sans précision, la ligne d'arrêt reste ; sans date, rien n'est inventé",
+        [carteD.indexOf("⏹ Arrêté — Hors tolérance le 15/10/2026") > -1, /Arrêté le 15\/10\/2026/.test(carteD),
+         rapD.indexOf("Arrêté — Hors tolérance le 15/10/2026") > -1, rapD.indexOf("Interrompu — Hors tolérance le 15/10/2026") > -1,
+         valD.indexOf("Arrêté — Hors tolérance le 15/10/2026") > -1, essaiEtatBouton(stD).titre,
+         essaiEtatBlocHTML(scD, seul, essaiStats(scD, seul)), essaiEtatBlocHTML(scD, sansDate, essaiStats(scD, sansDate)), stD.raison, stD.status],
+        [true, true, true, true, true, "Essai interrompu — Hors tolérance le 15/10/2026. Ouvrir pour modifier la situation, le motif, les résultats ou la conclusion.",
+         '<div class="essai-etat"><span class="essai-et-b essai-et-situation">Interrompu</span><span class="essai-et-b essai-et-motif">Casse / éclat d\'arête</span><div class="essai-reserve">Arrêté le 21/10/2026</div></div>',
+         '<div class="essai-etat"><span class="essai-et-b essai-et-situation">Interrompu</span><span class="essai-et-b essai-et-motif">Problème de brut (éclat, maturité…)</span></div>',
+         "Arrêté — Hors tolérance le 15/10/2026", "arrete"]);
+      const ligneC = normalizeLigne({ id: "lC", nom: "EMAG 2", coutHoraire: "50", references: [{ id: "rC", nom: "DV356", productionAnnuelle: "6000",
+        ops: [{ id: "oC", nom: "OP40", ordre: 40, config: Object.assign({}, defaultConfig), scenarios: [mkL1("base", 100, []), scA] }] }] });
+      lignes = [ligneC]; data = ligneC.references[0].ops[0].scenarios; activeId = "a";
+      ok("4.176.0 [Lot 1] bandeau de reprise : seuls les essais réellement en cours y restent — le terminé à compléter, l'interrompu et l'ancien arrêt en sortent",
+        dernierEssaiEnCours() && dernierEssaiEnCours().essaiId, "ea3");
+      const chrono = planChronologieEssais();
+      const chE = id => chrono.essais.find(x => x.id === id);
+      ok("4.176.0 [Lot 1] chronologie : état, motif et ambiguïté se lisent sur l'état RÉSOLU ; un terminé non validé porte son libellé",
+        [chE("ea2") && [chE("ea2").etat, chE("ea2").motifLibelle, chE("ea2").ambigue], chE("ea0") && [chE("ea0").etat, chE("ea0").motifLibelle, chE("ea0").libelle],
+          chE("ea1") && [chE("ea1").etat, chE("ea1").motifLibelle]],
+        [["arrete", "Autre", true], ["a_completer", "", "Terminé · résultats à compléter — T1 D1 50/80 p"], ["arrete", "Problème de brut (éclat, maturité…)"]]);
+      const frise = planChronologieHTML(chrono);
+      ok("4.176.0 [Lot 1] frise : les terminés non validés ont leur couleur et leur légende (plus « en cours »), un essai à clarifier est dit et motivé",
+        [/terminé — résultats ou conclusion à compléter/.test(frise), (frise.match(/class="pc-leg"/g) || []).length, /⚠ À clarifier<\/span> — /.test(frise), /Terminé · résultats à compléter/.test(frise)],
+        [true, 5, true, true]);
+      const recC = essaisRecents(8), a4 = missionA4HTML();
+      ok("4.176.0 [Lot 1] essais récents et A4 Mission : un terminé à compléter se dit « terminé, résultats à compléter », un arrêté « arrêté », un essai à clarifier « à clarifier », un essai en cours « en cours »",
+        [recC.find(x => x.titre === "Essai 1").statut, /class="m4-stat">terminé, résultats à compléter<\/span>/.test(a4), /class="m4-stat">arrêté<\/span>/.test(a4),
+          /class="m4-stat">à clarifier<\/span>/.test(a4), /class="m4-stat">en cours<\/span>/.test(a4)],
+        ["a_completer", true, true, true, true]);
+      const dossier = dossierVisite("");
+      ok("4.176.0 [Lot 1] dossier de visite : les terminés non validés restent listés avec leur libellé ; les « arrêtés » sont ceux qui portent un motif résolu",
+        [dossier.essais.find(e => e.id === "ea0").etat, dossier.essais.find(e => e.id === "ea2").ambigue, dossier.bloques.clotures.map(e => e.id).sort(), dossier.essaisOk.map(e => e.id)],
+        ["a_completer", true, ["ea1", "ea2"], []]);
+
+      /* ---- 8. le panneau d'état : sa source (le parcours DOM est dans le script dédié) ---- */
+      const srcPan = String(renderCloturePanel);
+      ok("4.176.0 [Lot 1] panneau d'état : trois blocs (situation, résultats, conclusion), motif déplié seulement pour « interrompu », validation bloquée sans motif, rappel charnière intacte — et plus AUCUNE réécriture de charnière",
+        [/1 · Situation physique/.test(srcPan), /2 · Disponibilité des résultats/.test(srcPan), /3 · Conclusion technique et réserves/.test(srcPan),
+          /Fin normale — aucun motif d'incident requis/.test(srcPan), /form\.situation === "interrompu" && !form\.motifInterruption/.test(srcPan),
+          /La charnière cible du scénario et des conditions d'essai reste conservée intacte/.test(srcPan),
+          !/\.charniere\s*=[^=]/.test(srcPan), /clarifierEssaiLegacy\(sc, es,/.test(srcPan), !/delete\s+es\.cloture/.test(srcPan)],
+        [true, true, true, true, true, true, true, true, true]);
+    } finally { lignes = lAvL1; data = dAvL1; activeId = aAvL1; auteurNom = autAvL1; }
   }
 
   /* v4.66.0 — on RECALCULE le nombre d'échecs au moment du retour.

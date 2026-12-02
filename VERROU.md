@@ -4,7 +4,17 @@
 | **Pris le** | — |
 | **Écrit dans** | — |
 | **Version visée** | — |
-| **Sujet** | *Personne n'écrit dans `bilan_economique.html` ni `checkup.html`. Dernier chantier : **Finalisation cloisonnement Checkup DEV & portée Storage (Lot 0, `v4.175.0` + checkup `2026-12-02.1`)** commité sur branche `refonte-reprise-chantiers`, build `dist/` prêt pour DEV (non déployé, aucun `git push`, aucune écriture Supabase).* |
+| **Sujet** | *Lot 1 fix1 terminé localement sur la branche `refonte-reprise-chantiers` (v4.176.0).* |
+
+---
+
+**Verrou libéré le 03/12/2026 — Lot 1 fix1 (v4.176.0).** L’enregistrement à l’identique conserve le signalement. Le retour « En cours » efface la date de fin et le choix de résultats. La date d’interruption figure dans la fiche et les deux rapports. La matrice protège les causes externes, le motif initial vide et le cas « autre » avec résultats à compléter. Un essai à clarifier empêche de conclure à une campagne terminée sans essai conforme.
+
+**Contrôles** — 1162 tests, 0 échec sur deux passages. Suites dédiées Lot 1 141/141, Lot 0 21/21, Checkup 33/33. Mutation 33/33, dont les trois survivants de la relecture. Syntaxe des scripts des trois HTML et du build vérifiée. Build local v4.176.0.
+
+---
+
+✅ **Verrou pris puis libéré le 02/12/2026** (v4.176.0, branche `refonte-reprise-chantiers`) — **Lot 1 : essais fidèles au terrain** : *trois dimensions indépendantes sur un essai (situation physique / disponibilité des résultats / conclusion technique et réserves), panneau d'état en trois blocs (« Terminé » = fin normale sans aucun motif ; motif demandé, jamais pré-coché, seulement pour « Interrompu »), **la clôture ne réécrit jamais la charnière cible** (case « aligner la charnière sur le réel » retirée), trois repères de pièces (dernière mesurée / dernière conforme arrêtée à la première sortie de seuil / 1re hors seuil) et tenue bornée « au moins N pièces », sept statuts (dont `a_completer`, `partiel`, `termine`, comptés hors protocole 5×), scénario hors course et borne de vie sur preuve technique seulement, anciens essais signalés « ⚠ À clarifier » et clarifiés sans perte (`origineLegacy` + `clarification`), une seule source d'affichage (fiche, rapports, frise, dossier de visite, A4 Mission, mémoire des essais et son CSV), voyage des champs par fusion de fichiers et synchro.* **1156 tests | 0 échec (×2) + 77/77 Lot 1 + 21/21 Lot 0 + 33/33 checkup, `VERDICT : tout est vert` ; contrôle par mutation 2/2 détectées.** **Build `dist/` reconstruit (`version.json` = `4.176.0`) ; zéro déploiement Surge, zéro `git push`, zéro écriture Supabase.**
 
 ---
 

@@ -5,6 +5,39 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.176.0] — 2026-12-02 · Lot 1 — Essais fidèles au terrain
+
+Deuxième incrément de la branche `refonte-reprise-chantiers` (après le Lot 0 `4.175.0`). **Build `dist/` prêt pour DEV, non déployé (DEV ni PROD), rien poussé, aucune écriture Supabase.**
+
+### Ajouté — Trois dimensions indépendantes sur un essai
+- **Modèle** (`SITUATIONS_ESSAI`, `RESULTATS_ESSAI`, `CONCLUSIONS_ESSAI`, `MOTIFS_ARRET_GROUPES`) : un essai porte `situation` (`en_cours` | `termine` | `interrompu`), `resultats` (`a_completer` | `complets`), `conclusionTech` + `reserves` et — seulement s'il est interrompu — `motifInterruption`, `detailInterruption`, `dateInterruption`. Les motifs sont rangés en deux familles : techniques (casse, hors tolérance, usure prématurée, casse insert) et externes (brut, machine, planning, autre outillage, autre).
+- **Lecture sans réécriture** (`essaiEtatResolve`) : un essai antérieur à cette version ne porte aucun de ces champs ; son état se déduit de l'ancien format (une clôture = interrompu, une date de fin = terminé). Sa clôture, ses textes et sa date de fin restent intacts au chargement, à l'import, à la fusion et à la synchro (`normalizeEssaiEtat` dans `normalizeScenario` : un champ absent reste absent, une valeur inconnue est conservée).
+- **Panneau d'état** (`renderCloturePanel`, qui remplace la clôture « arrêt anticipé avec motif obligatoire » de la v4.25) : trois blocs — *1 · Situation physique* (En cours / Terminé / Interrompu), *2 · Disponibilité des résultats* (à compléter / complets, avec une suggestion visible et modifiable quand on termine), *3 · Conclusion technique et réserves* (conclusion, réserves, date de fin). « Terminé » est une fin normale : aucun motif n'est demandé ni enregistré ; le motif ne se déplie que pour « Interrompu », rien n'est pré-coché, la validation est bloquée tant qu'il manque, et le statut qui sera affiché est montré avant d'enregistrer.
+- **La cible n'est jamais réécrite** : l'ancienne case « aligner la charnière du scénario sur le réel » est retirée. Terminer ou interrompre un essai ne modifie ni la charnière du scénario, ni celle des conditions d'essai, ni les prélèvements ; un essai reste rouvrable (« En cours ») à tout moment.
+
+### Ajouté — Trois repères de pièces, tenue bornée
+- **`essaiReperesLogement`** : `dernierePieceMesuree`, `dernierePieceConforme` (arrêtée à la première sortie de seuil : une cote retombée dans la tolérance ne « répare » pas la tenue) et `premierePieceHorsSeuil` — par logement, et globalement pour l'essai. `lastPiece` / `lastPieceLog` restent des alias de `dernierePieceMesuree`.
+- **`essaiTenueTexte`** : la tenue est une borne inférieure — « Tenue conforme sur au moins N pièces » ; en cas de sortie de seuil : « Conforme jusqu'à N pièces · Hors seuil dès la pièce H · mesuré jusqu'à M pièces ». Avec plusieurs logements suivis, la tenue se dit par logement (`logementProgress[].tenueTexte`).
+
+### Modifié — Statut calculé, hors course, borne de vie
+- **Sept statuts** (`essaiStats` → `ok` | `bad` | `pending` | `arrete` | `a_completer` | `partiel` | `termine`, libellés dans `ESSAI_STATUTS_LIBELLES`) : terminé avec résultats à compléter → `a_completer` ; terminé, résultats complets, conclusion « tenue partielle » → `partiel` ; terminé sans conclusion d'échec ni cible tenue → `termine` (ni validé, ni en échec, ni en cours). `scenarioStats` les compte à part (`termineCount`), jamais dans le protocole 5×.
+- **`scenarioEchec`** : le scénario ne passe hors course que sur preuve technique (`essaiFinTechnique` : casse, usure prématurée, hors tolérance, ou sortie de tolérance mesurée) — jamais sur une fin normale, un essai en attente de résultats, une interruption externe (brut, machine, planning, autre outillage) ou un ancien arrêt « autre » sans mesure. Une campagne terminée sans un seul essai conforme reste hors course ; un essai en attente de résultats l'en empêche.
+- **`charniereReelle`** : la borne inférieure ne se lève que sur la même preuve technique ; une fin normale ou un arrêt externe laisse la vie observée en « au moins N pièces ».
+
+### Ajouté — Anciens essais : signalés, clarifiés sans perte
+- **`essaiAnalyserAmbiguite`** : un essai ancien ou mal fermé reste entièrement lisible et porte « ⚠ À clarifier » avec sa raison (ancien arrêt « autre » ou pour cause externe, motif non reconnu, « hors tolérance » sans mesure, fin renseignée sur des mesures partielles, cible atteinte avec une sortie de tolérance sans conclusion…). La casse, l'usure prématurée et la casse insert parlent d'elles-mêmes.
+- **`clarifierEssaiLegacy`** : l'état d'origine (clôture, date de fin, observations, conclusion) est archivé une seule fois dans `essai.origineLegacy`, la clôture n'est jamais supprimée, et la clarification est tracée dans `essai.clarification` (`faitLe`, `par`, `note`). Une seconde clarification ne réécrit jamais l'archive.
+
+### Modifié — Affichage, mémoire, voyage des champs
+- **Fiche d'essai** (`essaiCardHTML`, `essaiEtatBlocHTML`, `essaiEtatBouton`) : badges des trois dimensions, repères bornés, réserves, « ⚠ À clarifier » motivé sur la tuile et le corps ; le bouton dit ce que l'essai est (« ✓ Terminer… », « ✓ Terminé · conforme / à compléter / tenue partielle », « ⏹ Interrompu », « ⚠ À clarifier » ; classe `.essai-cloture` conservée). Un essai neuf naît « en cours », sans résultat ni conclusion.
+- **Une seule source d'affichage** (`essaiBadgeClasse`, `essaiBadgeTexte`, `essaiStatutTexte`, `essaiEtatBadges`, `essaiReperesTexte`) pour la fiche, le rapport d'essai (`essaiRapportHTML` : bloc « État de l'essai »), le rapport de validation (`rapportValidationHTML`), la comparaison (`rendreComparaison`), la frise et le tableau des essais (`planChronologieEssais`, `planChronologieHTML`), le dossier de visite (`dossierVisite`), l'A4 Mission (`missionA4HTML`), `essaisRecents` et l'atelier (`atelierHTML`). Un essai terminé ou interrompu n'est plus écrit « En cours » et quitte le bandeau de reprise (`dernierEssaiEnCours`).
+- **Mémoire des essais** (`memoireEssais`, `memoireCorpsHTML`, `memoireCSV`) : les trois dimensions, la tenue bornée, l'ambiguïté, l'origine conservée et la clarification sont portées à l'écran et dans le CSV (10 colonnes nouvelles) ; un texte conservé dans l'archive d'origine n'est plus signalé comme perdu (`memoireTextesRetrouves`).
+- **Voyage des champs** (`fusionnerLignes`, `syDecouper` → `syFusion` → `syAssembler`) : l'essai reçu le plus récent arrive entier (jamais deux moitiés recousues) ; deux postes se cumulent champ par champ sans conflit ; `origineLegacy` et `clarification` voyagent.
+- **Mode Atelier** (`appliquerFondLigne`) : l'état d'un essai (terminé, à clarifier, les trois repères) et le panneau restent lisibles au poste.
+
+### Tests
+- **1156 tests intégrés | 0 échec (×2)** (+54 tests `4.176.0 [Lot 1]` : modèle, sept statuts, repères, matrice hors course de 23 cas, ambiguïté, clarification, voyage des champs, affichage), `VERDICT : tout est vert` + **77/77** tests de bout en bout (`scripts/test_lot1_essais.js` : vrai panneau d'état piloté, parcours de reprise après quinze jours — cas type DV356 — et parcours de saisie au poste ; 0 requête réseau) + **21/21** Lot 0 + **33/33** checkup. `node --check` OK sur `bilan_economique.html`, `checkup.html`, `microscope/index.html` et sur le `dist/` reconstruit.
+
 ## [4.175.0] — 2026-12-02 · Lot 0 — Base, export/restauration complets & isolement DEV
 
 Branche dédiée `refonte-reprise-chantiers` (depuis `programmes-4.174.0` @ `58c0c93`). **Build `dist/` prêt pour DEV, non déployé (DEV ni PROD), migration SQL recommandée non appliquée.**

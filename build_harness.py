@@ -2674,6 +2674,21 @@ try {
     console.log((passe ? '  ok  ' : '  ECHEC ') + 'lot 0 restauration & isolement DEV : ' + (passe ? resume.replace(/^ok +/, '') : lignes.join(' ; ')));
   })();
 
+  /* ── v4.176.0 — LOT 1 : REPRÉSENTER FIDÈLEMENT LES ESSAIS (3 dimensions indépendantes, fin normale
+     sans motif, charnière cible intacte, repères de pièces bornés, anciens essais clarifiés sans perte) ── */
+  (function porteLot14176(){
+    const cp = require('child_process');
+    const path = require('path');
+    const REPO = __REPO__;
+    let sortie = '', passe = false;
+    try { sortie = cp.execFileSync(process.execPath, [path.join(REPO, 'scripts', 'test_lot1_essais.js')], { cwd: REPO, encoding: 'utf8', timeout: 30000 }); passe = true; }
+    catch (e) { sortie = (e.stdout || '') + (e.stderr || ''); }
+    const lignes = sortie.trim().split(/\\r?\\n/);
+    const resume = (lignes[lignes.length - 1] || '').trim();
+    if (!passe) r.echecs += 1;
+    console.log((passe ? '  ok  ' : '  ECHEC ') + 'lot 1 essais fidèles : ' + (passe ? resume.replace(/^ok +/, '') : lignes.join(' ; ')));
+  })();
+
   if (typeof (__DIAG__) !== 'undefined') (__DIAG__)(A);
 
   /* v4.80 — LE VERDICT FINAL TIENT COMPTE DES GARDE-FOUS.

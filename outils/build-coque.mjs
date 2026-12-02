@@ -312,7 +312,7 @@ if (fs.existsSync(path.join(RACINE, 'fonts'))) {
     fs.copyFileSync(path.join(RACINE, 'fonts', f), path.join(DIST, 'fonts', f));
   }
 }
-for (const nom of ['index.html', 'manifest.webmanifest', 'service-worker.js']) {
+for (const nom of ['index.html', 'manifest.webmanifest', 'service-worker.js', 'checkup.html', 'checkup.webmanifest', 'checkup-version.json']) {
   const src = path.join(RACINE, nom);
   if (fs.existsSync(src)) fs.copyFileSync(src, path.join(DIST, nom));
 }
@@ -348,6 +348,12 @@ const SURGEIGNORE = `# Deploiement verrouille (genere par outils/build-coque.mjs
 !spk-shell.js
 # PWA : manifeste reel + service worker + icones
 !manifest.webmanifest
+!checkup.html
+!checkup.webmanifest
+!checkup-version.json
+!icons/checkup-192.png
+!icons/checkup-512.png
+!icons/checkup-512-maskable.png
 !service-worker.js
 !icons
 !icons/icon-192.png
