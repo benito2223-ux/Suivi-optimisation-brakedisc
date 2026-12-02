@@ -4,7 +4,11 @@
 | **Pris le** | — |
 | **Écrit dans** | — |
 | **Version visée** | — |
-| **Sujet** | *Personne n'écrit dans `bilan_economique.html` ni `checkup.html`. Dernier chantier : **Lot 0 (`v4.175.0` + checkup `2026-12-02.1`)** commité sur branche `refonte-reprise-chantiers`, build `dist/` prêt pour DEV (non déployé, aucune écriture PROD).* |
+| **Sujet** | *Personne n'écrit dans `bilan_economique.html` ni `checkup.html`. Dernier chantier : **Finalisation cloisonnement Checkup DEV & portée Storage (Lot 0, `v4.175.0` + checkup `2026-12-02.1`)** commité sur branche `refonte-reprise-chantiers`, build `dist/` prêt pour DEV (non déployé, aucun `git push`, aucune écriture Supabase).* |
+
+---
+
+✅ **Verrou pris puis libéré le 02/12/2026** (v4.175.0 + checkup `2026-12-02.1`, branche `refonte-reprise-chantiers`) — **Finalisation cloisonnement Checkup DEV & documentation portée Storage (Lot 0)** : *Outils › Checkup* fermé hors PROD (`checkupLectureAutorisee`, `checkupCharger` → 0 requête réseau, message `espace-dev`, bouton Actualiser désactivé), retour visuel explicite en mode DEV/local dans `checkup.html` (`bandeauModeDevHTML` sur tous les écrans + `feuilleEcart` + `ecranFinOp` + `ecranJournal` sans badge trompeur `En file` / `en attente d'envoi Supabase`), et précision explicite dans `CADRAGE_REFONTE_2026-12-02.md`, `CHANGELOG.md` et `ECHANGES.md` que les garde-fous Storage `photos` reposent uniquement côté client (pas de séparation de droits serveur). **1102 tests | 0 échec (×2) + 33/33 checkup + 21/21 Lot 0, `VERDICT : tout est vert`.** **Build `dist/` reconstruit et synchronisé ; zéro déploiement Surge, zéro `git push`, zéro écriture Supabase.**
 
 ---
 

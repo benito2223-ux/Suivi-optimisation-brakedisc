@@ -23032,8 +23032,19 @@ function checkupNomFichier(now){
 
 /* ---------- lecture dans le cloud ---------- */
 const CHECKUP_COLS_CLOUD = "id,ts,recu_le,equipe,ligne,reference,op,type,element,attendu,releve,statut,commentaire,version_reference,id_local";
+function checkupLectureAutorisee(espace){
+  const esp = espace !== undefined ? espace : (typeof SY_ESPACE !== "undefined" ? SY_ESPACE : "prod");
+  return esp === "prod";
+}
 async function checkupCharger(){
   checkupEtat.erreur = "";
+  if(!checkupLectureAutorisee()){
+    checkupEtat.rows = null;
+    checkupEtat.erreur = "espace-dev";
+    checkupEtat.chargement = false;
+    renderCheckup();
+    return;
+  }
   if(!cloudSession){ checkupEtat.rows = null; checkupEtat.erreur = "hors-connexion"; return; }
   checkupEtat.chargement = true;
   renderCheckup();
@@ -23080,6 +23091,10 @@ function checkupSelect(cle, libelle, options, valeur, toutLib){
 }
 function checkupMessageEtat(etat){
   const e = etat.erreur;
+  if(e === "espace-dev"){
+    const esp = typeof SY_ESPACE !== "undefined" ? SY_ESPACE : "dev";
+    return `<div class="ck-vide"><b>Consultation indisponible en environnement DEV.</b><p>La table cloud <code>checkup_journal</code> reste partagée avec la production tant qu'une migration serveur dédiée n'est pas validée et appliquée ; la lecture est donc désactivée sur cet espace (${escapeAttr(esp)}) pour éviter tout mélange entre DEV et PROD.</p></div>`;
+  }
   if(e === "hors-connexion") return `<div class="ck-vide"><b>Connexion au cloud requise.</b><p>Le journal de l'atelier se lit dans le cloud. Connecte-toi avec ton compte du suivi (pastille cloud, en haut de l'écran), puis reviens ici.</p></div>`;
   if(e === "refuse") return `<div class="ck-vide"><b>Lecture refusée.</b><p>Ce compte n'est pas membre du suivi : seuls les membres lisent le journal de l'atelier.</p></div>`;
   if(e === "table") return `<div class="ck-vide"><b>Journal introuvable.</b><p>La table du journal n'existe pas encore dans le cloud.</p></div>`;
@@ -23089,7 +23104,8 @@ function checkupMessageEtat(etat){
 /* l'écran entier, en texte, à partir de l'état et de « maintenant » : testable sans DOM */
 function checkupVueHTML(etat, now){
   const titre = `<h3>✅ Checkup — relevés de charnières de l'atelier</h3>`;
-  const bouton = `<button class="ghost small" data-ck="recharger"${etat.chargement ? " disabled" : ""}>${etat.chargement ? "Lecture…" : "↻ Actualiser"}</button>`;
+  const horsProd = etat.erreur === "espace-dev";
+  const bouton = `<button class="ghost small" data-ck="recharger"${(etat.chargement || horsProd) ? " disabled" : ""}${horsProd ? ' title="Lecture désactivée hors production : la table checkup_journal reste partagée avec la PROD."' : ""}>${etat.chargement ? "Lecture…" : "↻ Actualiser"}</button>`;
   const hint = `<p class="panel-hint">Ce que l'atelier a relevé au début de chaque équipe : la charnière (pièces par arête) de chaque logement, et le potentiomètre. Lecture seule — le journal ne se modifie pas.</p>`;
   if(etat.erreur || etat.rows === null){
     const msg = etat.chargement ? `<div class="ck-vide"><b>Lecture du journal…</b></div>` : checkupMessageEtat(etat) || `<div class="ck-vide"><b>Journal non chargé.</b></div>`;
@@ -29152,6 +29168,12 @@ function runTests(){
       /* l'écran */
       const etat0 = { rows: null, chargement: false, erreur: "hors-connexion", charge: null, vue: "classee", f: { ligne: "", reference: "", op: "", equipe: "", statut: "", periode: "tout" } };
       ok("checkup écran : pas connecté -> message clair, pas de tableau", [checkupVueHTML(etat0, T0).indexOf("Connexion au cloud requise") > -1, checkupVueHTML(etat0, T0).indexOf("<table") === -1], [true, true]);
+      const hDev = checkupVueHTML(Object.assign({}, etat0, { erreur: "espace-dev" }), T0);
+      ok("checkup écran : environnement DEV -> consultation indisponible, bouton actualiser désactivé, pas de tableau ni mention interdite",
+         [hDev.indexOf("Consultation indisponible en environnement DEV") > -1,
+          /data-ck="recharger" disabled/.test(hDev),
+          hDev.indexOf("<table") === -1,
+          !MARQUE_RE.test(hDev) && !/\bK\s*=|P_req/.test(hDev)], [true, true, true, true]);
       ok("checkup écran : compte non membre -> lecture refusée dite", checkupVueHTML(Object.assign({}, etat0, { erreur: "refuse" }), T0).indexOf("Lecture refusée") > -1, true);
       ok("checkup écran : journal vide -> « Aucun relevé pour l'instant »", checkupVueHTML(Object.assign({}, etat0, { erreur: "", rows: [] }), T0).indexOf("Aucun relevé pour l'instant") > -1, true);
       const etatP = Object.assign({}, etat0, { erreur: "", rows: J });

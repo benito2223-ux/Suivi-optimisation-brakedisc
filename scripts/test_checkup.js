@@ -161,6 +161,66 @@ const entree = (id, element, extra) => Object.assign({ localId: id, ts: '2026-11
     await ev('chargerDepuisSyncShards("tok_dev_test")');
     const pullDev = appels.find(a => /rpc\/sync_pull/.test(a.url));
     t('DEV lit sync_pull sur p_espace="dev" (jamais prod)', !!pullDev && /"p_espace":"dev"/.test(pullDev.corps), pullDev ? pullDev.corps : 'aucun appel');
+
+    /* Retour visuel explicite en DEV sur tous les écrans + 0 POST après trace() */
+    appels.length = 0;
+    ev(`
+      snapshot = {
+        source: "Suivi (DEV)",
+        syncedAt: "2026-12-02T10:00:00Z",
+        lignes: [{
+          nom: "EMAG 1",
+          refs: [{
+            nom: "356x26 RPI",
+            ops: [{
+              nom: "OP20", version: 1, pot: 100, ordre: null,
+              rows: [["T521", "D1 Ébauche", "SNMX", "MABEC1", 120, 1500, 0.35, "G96", ""]]
+            }]
+          }]
+        }]
+      };
+      queue = []; journal = []; checks = {}; syncState.journalInfo = "";
+      V.ligneIdx = 0; V.refIdx = 0; V.opIdx = 0; V.journal = false; V.finOp = false;
+    `);
+    ev('ecranRefs()');
+    const htmlRefs = ev('$("mn").innerHTML');
+    ev('ecranOps()');
+    const htmlOps = ev('$("mn").innerHTML');
+    t('DEV affiche le bandeau mode DEV sur ecranRefs() et ecranOps()',
+      /Mode DEV/.test(htmlRefs) && /non|aucune saisie/.test(htmlRefs) && /Mode DEV/.test(htmlOps) && /non|aucune saisie/.test(htmlOps));
+
+    /* Clic ✓ (trace) sur ecranListe() -> 0 POST + rendu immédiat "Non enregistré sur le serveur" */
+    ev('ecranListe()');
+    ev('trace("charniere", "T521 · D1 Ébauche", "120", "120", "ok")');
+    await Promise.resolve();
+    const postsApresTrace = appels.filter(a => /checkup_journal/.test(a.url));
+    const htmlListe = ev('$("mn").innerHTML');
+    t('DEV : trace() fait 0 POST checkup_journal et affiche immédiatement "Non enregistré sur le serveur" sur ecranListe()',
+      postsApresTrace.length === 0 && /Non enregistré sur le serveur/.test(htmlListe) && /mode DEV/i.test(htmlListe),
+      'posts=' + postsApresTrace.length);
+
+    /* feuilleEcart() en DEV */
+    ev('feuille = null; feuilleEcart(rowId(curOp().rows[0]))');
+    const htmlEcart = ev('$("sh").innerHTML');
+    t('DEV : feuilleEcart() prévient que l\'écart ne sera pas enregistré sur le serveur',
+      /Mode DEV/.test(htmlEcart) && /pas enregistré sur le serveur/.test(htmlEcart));
+
+    /* ecranFinOp() en DEV */
+    ev('ecranFinOp()');
+    const htmlFinOp = ev('$("mn").innerHTML');
+    t('DEV : ecranFinOp() affiche le bandeau DEV et la mention non enregistré sur le serveur',
+      /Non enregistré sur le serveur/.test(htmlFinOp) && /non enregistré sur le serveur · mode DEV/.test(htmlFinOp));
+
+    /* ecranJournal() en DEV : pas de "En file" ni "en attente d'envoi Supabase" */
+    ev('V.journal = true; ecranJournal()');
+    const htmlJournal = ev('$("mn").innerHTML');
+    const hdJournal = ev('$("hd").innerHTML');
+    t('DEV : ecranJournal() affiche "Non envoyé (DEV)" et "non enregistré sur le serveur" sans "En file" ni "en attente d\'envoi Supabase"',
+      /Mode DEV : non enregistré sur le serveur/.test(hdJournal)
+      && !/en attente d'envoi Supabase/.test(hdJournal)
+      && /Non envoyé \(DEV\)/.test(htmlJournal)
+      && !/>En file</.test(htmlJournal)
+      && /Non enregistré sur le serveur/.test(htmlJournal));
   }
 
   console.log((echecs ? '  ECHEC ' : '  ok  ') + 'checkup : ' + ok + ' vérifications passées, ' + echecs + ' échec(s)');

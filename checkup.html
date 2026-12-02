@@ -846,8 +846,8 @@ function reporter(delais){
 /* force : ignore la temporisation (bouton « Envoyer », retour du réseau). */
 async function flusherJournal(force){
   if(CU_JOURNAL_BLOQUE){
-    if(queue.length){
-      syncState.journalInfo = "Mode " + CU_ESPACE.toUpperCase() + " : envoi vers checkup_journal bloqué (relevés conservés sur cet appareil, aucune écriture PROD).";
+    if(queue.length || force){
+      syncState.journalInfo = "Mode " + CU_ESPACE.toUpperCase() + " : envoi vers checkup_journal bloqué — non enregistré sur le serveur (relevés conservés sur cet appareil, aucune écriture PROD).";
       rendre();
     }
     return;
@@ -920,19 +920,30 @@ function avancementLigne(ligne){
 }
 
 /* ====== Rendu des écrans ====== */
+function bandeauModeDevHTML(){
+  if(!CU_JOURNAL_BLOQUE) return "";
+  const nbQ = queue.length;
+  if(nbQ > 0 || syncState.journalInfo){
+    return '<div class="status-bar warn" data-dev-warn="1"><span><b>Non enregistré sur le serveur</b> (mode DEV — ' +
+      nbQ + ' relevé' + (nbQ > 1 ? 's' : '') + ' conservé' + (nbQ > 1 ? 's' : '') + ' uniquement sur cet appareil, aucune écriture cloud).</span></div>';
+  }
+  return '<div class="status-bar warn" data-dev-warn="1"><span>Mode DEV (' + esc(CU_ESPACE) + ') — lecture sur l\'espace DEV uniquement ; aucune saisie n\'est envoyée ni enregistrée sur le serveur.</span></div>';
+}
+
 function barreEtatHTML(){
-  const nbQ = queue.length, info = infoJournal();
-  const qTxt = nbQ ? (' · <b>' + nbQ + '</b> en attente d\'envoi') : '';
+  const nbQ = queue.length, info = CU_JOURNAL_BLOQUE ? "" : infoJournal();
+  const qTxt = nbQ ? (CU_JOURNAL_BLOQUE ? (' · <b>' + nbQ + '</b> non envoyé' + (nbQ > 1 ? 's' : '') + ' (mode DEV)') : (' · <b>' + nbQ + '</b> en attente d\'envoi')) : '';
   const iTxt = info ? ('<br><b>' + esc(info) + '</b>') : '';   /* relevés refusés ou serveur qui refuse : l'écran le dit */
+  const devBandeau = bandeauModeDevHTML();
   if(syncState.err){
-    return '<div class="status-bar ' + (snapshot ? 'warn' : 'err') + '"><span>' + esc(syncState.err) + qTxt + iTxt + '</span>' +
+    return devBandeau + '<div class="status-bar ' + (snapshot ? 'warn' : 'err') + '"><span>' + esc(syncState.err) + qTxt + iTxt + '</span>' +
       (syncState.needAuth ? '<button class="primary sact" data-act="login-open">Connexion</button>' : '<button class="ghost sact" data-act="sync">Réessayer</button>') + '</div>';
   }
   if(snapshot){
-    return '<div class="status-bar ' + (info ? 'warn' : 'ok') + '"><span><b>' + esc(snapshot.source) + '</b> · ' + fmtDate(snapshot.syncedAt) + qTxt + iTxt + '</span>' +
+    return devBandeau + '<div class="status-bar ' + (info ? 'warn' : 'ok') + '"><span><b>' + esc(snapshot.source) + '</b> · ' + fmtDate(snapshot.syncedAt) + qTxt + iTxt + '</span>' +
       (syncState.needAuth ? '<button class="ghost sact" data-act="login-open">Connexion</button>' : '') + '</div>';
   }
-  return '<div class="status-bar ' + (info ? 'warn' : '') + '"><span>' + (syncState.loading ? 'Chargement des 10 lignes depuis Supabase…' : 'En attente de synchronisation Supabase.') + iTxt + '</span></div>';
+  return devBandeau + '<div class="status-bar ' + (info ? 'warn' : '') + '"><span>' + (syncState.loading ? 'Chargement des 10 lignes depuis Supabase…' : 'En attente de synchronisation Supabase.') + iTxt + '</span></div>';
 }
 
 function header(t1, t2, back, org){
@@ -1091,19 +1102,19 @@ function ecranLignes(){
   html += IP;
   $("mn").innerHTML = html;
   const nbQ = queue.length;
-  mettrePied('<div class="foot"><button class="ghost" data-act="journal">Journal des contrôles' + (nbQ ? ' (' + nbQ + ' en file)' : '') + '</button></div>');
+  mettrePied('<div class="foot"><button class="ghost" data-act="journal">Journal des contrôles' + (nbQ ? (CU_JOURNAL_BLOQUE ? ' (' + nbQ + ' non envoyé' + (nbQ > 1 ? 's' : '') + ' · DEV)' : ' (' + nbQ + ' en file)') : '') + '</button></div>');
 }
 
 function ecranRefs(){
   const l = curLigne();
   header(l.nom, ligneFigee ? "Ligne du QR code — choisir la référence" : "Choisir la référence", pile.length > 1);
   if(!l.refs.length){
-    $("mn").innerHTML = '<div class="card-box"><h2>' + esc(l.nom) + '</h2><p>Aucune référence avec charnières n\'est encore renseignée pour cette ligne dans Supabase.</p>' +
+    $("mn").innerHTML = bandeauModeDevHTML() + '<div class="card-box"><h2>' + esc(l.nom) + '</h2><p>Aucune référence avec charnières n\'est encore renseignée pour cette ligne dans Supabase.</p>' +
       (ligneFigee ? "" : '<button class="ghost" data-act="back">Retour aux lignes</button>') + '</div>';
     mettrePied(piedLigneFigee());
     return;
   }
-  $("mn").innerHTML = '<div class="sec-title">' + l.refs.length + ' références</div>' +
+  $("mn").innerHTML = bandeauModeDevHTML() + '<div class="sec-title">' + l.refs.length + ' références</div>' +
     l.refs.map((ref, i) => {
       const a = avancementRef(l, ref);
       const cls = a.total && a.fait === a.total ? (a.ec ? "alert" : "done") : (a.fait ? "partial" : "");
@@ -1116,7 +1127,7 @@ function ecranRefs(){
 function ecranOps(){
   const l = curLigne(), ref = curRef();
   header(l.nom, ref.nom + " — choisir l'OP", pile.length > 1);
-  $("mn").innerHTML = ref.ops.map((op, i) => {
+  $("mn").innerHTML = bandeauModeDevHTML() + ref.ops.map((op, i) => {
     const a = avancementOp(l, ref, op);
     const cls = a.fait === a.total ? (a.ec ? "alert" : "done") : (a.fait ? "partial" : "");
     const sans = op.rows.filter(sansRef).length;
@@ -1159,7 +1170,8 @@ function ecranListe(){
   if(V.finOp && a.total && a.fait === a.total) return ecranFinOp();
   V.finOp = false;
   header(op.nom, l.nom + " › " + ref.nom, pile.length > 1, true);
-  $("mn").innerHTML = (V.organiser ? '<div class="status-bar warn"><span>Mode « Organiser » : tenir <b>≡</b> et glisser pour ranger comme au pupitre.</span></div>' : potHTML()) +
+  $("mn").innerHTML = bandeauModeDevHTML() +
+    (V.organiser ? '<div class="status-bar warn"><span>Mode « Organiser » : tenir <b>≡</b> et glisser pour ranger comme au pupitre.</span></div>' : potHTML()) +
     '<div id="lst">' + lignesOp().map(ligneHTML).join("") + '</div>';
   mettrePied(V.organiser ? '<div class="foot"><button class="ghost" data-act="ordre-origine">↺ Ordre d\'origine</button><button class="primary" data-act="organiser">✔ Terminer</button></div>' : "");
 }
@@ -1180,10 +1192,11 @@ function ecranFinOp(){
     if(s.total && s.fait < s.total){ suivante = i; break; }
   }
   header(op.nom, l.nom + " › " + ref.nom, pile.length > 1);
-  $("mn").innerHTML = '<div class="fin ' + (a.ec ? "av" : "") + '"><div class="fin-ico">' + (a.ec ? "⚠" : "✓") + '</div>' +
+  $("mn").innerHTML = bandeauModeDevHTML() + '<div class="fin ' + (a.ec ? "av" : "") + '"><div class="fin-ico">' + (a.ec ? "⚠" : "✓") + '</div>' +
     '<div class="fin-t">' + esc(op.nom) + ' contrôlée</div>' +
     '<div class="fin-s">à ' + fmtDate(d && !isNaN(d) ? d.toISOString() : null) + ' · équipe ' + esc(q.nom) +
-    (a.ec ? ' · <b>' + a.ec + ' écart' + (a.ec > 1 ? "s" : "") + '</b>' : ' · aucun écart') + '</div>' +
+    (a.ec ? ' · <b>' + a.ec + ' écart' + (a.ec > 1 ? "s" : "") + '</b>' : ' · aucun écart') +
+    (CU_JOURNAL_BLOQUE ? ' · <b>non enregistré sur le serveur · mode DEV</b>' : '') + '</div>' +
     (ecarts.length ? '<div class="fin-e">' + ecarts.join("<br>") + '</div>' : '') + '</div>' +
     '<div class="fin-acts">' +
       (suivante !== null ? '<button class="primary" data-act="op-suivante" data-i="' + suivante + '">OP suivante ›</button>' : '<button class="primary" data-act="back">Retour aux OP</button>') +
@@ -1193,13 +1206,16 @@ function ecranFinOp(){
 }
 
 function ecranJournal(){
-  header("Journal des contrôles", queue.length ? (queue.length + " en attente d'envoi Supabase") : "Synchronisé", pile.length > 1);
+  const sousTitre = CU_JOURNAL_BLOQUE
+    ? ("Mode DEV : non enregistré sur le serveur" + (queue.length ? (" · " + queue.length + " non envoyé" + (queue.length > 1 ? "s" : "") + " (mode DEV)") : ""))
+    : (queue.length ? (queue.length + " en attente d'envoi Supabase") : "Synchronisé");
+  header("Journal des contrôles", sousTitre, pile.length > 1);
   const L = journal.slice().reverse(), nR = nbRefuses(), info = infoJournal();
-  let html = info ? '<div class="status-bar warn"><span>' + esc(info) + '</span></div>' : '';
+  let html = CU_JOURNAL_BLOQUE ? bandeauModeDevHTML() : (info ? '<div class="status-bar warn"><span>' + esc(info) + '</span></div>' : '');
   html += L.length ? L.map(e => {
     const cls = e.statut === "ecart" ? "ec" : e.statut === "annule" ? "an" : "";
     const t = e.statut === "ecart" ? "ÉCART " : e.statut === "annule" ? "Annulé " : "Conforme ";
-    const tag = e.refuse ? '<span class="tag refus">Refusé par le serveur</span>' : e.sent ? '<span class="tag ok">Supabase</span>' : '<span class="tag wait">En file</span>';
+    const tag = e.refuse ? '<span class="tag refus">Refusé par le serveur</span>' : e.sent ? '<span class="tag ok">Supabase</span>' : (CU_JOURNAL_BLOQUE ? '<span class="tag wait">Non envoyé (DEV)</span>' : '<span class="tag wait">En file</span>');
     return '<div class="log ' + cls + (e.refuse ? " rf" : "") + '"><b>' + t + esc(e.element) + '</b>' + tag + ' — ' + esc(e.ligne) + ' › ' + esc(e.reference) + ' › ' + esc(e.op) +
       '<div class="m">' + fmtDate(e.ts) + ' · équipe ' + esc(e.equipe) + (e.statut === "ecart" ? ' · attendu ' + esc(e.attendu) + ' → relevé ' + esc(e.releve) : "") + '</div>' +
       (e.commentaire ? '<div>« ' + esc(e.commentaire) + ' »</div>' : "") + '</div>';
@@ -1218,7 +1234,9 @@ function feuilleEcart(id){
   const r = pot ? null : curOp().rows.find(x => rowId(x) === id);
   const att = pot ? (potRef() + " %") : ((r[4] !== "" ? r[4] : "—") + " pièces / arête");
   const chips = MOTIFS_RAPIDES.map(m => '<button type="button" class="motif" data-act="motif" data-m="' + esc(m) + '">' + esc(m) + '</button>').join("");
+  const warnDev = CU_JOURNAL_BLOQUE ? '<div class="status-bar warn" data-dev-warn="1"><span><b>Mode DEV :</b> cet écart ne sera pas enregistré sur le serveur (local uniquement).</span></div>' : "";
   ouvrirFeuille("ecart", '<div class="sheet-bg"><div class="sheet ec"><h2>' + (pot ? "Potentiomètre modifié" : esc(id) + " — charnière modifiée") + '</h2>' +
+    warnDev +
     '<div class="ref">Référence : <b>' + esc(att) + '</b></div>' +
     '<label for="fv">' + (pot ? "Valeur lue (%)" : "Nouvelle charnière lue (pièces / arête)") + '</label><input id="fv" type="number" inputmode="numeric" min="0" autocomplete="off">' +
     '<label>Motif rapide (1 tap)</label><div class="motifs">' + chips + '</div>' +

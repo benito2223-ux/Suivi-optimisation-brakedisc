@@ -70,7 +70,10 @@ Chaque lot doit aboutir à une **version utilisable et vérifiée**. Le **premie
 - **Export / Restauration (`bilan_economique.html:5746-5773`, `6483-6521`, `26343`) :** `exportData()` n'exporte aujourd'hui que `lignes`, `projets`, `responsables`, `backlog` et les IDs actifs — **9 des 12 clés partagées `SY_CLES_PARTAGEES`** (`specsUsine`, `livraisons`, `catalogue`, `plan`, `conso2025`, `consoReelle`, `planSource`, `consoSemaines`, `planReglages`) et les contenus des programmes CN (`op.programmes` / `sync_blobs`) manquent ou demandent vérification en aller-retour complet `export -> import -> restauration`.
 - **Isolement Supabase DEV (`cxjfyaorkkxemjnollnj`) :**
   - `bilan_economique.html:26345` sépare bien l'espace `sync_shards` (`SY_ESPACE = "dev"` sur `suivi-optimisation-projet.surge.sh` vs `"prod"` sur `suivi-optimisation-septfons.surge.sh`).
-  - **En revanche**, `checkup.html:635,776` lit `p_espace: "prod"` en dur et écrit dans la table partagée `checkup_journal`, et le bucket `photos` est unique sur l'instance. Cet isolement doit être explicitement vérifié et verrouillé dans le Lot 0 avant tout essai écrivant en DEV.
+  - **En revanche**, `checkup.html:635,776` lisait `p_espace: "prod"` en dur et écrivait dans la table partagée `checkup_journal`, et le bucket `photos` est unique sur l'instance. Cet isolement est verrouillé côté client dans le Lot 0 avant tout essai écrivant en DEV :
+    - **Bucket Storage `photos` (portée client uniquement) :** les garde-fous mis en place dans le Lot 0 (validation/normalisation de chemin, préfixe `dev/`, blocage `GET`/`DELETE` hors espace) reposent **uniquement côté client** et **ne constituent pas une séparation des droits côté serveur** (PROD et DEV partageant le même projet Supabase et le même rôle authentifié).
+    - ***Outils › Checkup* (`bilan_economique.html`) :** la consultation de `checkup_journal` est désactivée hors PROD (`SY_ESPACE !== "prod"`, 0 requête réseau) tant qu'une migration serveur dédiée n'est pas validée et appliquée.
+    - **`checkup.html` en DEV / local :** tout `POST` vers `checkup_journal` est bloqué (0 requête réseau) et un bandeau/retour visuel explicite sur chaque écran et dans la feuille d'écart indique immédiatement que la saisie n'est **pas enregistrée sur le serveur**.
 
 ---
 

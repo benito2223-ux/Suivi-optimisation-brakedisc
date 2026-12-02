@@ -605,6 +605,36 @@ function creerContexte(hostname) {
       'delDev=' + delDev + ' calls=' + fetchCalls.length);
   }
 
+  /* ==== 3. Fermeture Outils > Checkup hors PROD (DEV / localhost) ==== */
+  {
+    for (const [label, host, attenduEspace] of [
+      ['DEV', 'suivi-optimisation-projet.surge.sh', 'dev'],
+      ['localhost', 'localhost', 'test-localhost']
+    ]) {
+      const { ev, fetchCalls } = creerContexte(host);
+      ev(`cloudSession = { access_token: 'tok_mock', refresh_token: 'ref', expires_at: Date.now() + 3600000, email: 'test@dev' };`);
+      fetchCalls.length = 0;
+      const autorise = ev('checkupLectureAutorisee()');
+      await ev('checkupCharger()');
+      const etat = ev('({ erreur: checkupEtat.erreur, rows: checkupEtat.rows, chargement: checkupEtat.chargement, espace: SY_ESPACE })');
+      const htmlCk = ev('checkupVueHTML(checkupEtat, Date.now())');
+      t(label + ' : checkupLectureAutorisee() vaut false et checkupCharger() fait 0 fetch',
+        autorise === false && etat.espace === attenduEspace && etat.erreur === 'espace-dev' && etat.rows === null && etat.chargement === false && fetchCalls.length === 0,
+        JSON.stringify(etat) + ' calls=' + fetchCalls.length);
+      t(label + ' : checkupVueHTML explique l\'indisponibilité DEV sans <table> ni bouton actif',
+        /Consultation indisponible en environnement DEV/.test(htmlCk)
+        && /checkup_journal/.test(htmlCk)
+        && htmlCk.indexOf('<table') === -1
+        && /data-ck="recharger" disabled/.test(htmlCk),
+        htmlCk.slice(0, 240));
+    }
+    const { ev: evProd } = creerContexte('suivi-optimisation-septfons.surge.sh');
+    t('PROD : checkupLectureAutorisee() vaut true sur suivi-optimisation-septfons.surge.sh (et false sur test-*)',
+      evProd('SY_ESPACE') === 'prod' && evProd('checkupLectureAutorisee()') === true
+      && evProd('checkupLectureAutorisee("dev")') === false && evProd('checkupLectureAutorisee("test-local")') === false,
+      evProd('SY_ESPACE'));
+  }
+
   console.log((echecs ? '  ECHEC ' : '  ok  ') + 'lot0 : ' + ok + ' vérifications passées, ' + echecs + ' échec(s)');
   process.exit(echecs ? 1 : 0);
 })().catch(e => { console.log('  ECHEC lot0 : le test a planté — ' + (e && e.stack || e)); process.exit(1); });
