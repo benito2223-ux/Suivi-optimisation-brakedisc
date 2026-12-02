@@ -22,7 +22,8 @@ function t(nom, cond, detail) {
 }
 
 /* ---------- faux navigateur ---------- */
-function creerContexte(reponses) {
+function creerContexte(reponses, hostname) {
+  const host = hostname !== undefined ? hostname : 'suivi-optimisation-septfons.surge.sh';
   const stock = new Map();
   const appels = [];
   const noeud = () => {
@@ -41,7 +42,7 @@ function creerContexte(reponses) {
     document, console: { log() {}, error() {}, warn() {} },
     localStorage: { getItem: k => (stock.has(k) ? stock.get(k) : null), setItem: (k, v) => stock.set(k, String(v)), removeItem: k => stock.delete(k) },
     navigator: { onLine: true, userAgent: 'node', serviceWorker: { register: () => Promise.resolve(), addEventListener() {} } },
-    location: { search: '', href: 'http://test/checkup.html', reload() {} },
+    location: { hostname: host, search: '', href: 'https://' + (host || 'localhost') + '/checkup.html', reload() {} },
     history: { state: null, length: 1, pushState() {}, replaceState() {}, back() {}, go() {} },
     matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
     addEventListener() {}, removeEventListener() {}, confirm: () => true, alert() {},
@@ -141,6 +142,25 @@ const entree = (id, element, extra) => Object.assign({ localId: id, ts: '2026-11
     t('un glisser interrompu est rattrapé (pointercancel)', /"pointercancel"/.test(code));
     t('l\'app relit les références au retour au premier plan', /visibilitychange/.test(code) && /synchroniser\(true\)/.test(code));
     t('motifs rapides et boutons secondaires à 72 px (gants)', /\.motif\{[^}]*min-height:72px/.test(css) && /header \.hbtn\{[^}]*min-height:72px/.test(css));
+  }
+
+  /* ---- 6. Isolement DEV / local (Lot 0 · 2026-12-02) ---- */
+  {
+    const { ctx, ev, appels } = creerContexte((url, opts) => {
+      if (/rpc\/sync_pull/.test(url)) return { ok: true, status: 200, json: async () => ([{ id: 'tree', seq: 1, supprime: false, body: [] }]), text: async () => '' };
+      return reponse(201);
+    }, 'suivi-optimisation-projet.surge.sh');
+    t('DEV détecté sur suivi-optimisation-projet.surge.sh', ev('CU_ESPACE') === 'dev' && ev('CU_EST_PROD') === false && ev('CU_SYNC_ESPACE') === 'dev' && ev('CU_JOURNAL_BLOQUE') === true);
+    t('local détecté sur localhost et hôte vide', ev('detecterEspaceCheckup("localhost")') === 'local' && ev('detecterEspaceCheckup("")') === 'local');
+    t('PROD détecté uniquement sur suivi-optimisation-septfons.surge.sh', ev('detecterEspaceCheckup("suivi-optimisation-septfons.surge.sh")') === 'prod');
+    ctx.__q = [entree('dev1', 'T500 · D1')];
+    ev('queue = __q.slice(); journal = __q.map(e => Object.assign({}, e)); prochainEssai = 0;');
+    await ev('flusherJournal(true)');
+    const postsDev = appels.filter(a => /checkup_journal/.test(a.url));
+    t('DEV bloque strictement tout POST vers checkup_journal (0 appel réseau)', postsDev.length === 0 && ev('queue.length') === 1 && /bloqu/.test(ev('infoJournal()')), 'posts=' + postsDev.length + ' info=' + ev('infoJournal()'));
+    await ev('chargerDepuisSyncShards("tok_dev_test")');
+    const pullDev = appels.find(a => /rpc\/sync_pull/.test(a.url));
+    t('DEV lit sync_pull sur p_espace="dev" (jamais prod)', !!pullDev && /"p_espace":"dev"/.test(pullDev.corps), pullDev ? pullDev.corps : 'aucun appel');
   }
 
   console.log((echecs ? '  ECHEC ' : '  ok  ') + 'checkup : ' + ok + ' vérifications passées, ' + echecs + ' échec(s)');

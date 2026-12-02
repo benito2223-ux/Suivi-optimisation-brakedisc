@@ -404,6 +404,21 @@ const SHARED_SESSION_KEY = ["s","p","k"].join("") + "_suivi_optimisation_v1_clou
 const OWN_SESSION_KEY = "cu_cloud_session";
 const LIGNES_ATELIER = ["EMAG 1","EMAG 2","EMAG 3","HESSAPP","WEISSER 1","WEISSER 2","WEISSER 3","WEISSER 4","PCI 4","PCI 5"];
 
+/* ====== Isolement d'environnement (Lot 0 · 2026-12-02) ======
+   PROD uniquement (suivi-optimisation-septfons.surge.sh) lit `checkup_reference` / `prod`
+   et publie dans `checkup_journal`. En DEV (`suivi-optimisation-projet.surge.sh`) ou en local,
+   la lecture cible `sync_pull` espace `dev` et tout POST vers `checkup_journal` est bloqué. */
+function detecterEspaceCheckup(hostname){
+  const h = String(hostname !== undefined ? hostname : (typeof location !== "undefined" ? location.hostname : "") || "").toLowerCase();
+  if(/^suivi-optimisation-septfons\.surge\.sh$/.test(h)) return "prod";
+  if(/^suivi-optimisation-projet\.surge\.sh$/.test(h)) return "dev";
+  return "local";
+}
+const CU_ESPACE = detecterEspaceCheckup();
+const CU_EST_PROD = (CU_ESPACE === "prod");
+const CU_SYNC_ESPACE = CU_EST_PROD ? "prod" : "dev";
+const CU_JOURNAL_BLOQUE = !CU_EST_PROD;
+
 /* ====== Utilitaires ====== */
 const $ = id => document.getElementById(id);
 const IP = '<div class="ipfoot">Conception et développement : <b>Benjamin Rouquette</b><br>© 2026 — tous droits réservés · contenu confidentiel, reproduction interdite</div>';
@@ -620,7 +635,7 @@ async function chargerDepuisCheckupReference(){
   return { ok: true, lignes: garantir10Lignes(lignes), source: "Références publiées (Supabase)" };
 }
 
-/* Source 2 : lecture directe des shards prod via RPC sync_pull (toutes les 10 lignes en direct) */
+/* Source 2 : lecture directe des shards (prod en PROD, dev hors PROD) via RPC sync_pull */
 async function chargerDepuisSyncShards(token){
   const shards = {};
   let curseur = 0;
@@ -632,7 +647,7 @@ async function chargerDepuisSyncShards(token){
         "Authorization": "Bearer " + token,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ p_espace: "prod", p_depuis: curseur, p_limite: 200 })
+      body: JSON.stringify({ p_espace: CU_SYNC_ESPACE, p_depuis: curseur, p_limite: 200 })
     });
     if(r.status === 401 || r.status === 403){ const e = new Error("Session expirée"); e.auth = true; throw e; }
     if(!r.ok) throw new Error("sync_pull (" + r.status + ")");
@@ -682,7 +697,7 @@ async function chargerDepuisSyncShards(token){
     }).filter(r => r.ops.length > 0);
     return { nom: l.nom || "Ligne", refs };
   });
-  return { ok: true, lignes: garantir10Lignes(lignes), source: "Cloud Supabase (prod · 10 lignes)" };
+  return { ok: true, lignes: garantir10Lignes(lignes), source: "Cloud Supabase (" + CU_SYNC_ESPACE + " · 10 lignes)" };
 }
 
 async function synchroniser(silencieux){
@@ -691,7 +706,7 @@ async function synchroniser(silencieux){
   syncState.needAuth = false;
   if(!silencieux) rendre();
   try{
-    const res1 = await chargerDepuisCheckupReference();
+    const res1 = CU_EST_PROD ? await chargerDepuisCheckupReference() : { skipped: true };
     if(res1 && res1.ok){
       snapshot = { source: res1.source, syncedAt: new Date().toISOString(), lignes: res1.lignes };
       save("cu_snapshot_v1", snapshot);
@@ -699,7 +714,9 @@ async function synchroniser(silencieux){
       const token = await ensureValidToken();
       if(!token){
         syncState.needAuth = true;
-        if(!snapshot) syncState.err = "Connexion Supabase requise tant que les références atelier ne sont pas publiées.";
+        if(!snapshot) syncState.err = CU_EST_PROD
+          ? "Connexion Supabase requise tant que les références atelier ne sont pas publiées."
+          : ("Mode " + CU_ESPACE.toUpperCase() + " : connexion Supabase requise pour lire l'espace dev (aucune lecture/écriture PROD).");
       } else {
         try{
           const res2 = await chargerDepuisSyncShards(token);
@@ -769,8 +786,12 @@ function payloadDe(batch){
     statut: e.statut, commentaire: e.commentaire || "", version_reference: e.version_reference || 1
   }));
 }
-/* Un POST. Répond { ok, statut } ou { reseau: true } ; ne rejette jamais. */
+/* Un POST. Répond { ok, statut } ou { reseau: true } ; ne rejette jamais.
+   Hors PROD (DEV/local), toute écriture dans `checkup_journal` est strictement bloquée. */
 async function posterLot(batch, sansSession){
+  if(CU_JOURNAL_BLOQUE){
+    return { ok: false, statut: 0, bloqueDev: true };
+  }
   try{
     const token = sansSession ? null : await ensureValidToken();
     const res = await fetch(CLOUD_URL + "/rest/v1/checkup_journal", {
@@ -824,6 +845,13 @@ function reporter(delais){
 }
 /* force : ignore la temporisation (bouton « Envoyer », retour du réseau). */
 async function flusherJournal(force){
+  if(CU_JOURNAL_BLOQUE){
+    if(queue.length){
+      syncState.journalInfo = "Mode " + CU_ESPACE.toUpperCase() + " : envoi vers checkup_journal bloqué (relevés conservés sur cet appareil, aucune écriture PROD).";
+      rendre();
+    }
+    return;
+  }
   if(flushing || !queue.length || !navigator.onLine) return;
   if(!force && Date.now() < prochainEssai) return;   /* le minuteur du report retentera */
   flushing = true;
@@ -1378,7 +1406,7 @@ armerInactivite();
 synchroniser(Boolean(snapshot)).then(() => { appliquerUrlLigne(); rendre(); });
 
 /* ====== PWA : installation, hors ligne, mise à jour ====== */
-const BUILD = "2026-11-25.3";
+const BUILD = "2026-12-02.1";
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" }).catch(() => {}); }
 fetch("checkup-version.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(j => {
   if(j && j.build && j.build !== BUILD && location.search.indexOf("b=" + j.build) === -1){

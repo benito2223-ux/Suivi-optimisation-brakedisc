@@ -5,6 +5,24 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.175.0] — 2026-12-02 · Lot 0 — Base, export/restauration complets & isolement DEV
+
+Branche dédiée `refonte-reprise-chantiers` (depuis `programmes-4.174.0` @ `58c0c93`). **Build `dist/` prêt pour DEV, non déployé (DEV ni PROD), migration SQL recommandée non appliquée.**
+
+### Ajouté / Corrigé — Export & restauration complets
+- **`construirePayloadExport()` / `exportData()`** : export JSON complet incluant l'arbre (`lignes`), les **12 clés `SY_CLES_PARTAGEES`** (`projets`, `responsables`, `backlog`, `specsUsine`, `livraisons`, `catalogue`, `plan`, `conso2025`, `consoReelle`, `planSource`, `consoSemaines`, `planReglages`), `synchroNote`, `derniereVisite`, les pièces jointes inlinées et les textes complets des programmes CN (`pjInlinerArbre`).
+- **`migrerArbre()` / `preparerImportDepuis()` / `appliquerImport()`** : restauration complète en mode « Remplacer » (correction de l'oubli de `plan`) et « Fusionner » (`op.programmes`, `economie` sans écraser le local, `specsUsine`, `derniereVisite`, `synchroNote`).
+- **`pjPersisterContenusArbre()`** : persistance attendue dans IndexedDB (`spk_pj`) des textes de programmes CN et pièces jointes volumineuses après import, garantissant la consultation après redémarrage à froid.
+- **`loadAll()`** : correction de la restauration des `livraisons` au rechargement à froid (et suppression d'une ligne dupliquée sur `plan`).
+
+### Sécurisé — Isolement DEV (`suivi-optimisation-projet.surge.sh` & `localhost`)
+- **Bucket Storage `photos` (`bilan_economique.html`)** : `cloudPhotoNormaliserChemin()` valide chaque segment (rejet `..`, `%2e%2e`, `%252e%252e`, `%2f`, `\`, `?`, `#`, `/` initial/final, `//`) et encode proprement l'URL ; `cloudPhotoCheminUpload()` préfixe hors `prod` par `SY_ESPACE + "/"` sans double préfixe ; `cloudPhotoLectureAutorisee()` et `cloudPhotoSuppressionAutorisee()` interdisent strictement côté client toute requête `GET` (`cloudPhotoBlob`) et `DELETE` (`cloudPhotoSupprimer`) hors préfixe `SY_ESPACE + "/"` en DEV (0 requête réseau sur une photo PROD).
+- **Contrôle de prise de poste (`checkup.html` build `2026-12-02.1`, `checkup-version.json`)** : détection explicite `detecterEspaceCheckup()` (`prod` / `dev` / `local`), lecture `sync_pull` sur `p_espace: "dev"` hors PROD (sans lecture `checkup_reference` PROD), et blocage strict côté client de tout `POST` vers `checkup_journal` hors PROD.
+- **Migration SQL recommandée (non appliquée)** : `supabase_migrations/2026-12-02_lot0_isolement_dev_recommande.sql` documentant le renforcement serveur optionnel (`checkup_journal.espace` et note Storage RLS).
+
+### Tests
+- **1101 tests intégrés | 0 échec (×2)** + **28/28** tests `checkup` + **14/14** tests end-to-end Lot 0 (`scripts/test_lot0_restauration.js` : remplacement + redémarrage à froid + fusion complète + isolement strict DEV bucket `photos`), `VERDICT : tout est vert`.
+
 ## [4.174.1] — 2026-12-01 · Correctifs Onglet « Programmes » & synchro (revue GLM 5.4) · SeptFons-Dev
 
 Passe de correctifs sur `programmes-4.174.0` suite à la revue du commit `d13e2fc`. **Non déployé (DEV ni PROD), migration SQL non appliquée.**

@@ -2660,6 +2660,20 @@ try {
     console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'programmes 4.174 : 4e onglet, fixture L140_1.SPF, Mode Atelier, theme sombre, migration, constitution' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
   })();
 
+  /* ── v4.175.0 — LOT 0 : EXPORT/RESTAURATION COMPLETS, RÉPÉTABILITÉ À FROID & ISOLEMENT DEV ── */
+  (function porteLot04175(){
+    const cp = require('child_process');
+    const path = require('path');
+    const REPO = __REPO__;
+    let sortie = '', passe = false;
+    try { sortie = cp.execFileSync(process.execPath, [path.join(REPO, 'scripts', 'test_lot0_restauration.js')], { cwd: REPO, encoding: 'utf8', timeout: 30000 }); passe = true; }
+    catch (e) { sortie = (e.stdout || '') + (e.stderr || ''); }
+    const lignes = sortie.trim().split(/\\r?\\n/);
+    const resume = (lignes[lignes.length - 1] || '').trim();
+    if (!passe) r.echecs += 1;
+    console.log((passe ? '  ok  ' : '  ECHEC ') + 'lot 0 restauration & isolement DEV : ' + (passe ? resume.replace(/^ok +/, '') : lignes.join(' ; ')));
+  })();
+
   if (typeof (__DIAG__) !== 'undefined') (__DIAG__)(A);
 
   /* v4.80 — LE VERDICT FINAL TIENT COMPTE DES GARDE-FOUS.

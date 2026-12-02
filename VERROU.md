@@ -4,7 +4,11 @@
 | **Pris le** | — |
 | **Écrit dans** | — |
 | **Version visée** | — |
-| **Sujet** | *Personne n'écrit dans `bilan_economique.html`. Dernier chantier : 4.174.1 déployée en DEV (`suivi-optimisation-projet.surge.sh`, 16/16 vérifiés) + migration SQL `programmes_cn_shards` appliquée sur `cxjfyaorkkxemjnollnj` ; PROD intacte (`4.172.1`).* |
+| **Sujet** | *Personne n'écrit dans `bilan_economique.html` ni `checkup.html`. Dernier chantier : **Lot 0 (`v4.175.0` + checkup `2026-12-02.1`)** commité sur branche `refonte-reprise-chantiers`, build `dist/` prêt pour DEV (non déployé, aucune écriture PROD).* |
+
+---
+
+✅ **Verrou pris puis libéré le 02/12/2026** (v4.175.0 + checkup `2026-12-02.1`, branche `refonte-reprise-chantiers`) — **Lot 0 : Base, export/restauration complets & isolement DEV** : audit PROD vs DEV (les 2 en `4.174.1` + checkup `2026-11-25.3` ; divergence détectée : `/microscope/` en 200 sur PROD mais 404 sur DEV), export complet (`construirePayloadExport` avec les 12 clés `SY_CLES_PARTAGEES`, PJ et textes CN inlinés), restauration complète (`appliquerImport` corrigeant `plan` en remplacement et fusionnant `op.programmes` + `.economie` + `specsUsine` + `derniereVisite` + `synchroNote` comparée par instants `Date.parse`, `pjPersisterContenusArbre` vers `spk_pj`, `loadAll` restaurant `livraisons`), isolement strict DEV du bucket Storage `photos` (`cloudPhotoNormaliserChemin` bloquant `..`/`%2e%2e`/`%252e%252e`/`%2f`/`\`, préfixe `SY_ESPACE/` sans doublon à l'upload, blocage strict `GET`/`DELETE` hors préfixe) et `checkup.html` (détection `prod`/`dev`/`local`, `sync_pull` sur `dev`, blocage `POST checkup_journal` hors PROD), migration SQL recommandée `supabase_migrations/2026-12-02_lot0_isolement_dev_recommande.sql` (non appliquée). **1101 tests | 0 échec (×2) + 28/28 checkup + 16/16 Lot 0 (remplacement, répétabilité à froid, fusion complète + fuseaux horaires `synchroNote`, isolement bucket), `VERDICT : tout est vert`.** **Build `dist/` prêt pour DEV ; aucun déploiement Surge, aucune écriture PROD.**
 
 ---
 

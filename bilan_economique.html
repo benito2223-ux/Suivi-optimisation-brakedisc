@@ -3523,7 +3523,8 @@ async function stockerPhotoDans(sc, porteur, cleCloud, nomLocal, fichier, extras
     await writePhotoBlob(filename, blob);
     photo = { id: "ph"+Math.random().toString(36).slice(2), filename, addedAt: new Date().toISOString(), legende:"", crop:null, annotations:[], stockage:"dossier" };
   } else {
-    filename = cleCloud + "/" + stamp + ".jpg";
+    const brut = cleCloud + "/" + stamp + ".jpg";
+    filename = (typeof cloudPhotoCheminUpload === "function") ? cloudPhotoCheminUpload(brut) : brut;
     await cloudPhotoEnvoyer(filename, blob);
     photo = { id: "ph"+Math.random().toString(36).slice(2), filename, addedAt: new Date().toISOString(), legende:"", crop:null, annotations:[], stockage:"cloud" };
   }
@@ -4628,6 +4629,9 @@ function migrerArbre(source){
     }
     const fin = finaliserProjetsEtResponsables(projetsLus, source.responsables);
     return { lignes: lignesLues, projets: fin.projets, responsables: fin.responsables,
+           specsUsine: normaliserSpecsUsine(source.specsUsine),
+           synchroNote: source.synchroNote || null,
+           derniereVisite: String(source.derniereVisite || "") || null,
            catalogue: Array.isArray(source.catalogue) ? source.catalogue.map(normalizeArticleCat) : [],
            plan: Array.isArray(source.plan) ? source.plan.map(normalizePlanEntry) : [],
            livraisons: Array.isArray(source.livraisons) ? source.livraisons.map(normalizeLivraison) : [],
@@ -5277,8 +5281,8 @@ function loadAll(){
         revision = parsed.revision || 0;
         specsUsine = normaliserSpecsUsine(parsed.specsUsine);
         synchroNote = parsed.synchroNote || null;
+        livraisons = migre.livraisons || [];
         catalogue = (parsed.catalogue || []).map(normalizeArticleCat);
-    plan = (parsed.plan || []).map(normalizePlanEntry);
         plan = (parsed.plan || []).map(normalizePlanEntry);
         conso2025 = normalizeConso2025(parsed.conso2025);   /* v4.92 : la base économique annuelle voyage avec le suivi */
         derniereVisite = String(parsed.derniereVisite || "") || null;   /* v4.106 */
@@ -5743,9 +5747,10 @@ const AUTEUR_KEY = STORAGE_KEY + "_auteur";
 let auteurNom = "";
 try{ auteurNom = localStorage.getItem(AUTEUR_KEY) || ""; }catch(e){}
 
-async function exportData(){
+/* v4.175.0 (Lot 0) — construit l'export JSON complet auto-portant : arbre + 12 clés
+   SY_CLES_PARTAGEES + métadonnées + pièces jointes & textes de programmes CN inlinés. */
+async function construirePayloadExport(){
   syncActiveOp();
-  revision += 1;
   const payload = {
     outil: "Suivi optimisation",
     // format 8 (v4.2) : `lignes` reste la racine, `projets`/`responsables` ne sont que des
@@ -5762,6 +5767,17 @@ async function exportData(){
     activeProjetId: activeProjetId,
     responsables: responsables,
     backlog: backlog,
+    specsUsine: specsUsine,
+    livraisons: livraisons,
+    catalogue: catalogue,
+    plan: plan,
+    conso2025: conso2025,
+    consoReelle: consoReelle,
+    planSource: planSource,
+    consoSemaines: consoSemaines,
+    planReglages: planReglages,
+    synchroNote: synchroNote,
+    derniereVisite: derniereVisite,
     // onglet ouvert chez l'exportateur : permet a l'import de retomber directement
     // dessus (sinon, avec plusieurs lignes/references/OP, la personne qui importe
     // atterrit sur le premier onglet de chaque niveau et peut croire que des
@@ -5771,7 +5787,23 @@ async function exportData(){
     activeOpId: activeOpId,
     activeScenarioId: activeId
   };
-  payload.lignes = await pjInlinerArbre(lignes);   // v4.143 : un export se suffit à lui-même, pièces jointes comprises
+  payload.lignes = await pjInlinerArbre(lignes);   // v4.143+4.175 : un export se suffit à lui-même, pièces jointes et programmes CN compris
+  if(Array.isArray(payload.backlog) && payload.backlog.length){
+    payload.backlog = JSON.parse(JSON.stringify(payload.backlog));
+    for(const it of payload.backlog){
+      if(it && pjEstRef(it.image)){
+        const d = await pjResoudre(it.image);
+        if(d) it.image = d;
+      }
+    }
+  }
+  return payload;
+}
+
+async function exportData(){
+  syncActiveOp();
+  revision += 1;
+  const payload = await construirePayloadExport();
   const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -6394,15 +6426,45 @@ function fusionnerLignes(locales, entrantes){
     });
   };
 
+  const fusionnerEconomie = (cible, source) => {
+    if(!source || typeof source !== "object") return;
+    cible.economie = Object.assign({}, source, cible.economie || {});
+  };
+  const fusionnerProgrammesOp = (opL, opE) => {
+    const entrants = Array.isArray(opE.programmes) ? opE.programmes : [];
+    if(!entrants.length) return;
+    opL.programmes = Array.isArray(opL.programmes) ? opL.programmes : [];
+    entrants.forEach(pgE => {
+      const idx = opL.programmes.findIndex(p => p.id === pgE.id || (typeof pgNomCle === "function" && pgNomCle(p.nom) === pgNomCle(pgE.nom)));
+      if(idx === -1){
+        opL.programmes.push(normalizeProgramme(pgE));
+        bilan.programmesAjoutes = (bilan.programmesAjoutes || 0) + 1;
+        return;
+      }
+      const pgL = opL.programmes[idx];
+      pgL.versions = Array.isArray(pgL.versions) ? pgL.versions : [];
+      (pgE.versions || []).forEach(vE => {
+        if(!pgL.versions.some(v => v.id === vE.id || (v.sha && vE.sha && v.sha === vE.sha && v.numero === vE.numero))){
+          pgL.versions.push(vE);
+        }
+      });
+      opL.programmes[idx] = normalizeProgramme(pgL);
+    });
+  };
+
   (entrantes || []).forEach(ligneE => {
     let ligneL = locales.find(l => l.id === ligneE.id);
     if(!ligneL){ locales.push(ligneE); bilan.lignes++; return; }
+    fusionnerEconomie(ligneL, ligneE.economie);
     (ligneE.references || []).forEach(refE => {
       let refL = (ligneL.references = ligneL.references || []).find(r => r.id === refE.id);
       if(!refL){ ligneL.references.push(refE); bilan.references++; return; }
+      fusionnerEconomie(refL, refE.economie);
       (refE.ops || []).forEach(opE => {
         let opL = (refL.ops = refL.ops || []).find(o => o.id === opE.id);
         if(!opL){ refL.ops.push(opE); bilan.ops++; return; }
+        fusionnerEconomie(opL, opE.economie);
+        fusionnerProgrammesOp(opL, opE);
         (opE.scenarios || []).forEach(scE => {
           let scL = (opL.scenarios = opL.scenarios || []).find(x => x.id === scE.id);
           if(!scL){ opL.scenarios.push(scE); bilan.scenarios++; return; }
@@ -6510,6 +6572,7 @@ function preparerImportDepuis(parsed){
      aucun import, depuis la 4.53.0. Les livraisons normalisées existent déjà dans
      migreImport ; le repli (anciens formats) n'en porte pas. */
   return { nouvellesLignes, nouveauxProjets, nouveauxResponsables, nouveauBacklog, revisionEntrante,
+           specsUsine: migreImport ? migreImport.specsUsine : normaliserSpecsUsine(parsed.specsUsine),
            catalogue: migreImport ? (migreImport.catalogue || []) : [],
            plan: migreImport ? (migreImport.plan || []).map(normalizePlanEntry) : [],
            livraisons: migreImport ? (migreImport.livraisons || []) : [],
@@ -6661,6 +6724,39 @@ function appliquerImport(mode){
     if(parseFloat(importEnAttente.consoSemaines) > 0) consoSemaines = parseFloat(importEnAttente.consoSemaines);
     if(importEnAttente.planReglages && typeof importEnAttente.planReglages === "object")
       planReglages = Object.assign({}, planReglages, importEnAttente.planReglages);
+    if(importEnAttente.specsUsine && typeof importEnAttente.specsUsine === "object"){
+      specsUsine = Object.assign({}, importEnAttente.specsUsine, specsUsine || {});
+    }
+    /* v4.175.0 (Lot 0) — en mode fusion :
+       - derniereVisite : date ISO la plus récente des deux ;
+       - synchroNote : jamais écrasée par null ; si entrante présente, garder la plus récente
+         selon l'horodatage (`le` / `date` / `at`), ou reprendre l'entrante si la locale est absente. */
+    derniereVisite = dateIsoMax(derniereVisite, String(parsed.derniereVisite || "") || null);
+    if(parsed.synchroNote && typeof parsed.synchroNote === "object"){
+      if(!synchroNote || typeof synchroNote !== "object"){
+        synchroNote = Object.assign({}, parsed.synchroNote);
+      } else {
+        const tLoc = String(synchroNote.le || synchroNote.date || synchroNote.at || "");
+        const tEnt = String(parsed.synchroNote.le || parsed.synchroNote.date || parsed.synchroNote.at || "");
+        const msLoc = tLoc ? Date.parse(tLoc) : NaN;
+        const msEnt = tEnt ? Date.parse(tEnt) : NaN;
+        let prendreEntrante = false;
+        if(!Number.isNaN(msLoc) && !Number.isNaN(msEnt)){
+          prendreEntrante = msEnt >= msLoc;
+        } else if(!Number.isNaN(msEnt)){
+          prendreEntrante = true;
+        } else if(!Number.isNaN(msLoc)){
+          prendreEntrante = false;
+        } else if(tEnt && (!tLoc || tEnt >= tLoc)){
+          prendreEntrante = true;
+        } else if(!tLoc && !tEnt && parsed.synchroNote.texte){
+          prendreEntrante = true;
+        }
+        if(prendreEntrante){
+          synchroNote = Object.assign({}, parsed.synchroNote);
+        }
+      }
+    }
     // la fusion produit un etat qui n'existe dans aucun des deux fichiers : elle merite sa
     // propre revision, sinon deux postes croiraient detenir la meme
     revision = Math.max(revision, revisionEntrante || 0) + 1;
@@ -6676,6 +6772,7 @@ function appliquerImport(mode){
     specsUsine = normaliserSpecsUsine(parsed.specsUsine);
     synchroNote = parsed.synchroNote || null;
     catalogue = (parsed.catalogue || []).map(normalizeArticleCat);
+    plan = (importEnAttente.plan || parsed.plan || []).map(normalizePlanEntry);
     /* v4.104 — une base de consommation ne peut plus être EFFACÉE par un fichier
        qui ne la porte pas : le reçu fait autorité s'il en porte une, sinon la
        locale reste (Benjamin : « à chaque MAJ il faut re-uploader les données
@@ -6708,6 +6805,9 @@ function appliquerImport(mode){
   activeId = (data.find(s => s.id === parsed.activeScenarioId) ? parsed.activeScenarioId : (data[0] ? data[0].id : null));
   recomputeCycles();
   saveData();
+  if(typeof pjPersisterContenusArbre === "function"){
+    appliquerImport.dernierePersistance = pjPersisterContenusArbre(lignes).catch(() => 0);
+  }
   updateRestoreUI();
   updateRevisionUI();
   // le resultat d'une fusion n'existe encore sur aucun autre poste : il reste a re-exporter
@@ -12844,7 +12944,7 @@ async function pjInlinerArbre(arbre){
     if(Array.isArray(v)) v.forEach(marcher);
     else if(v && typeof v === "object"){
       if(pjEstRef(v.dataUrl)) refs.push(v);
-      if(pjEstRef(v.contenuRef)) pgRefs.push(v);
+      if(pjEstRef(v.contenuRef) || (typeof v.sha === "string" && v.sha && typeof v.contenu !== "string" && typeof v.nomFichier === "string")) pgRefs.push(v);
       Object.keys(v).forEach(k => { if(k !== "dataUrl" && k !== "contenuRef") marcher(v[k]); });
     }
   };
@@ -12852,6 +12952,38 @@ async function pjInlinerArbre(arbre){
   for(const pj of refs){ const d = await pjResoudre(pj.dataUrl); if(d) pj.dataUrl = d; }
   for(const pv of pgRefs){ const d = await pgLireContenu(pv); if(typeof d === "string") pv.contenu = d; }
   return copie;
+}
+/* v4.175.0 (Lot 0) — persiste de façon attendue dans IndexedDB (`spk_pj`) tous les textes
+   de programmes CN et pièces jointes volumineuses issus d'un import, pour garantir la
+   relecture complète après rechargement à froid (même après vidage de `pgContenuMem`). */
+async function pjPersisterContenusArbre(arbre){
+  if(typeof indexedDB === "undefined" || typeof pjEcrire !== "function") return 0;
+  let n = 0;
+  const shas = new Set();
+  const pjs = [];
+  const marcher = (v) => {
+    if(Array.isArray(v)) v.forEach(marcher);
+    else if(v && typeof v === "object"){
+      if(typeof v.sha === "string" && v.sha && pjEstRef(v.contenuRef)) shas.add(v.sha);
+      if(typeof v.dataUrl === "string" && v.dataUrl.startsWith("data:") && v.dataUrl.length >= SY_BLOB_MIN) pjs.push(v);
+      Object.keys(v).forEach(k => { if(k !== "dataUrl" && k !== "contenuRef") marcher(v[k]); });
+    }
+  };
+  marcher(arbre);
+  for(const sha of shas){
+    const txt = (typeof pgContenuMem !== "undefined" && pgContenuMem[sha] !== undefined)
+      ? pgContenuMem[sha]
+      : (typeof syMem !== "undefined" && syMem && syMem.blobs && syMem.blobs[sha] !== undefined ? syMem.blobs[sha] : null);
+    if(typeof txt === "string"){
+      try{ await pjEcrire(sha, txt); n++; }catch(e){ journaliser("pj", e); }
+    }
+  }
+  let modifie = false;
+  for(const pj of pjs){
+    try{ pj.dataUrl = await pjStocker(pj.dataUrl); n++; modifie = true; }catch(e){ journaliser("pj", e); }
+  }
+  if(modifie && typeof saveData === "function") saveData();
+  return n;
 }
 
 const PJ_MAX_SANS_DOSSIER = 500 * 1024;
@@ -16898,6 +17030,10 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.175.0", date:"02/12/2026", points:[
+    "<b>Export &amp; restauration complets (Lot 0)</b> : l'export JSON inclut désormais les 12 jeux partagés (specs usine, livraisons, catalogue, plan, consommations, réglages), les pièces jointes et les textes complets des programmes CN ; la restauration et le rechargement à froid restituent l'ensemble à l'identique.",
+    "<b>Isolement DEV renforcé</b> : les photos envoyées depuis DEV sont rangées sous préfixe dédié et aucune suppression DEV ne peut atteindre une photo PROD ; l'outil Checkup détecte l'environnement et bloque toute écriture vers le journal PROD hors production."
+  ]},
   { version:"4.174.1", date:"01/12/2026", points:[
     "<b>Correctifs Onglet « Programmes » &amp; synchro</b> : fusion par union des listes de programmes et de scénarios lors d'ajouts parallèles, protection des types de shards inconnus, réparation automatique après conflit (statut/dates et unicité « en machine »), renumérotation des versions concurrentes et historique multi-périodes « en machine ».",
     "<b>Fiabilité &amp; ergonomie</b> : confirmation renforcée sur 🗑 (sans faux déclenchement de la garde de synchro), confirmation avant suppression d'une note, refus binaire par signature (%PDF-, ZIP, PNG, JPEG) et type MIME, date locale pour l'équipe de nuit, libellé distinct quand un essai n'a pas de date, Mode Atelier préservé dans le lecteur et barre à 4 onglets adaptée aux écrans 360 px."
@@ -17960,7 +18096,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.174.1";
+const TOOL_VERSION = "4.175.0";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -27324,25 +27460,96 @@ async function photoCacheEffacer(cle){
     });
   }catch(e){}
 }
-/* le blob d'une photo cloud : cache d'abord, téléchargement ensuite (auth par session) */
+/* v4.175.0 (Lot 0) — isolement strict du bucket Storage `photos` par espace :
+   - validation stricte du chemin (rejet vide, \, ?, #, contrôle, / début/fin, //,
+     décodage itératif de chaque segment pour bloquer ., .., %2e%2e, %252e%252e, %2f, %5c) ;
+   - hors `prod` (DEV, localhost, tests), tout upload est préfixé par `SY_ESPACE + "/"` (sans doublon) ;
+   - hors `prod`, toute lecture (`GET`) ou suppression (`DELETE`) hors préfixe `SY_ESPACE + "/"`
+     est STRICTEMENT refusée côté client (0 requête réseau). */
+function cloudPhotoNormaliserChemin(chemin){
+  if(typeof chemin !== "string" || !chemin) return null;
+  if(/[\\?#\u0000-\u001f\u007f]/.test(chemin)) return null;
+  if(chemin.startsWith("/") || chemin.endsWith("/")) return null;
+  const bruts = chemin.split("/");
+  if(!bruts.length) return null;
+  const propres = [];
+  for(const seg of bruts){
+    if(!seg) return null;
+    let dec = seg;
+    for(let i = 0; i < 8; i++){
+      let next;
+      try{ next = decodeURIComponent(dec); }catch(e){ return null; }
+      if(next === dec) break;
+      dec = next;
+    }
+    try{ if(decodeURIComponent(dec) !== dec) return null; }catch(e){ return null; }
+    if(!dec || dec === "." || dec === ".." || /[\\/?#\u0000-\u001f\u007f]/.test(dec)) return null;
+    propres.push(dec);
+  }
+  return {
+    brutNormalise: propres.join("/"),
+    urlEncodee: propres.map(encodeURIComponent).join("/")
+  };
+}
+function cloudPhotoCheminDansEspace(chemin, espace){
+  const esp = String(espace !== undefined ? espace : (typeof SY_ESPACE !== "undefined" ? SY_ESPACE : "prod")).trim();
+  const norm = cloudPhotoNormaliserChemin(chemin);
+  if(!norm) return null;
+  if(esp === "prod"){
+    if(norm.brutNormalise.startsWith("dev/") || /^test-[^/]+\//.test(norm.brutNormalise)) return null;
+    return norm;
+  }
+  if(!esp || /[\\/?#\u0000-\u001f\u007f]/.test(esp) || esp === "." || esp === "..") return null;
+  const pref = esp + "/";
+  if(!norm.brutNormalise.startsWith(pref) || norm.brutNormalise.length <= pref.length) return null;
+  return norm;
+}
+function cloudPhotoCheminUpload(chemin, espace){
+  const esp = String(espace !== undefined ? espace : (typeof SY_ESPACE !== "undefined" ? SY_ESPACE : "prod")).trim();
+  const norm = cloudPhotoNormaliserChemin(chemin);
+  if(!norm) throw new Error("chemin photo invalide : " + String(chemin || ""));
+  if(esp === "prod") return norm.brutNormalise;
+  if(!esp || /[\\/?#\u0000-\u001f\u007f]/.test(esp) || esp === "." || esp === "..")
+    throw new Error("espace photo invalide : " + esp);
+  const pref = esp + "/";
+  if(norm.brutNormalise.startsWith(pref)){
+    const esc = esp.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const dedouble = norm.brutNormalise.replace(new RegExp("^(?:" + esc + "/)+"), pref);
+    if(dedouble.length <= pref.length) throw new Error("chemin photo incomplet : " + norm.brutNormalise);
+    return dedouble;
+  }
+  return pref + norm.brutNormalise;
+}
+function cloudPhotoLectureAutorisee(chemin, espace){
+  return !!cloudPhotoCheminDansEspace(chemin, espace);
+}
+function cloudPhotoSuppressionAutorisee(chemin, espace){
+  return !!cloudPhotoCheminDansEspace(chemin, espace);
+}
+/* le blob d'une photo cloud : contrôle d'espace strict, cache ensuite, téléchargement ensuite (auth par session) */
 async function cloudPhotoBlob(chemin){
-  const enCache = await photoCacheGet(chemin);
+  const norm = cloudPhotoCheminDansEspace(chemin);
+  if(!norm) throw new Error("lecture photo refusée hors espace (" + (typeof SY_ESPACE !== "undefined" ? SY_ESPACE : "prod") + ")");
+  const enCache = await photoCacheGet(norm.brutNormalise);
   if(enCache) return enCache;
   if(!await cloudRafraichirSession()) throw new Error("non connecté au cloud (Options → Cloud)");
-  const rep = await fetch(CLOUD_URL + "/storage/v1/object/" + CLOUD_PHOTOS_BUCKET + "/" + chemin, {
+  const rep = await fetch(CLOUD_URL + "/storage/v1/object/" + CLOUD_PHOTOS_BUCKET + "/" + norm.urlEncodee, {
     headers: { "Authorization": "Bearer " + cloudSession.access_token }
   });
   if(!rep.ok) throw new Error(rep.status === 404 ? "photo introuvable dans le cloud" : "téléchargement impossible (" + rep.status + ")");
   const blob = await rep.blob();
-  await photoCacheSet(chemin, blob);
+  await photoCacheSet(norm.brutNormalise, blob);
   return blob;
 }
 async function cloudPhotoEnvoyer(chemin, blob){
-  /* v4.99.0 — sur l'adresse de dev, l'envoi de photo est REFUSÉ comme le dépôt
-     d'état : le stockage des photos est le même projet que celui de la prod. */
+  /* v4.99.0 — sur l'adresse de dev, l'envoi de photo est REFUSÉ si CLOUD_ECRITURE_BLOQUEE ;
+     v4.175.0 — hors prod, le chemin d'upload est validé et préfixé par SY_ESPACE + "/". */
   if(CLOUD_ECRITURE_BLOQUEE) cloudRefuserEcriture("envoi de photo");
+  const cheminEffectif = cloudPhotoCheminUpload(chemin);
+  const norm = cloudPhotoNormaliserChemin(cheminEffectif);
+  if(!norm) throw new Error("chemin photo invalide : " + String(chemin || ""));
   if(!await cloudRafraichirSession()) throw new Error("non connecté au cloud (Options → Cloud)");
-  const rep = await fetch(CLOUD_URL + "/storage/v1/object/" + CLOUD_PHOTOS_BUCKET + "/" + chemin, {
+  const rep = await fetch(CLOUD_URL + "/storage/v1/object/" + CLOUD_PHOTOS_BUCKET + "/" + norm.urlEncodee, {
     method: "POST",
     headers: { "Authorization": "Bearer " + cloudSession.access_token, "Content-Type": (blob && blob.type) || "image/jpeg" },
     body: blob
@@ -27352,19 +27559,26 @@ async function cloudPhotoEnvoyer(chemin, blob){
     const corps = await rep.text().catch(() => "");
     if(!/duplicate/i.test(corps)) throw new Error("envoi impossible (" + rep.status + ")");
   }
-  await photoCacheSet(chemin, blob);
+  await photoCacheSet(norm.brutNormalise, blob);
+  return norm.brutNormalise;
 }
 async function cloudPhotoSupprimer(chemin){
   await photoCacheEffacer(chemin);
-  /* v4.99.0 — le retrait du bucket est une ÉCRITURE : coupée sur l'adresse de dev
-     comme le dépôt et l'envoi. Le cache local est déjà vidé au-dessus : le
-     retrait local, lui, se fait toujours. */
-  if(CLOUD_ECRITURE_BLOQUEE) return;
-  if(!await cloudRafraichirSession()) return; // le retrait du JSON suffit ; nettoyage du bucket à la prochaine suppression
-  await fetch(CLOUD_URL + "/storage/v1/object/" + CLOUD_PHOTOS_BUCKET + "/" + chemin, {
+  /* v4.99.0 — le retrait du bucket est une ÉCRITURE : coupée si CLOUD_ECRITURE_BLOQUEE.
+     v4.175.0 — hors prod, interdit strictement tout DELETE sur un chemin hors préfixe SY_ESPACE + "/". */
+  if(CLOUD_ECRITURE_BLOQUEE) return false;
+  const norm = cloudPhotoCheminDansEspace(chemin);
+  if(!norm){
+    try{ console.warn("[cloud] suppression bucket refusée hors espace (" + SY_ESPACE + ") :", chemin); }catch(e){}
+    return false;
+  }
+  if(norm.brutNormalise !== chemin) await photoCacheEffacer(norm.brutNormalise);
+  if(!await cloudRafraichirSession()) return false; // le retrait du JSON suffit ; nettoyage du bucket à la prochaine suppression
+  await fetch(CLOUD_URL + "/storage/v1/object/" + CLOUD_PHOTOS_BUCKET + "/" + norm.urlEncodee, {
     method: "DELETE",
     headers: { "Authorization": "Bearer " + cloudSession.access_token }
   }).catch(() => {});
+  return true;
 }
 /* objectURL d'une photo quel que soit son mode (dossier local ou cloud) — à révoquer
    par l'appelant une fois l'image décodée. null = indisponible sur ce poste.
@@ -32776,6 +32990,90 @@ function runTests(){
         [vFauxSha.sha === sha1, vFauxSha.contenuRef === PJ_PREFIXE + sha1, pgContenuMem[sha1] === spfSample],
         [true, true, true]);
     }
+  }
+
+  /* ── v4.175.0 (Lot 0) : export complet, fusion programmes/économie, isolement DEV bucket photos ── */
+  {
+    ok("4.175.0 [Lot 0] cloudPhotoNormaliserChemin rejette traversées, encodages (%2e%2e, %252e%252e, %2f, \\) et chemins malformés",
+      [
+        cloudPhotoNormaliserChemin(""),
+        cloudPhotoNormaliserChemin("/e1/p.jpg"),
+        cloudPhotoNormaliserChemin("dev/"),
+        cloudPhotoNormaliserChemin("dev//p.jpg"),
+        cloudPhotoNormaliserChemin("dev\\p.jpg"),
+        cloudPhotoNormaliserChemin("dev/p.jpg?x=1"),
+        cloudPhotoNormaliserChemin("dev/p.jpg#h"),
+        cloudPhotoNormaliserChemin("dev/../e1/p.jpg"),
+        cloudPhotoNormaliserChemin("dev/%2e%2e/prod/x.jpg"),
+        cloudPhotoNormaliserChemin("dev/%252e%252e/prod/x.jpg"),
+        cloudPhotoNormaliserChemin("dev/a%2fb/x.jpg"),
+        cloudPhotoNormaliserChemin("dev/a%5cb/x.jpg"),
+        cloudPhotoNormaliserChemin("dev/%ZZ/x.jpg"),
+        !!cloudPhotoNormaliserChemin("dev/e1/p 1.jpg")
+      ],
+      [null, null, null, null, null, null, null, null, null, null, null, null, null, true]);
+
+    let errTravUp = false, errSlashUp = false;
+    try{ cloudPhotoCheminUpload("dev/%2e%2e/prod/x.jpg", "dev"); }catch(e){ errTravUp = true; }
+    try{ cloudPhotoCheminUpload("/e1/p.jpg", "test-localhost"); }catch(e){ errSlashUp = true; }
+    ok("4.175.0 [Lot 0] cloudPhotoCheminUpload : prod inchangé, dev/test préfixés, sans double préfixe et strict",
+      [
+        cloudPhotoCheminUpload("e1/p.jpg", "prod"),
+        cloudPhotoCheminUpload("e1/p.jpg", "dev"),
+        cloudPhotoCheminUpload("dev/e1/p.jpg", "dev"),
+        cloudPhotoCheminUpload("dev/dev/e1/p.jpg", "dev"),
+        cloudPhotoCheminUpload("e1/p.jpg", "test-localhost"),
+        errTravUp,
+        errSlashUp
+      ],
+      ["e1/p.jpg", "dev/e1/p.jpg", "dev/e1/p.jpg", "dev/e1/p.jpg", "test-localhost/e1/p.jpg", true, true]);
+
+    ok("4.175.0 [Lot 0] cloudPhotoLectureAutorisee & cloudPhotoSuppressionAutorisee : isolement strict DEV/PROD",
+      [
+        cloudPhotoLectureAutorisee("e1/p.jpg", "prod"),
+        cloudPhotoLectureAutorisee("dev/e1/p.jpg", "prod"),
+        cloudPhotoLectureAutorisee("test-local/p.jpg", "prod"),
+        cloudPhotoLectureAutorisee("e1/p.jpg", "dev"),
+        cloudPhotoLectureAutorisee("dev/%2e%2e/prod/x.jpg", "dev"),
+        cloudPhotoLectureAutorisee("dev/%252e%252e/prod/x.jpg", "dev"),
+        cloudPhotoLectureAutorisee("dev/e1/p.jpg", "dev"),
+        cloudPhotoSuppressionAutorisee("e1/p.jpg", "prod"),
+        cloudPhotoSuppressionAutorisee("e1/p.jpg", "dev"),
+        cloudPhotoSuppressionAutorisee("dev/../e1/p.jpg", "dev"),
+        cloudPhotoSuppressionAutorisee("dev/%2e%2e/e1/p.jpg", "dev"),
+        cloudPhotoSuppressionAutorisee("test-local/p.jpg", "dev"),
+        cloudPhotoSuppressionAutorisee("dev/", "dev"),
+        cloudPhotoSuppressionAutorisee("dev/e1/p.jpg", "dev")
+      ],
+      [true, false, false, false, false, false, true, true, false, false, false, false, false, true]);
+
+    // Fusion de programmes CN et d'économie dans fusionnerLignes
+    const locL = [normalizeLigne({
+      id: "lF0", nom: "L0", economie: { coutHoraire: { v: 60, le: "2026-12-01" } },
+      references: [{ id: "rF0", nom: "R0", ops: [{ id: "oF0", nom: "OP10", scenarios: [], programmes: [] }] }]
+    })];
+    const entL = [normalizeLigne({
+      id: "lF0", nom: "L0", economie: { coutHoraire: { v: 99, le: "2026-12-01" }, heuresAn: { v: 4000, le: "2026-12-01" } },
+      references: [{ id: "rF0", nom: "R0", ops: [{
+        id: "oF0", nom: "OP10", scenarios: [],
+        programmes: [{ id: "pgF0", nom: "L100.SPF", versions: [{ id: "pvF0", numero: 1, nomFichier: "L100.SPF", statut: "en_machine", contenu: "N10 M30" }] }]
+      }] }]
+    })];
+    const bf0 = fusionnerLignes(locL, entL);
+    ok("4.175.0 [Lot 0] fusionnerLignes fusionne op.programmes et complète .economie sans écraser le local",
+      [
+        bf0.programmesAjoutes === 1,
+        locL[0].references[0].ops[0].programmes.length === 1,
+        locL[0].economie.coutHoraire.v === 60,
+        locL[0].economie.heuresAn.v === 4000
+      ],
+      [true, true, true, true]);
+
+    // construirePayloadExport couvre les 12 SY_CLES_PARTAGEES
+    const srcExp = String(construirePayloadExport);
+    const toutesClesDansExport = SY_CLES_PARTAGEES.every(k => srcExp.indexOf(k + ":") !== -1);
+    ok("4.175.0 [Lot 0] construirePayloadExport porte les 12 clés SY_CLES_PARTAGEES",
+      toutesClesDansExport, true);
   }
 
   /* v4.66.0 — on RECALCULE le nombre d'échecs au moment du retour.
