@@ -4,13 +4,15 @@
 | **Pris le** | — |
 | **Écrit dans** | — |
 | **Version visée** | — |
-| **Sujet** | *Lot 1 fix1 terminé localement sur la branche `refonte-reprise-chantiers` (v4.176.0).* |
+| **Sujet** | *Lot 1 fix1 publié sur DEV uniquement depuis la branche `refonte-reprise-chantiers` (v4.176.0).* |
 
 ---
 
 **Verrou libéré le 03/12/2026 — Lot 1 fix1 (v4.176.0).** L’enregistrement à l’identique conserve le signalement. Le retour « En cours » efface la date de fin et le choix de résultats. La date d’interruption figure dans la fiche et les deux rapports. La matrice protège les causes externes, le motif initial vide et le cas « autre » avec résultats à compléter. Un essai à clarifier empêche de conclure à une campagne terminée sans essai conforme.
 
 **Contrôles** — 1162 tests, 0 échec sur deux passages. Suites dédiées Lot 1 141/141, Lot 0 21/21, Checkup 33/33. Mutation 33/33, dont les trois survivants de la relecture. Syntaxe des scripts des trois HTML et du build vérifiée. Build local v4.176.0.
+
+**Publication** — DEV vérifié 21/21 fichiers HTTP 200 avec MD5 identiques ; six chemins sensibles en 404. PROD inchangée (`4.174.1`, Checkup `2026-11-25.3`). Aucun push, déploiement PROD ou écriture Supabase.
 
 ---
 
