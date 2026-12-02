@@ -7,7 +7,7 @@ Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire
 
 ## [4.176.0] — 2026-12-02 · Lot 1 — Essais fidèles au terrain
 
-Deuxième incrément de la branche `refonte-reprise-chantiers` (après le Lot 0 `4.175.0`). **Build `dist/` prêt pour DEV, non déployé (DEV ni PROD), rien poussé, aucune écriture Supabase.**
+Deuxième incrément de la branche `refonte-reprise-chantiers` (après le Lot 0 `4.175.0`). **Publié sur DEV uniquement le 03/12/2026 après contre-revue PASS ; PROD inchangée, rien poussé, aucune écriture Supabase.**
 
 ### Ajouté — Trois dimensions indépendantes sur un essai
 - **Modèle** (`SITUATIONS_ESSAI`, `RESULTATS_ESSAI`, `CONCLUSIONS_ESSAI`, `MOTIFS_ARRET_GROUPES`) : un essai porte `situation` (`en_cours` | `termine` | `interrompu`), `resultats` (`a_completer` | `complets`), `conclusionTech` + `reserves` et — seulement s'il est interrompu — `motifInterruption`, `detailInterruption`, `dateInterruption`. Les motifs sont rangés en deux familles : techniques (casse, hors tolérance, usure prématurée, casse insert) et externes (brut, machine, planning, autre outillage, autre).
@@ -36,7 +36,7 @@ Deuxième incrément de la branche `refonte-reprise-chantiers` (après le Lot 0 
 - **Mode Atelier** (`appliquerFondLigne`) : l'état d'un essai (terminé, à clarifier, les trois repères) et le panneau restent lisibles au poste.
 
 ### Tests
-- **1156 tests intégrés | 0 échec (×2)** (+54 tests `4.176.0 [Lot 1]` : modèle, sept statuts, repères, matrice hors course de 23 cas, ambiguïté, clarification, voyage des champs, affichage), `VERDICT : tout est vert` + **77/77** tests de bout en bout (`scripts/test_lot1_essais.js` : vrai panneau d'état piloté, parcours de reprise après quinze jours — cas type DV356 — et parcours de saisie au poste ; 0 requête réseau) + **21/21** Lot 0 + **33/33** checkup. `node --check` OK sur `bilan_economique.html`, `checkup.html`, `microscope/index.html` et sur le `dist/` reconstruit.
+- **1162 tests intégrés | 0 échec (×2)** (+60 tests `4.176.0 [Lot 1]` : modèle, sept statuts, repères, matrice hors course, ambiguïté, clarification, retour « En cours », dates d'interruption, voyage des champs, affichage), `VERDICT : tout est vert` + **141/141** tests de bout en bout (`scripts/test_lot1_essais.js`) + **21/21** Lot 0 + **33/33** checkup. `node --check` OK sur les scripts et le `dist/` reconstruit.
 
 ## [4.175.0] — 2026-12-02 · Lot 0 — Base, export/restauration complets & isolement DEV
 
