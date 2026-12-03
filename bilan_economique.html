@@ -27217,9 +27217,20 @@ function renderHierarchie(options){
 function ouvrirHierarchie(niveau, cibleId, options){
   const niv = HIERARCHIE_NIVEAUX.includes(niveau) ? niveau : "reprise";
   hierarchieEtat.niveau = niv;
-  if(niv === "chantiers") hierarchieEtat.chantierId = cibleId || null;
-  else if(niv === "postes") hierarchieEtat.posteId = cibleId || null;
-  else { hierarchieEtat.chantierId = null; hierarchieEtat.posteId = null; }
+  if(niv === "chantiers"){
+    hierarchieEtat.chantierId = cibleId || null;
+    hierarchieEtat.posteId = null;
+    if(cibleId) hierarchieEtat.filtreChantier = "tous";
+  } else if(niv === "postes"){
+    hierarchieEtat.posteId = cibleId || null;
+    if(cibleId){
+      hierarchieEtat.filtrePoste = "tous";
+      hierarchieEtat.filtreLigneId = "";
+    }
+  } else {
+    hierarchieEtat.chantierId = null;
+    hierarchieEtat.posteId = null;
+  }
   if(options && options.depuis !== undefined) hierarchieEtat.depuis = options.depuis;
   renderHierarchie(options);
   ouvrirPanneau("hierarchiePanel");

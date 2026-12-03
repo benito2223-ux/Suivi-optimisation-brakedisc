@@ -78,7 +78,7 @@ function creerContexte() {
   return { ctx, els };
 }
 
-(function main() {
+(async function main() {
   /* 1. Présence structurelle dans le monolithe et la coque */
   t('monolithe porte #repriseBtn et #hierarchiePanel',
     html.includes('id="repriseBtn"') && html.includes('id="hierarchiePanel"'));
@@ -302,6 +302,98 @@ function creerContexte() {
     navRes.okInconnu === false);
   t('toute la navigation hiérarchique laisse les données métier intactes (0 mutation)',
     navRes.intact === true);
+
+  /* 7. Protections complémentaires & non-régression croisée Lots 0–2 (recette Lot 3) */
+  const protectRes = await vm.runInContext(`(async () => {
+    const origOuvrir = ouvrirPanneau, origFermer = fermerPanneaux, origRech = ouvrirRecherche, origRender = render;
+    const origLectureSeule = lectureSeule;
+    let rechAppelee = 0, renderAppele = 0, fermeAppele = 0;
+    try {
+      ouvrirPanneau = () => {};
+      fermerPanneaux = () => { fermeAppele++; };
+      ouvrirRecherche = () => { rechAppelee++; };
+      render = () => { renderAppele++; };
+
+      /* 7a. Ouvrir directement un chantier clos réinitialise le filtre pour l'afficher */
+      hierarchieEtat.filtreChantier = "actifs";
+      ouvrirHierarchie("chantiers", "pj_clos");
+      const htmlClos = document.getElementById("hierarchiePanel").innerHTML;
+      const closVisible = hierarchieEtat.filtreChantier === "tous" && htmlClos.includes("Ancien chantier clos");
+
+      /* 7b. Ouvrir directement un poste alors qu'une autre ligne est filtrée réinitialise filtreLigneId */
+      hierarchieEtat.filtreLigneId = "l2";
+      ouvrirHierarchie("postes", ${JSON.stringify(jeu.pidOp40)});
+      const htmlPoDirect = document.getElementById("hierarchiePanel").innerHTML;
+      const posteDirectVisible = hierarchieEtat.filtreLigneId === "" && htmlPoDirect.includes("EMAG 1 › DV356 › OP40");
+
+      /* 7c. Mode consultation (lectureSeule = true) masque les actions d'édition mais garde la consultation */
+      lectureSeule = true;
+      const htmlChLock = hierarchieHTML(construireModeleHierarchie(), { niveau: "chantiers", chantierId: "pj_lkt", filtreChantier: "tous" });
+      const lockOk = !htmlChLock.includes("hiNewChantierBtn") && !htmlChLock.includes("data-hi-edit-chantier") && htmlChLock.includes("data-hi-filter-chantier");
+      lectureSeule = origLectureSeule;
+
+      /* 7d. Pont DOM #hiSearchBtn -> ouvrirRecherche (non-régression Lot 2) */
+      const btnSearch = document.getElementById("hiSearchBtn");
+      const listenersSearch = {};
+      const origAdd = btnSearch.addEventListener;
+      btnSearch.addEventListener = (ev, fn) => { listenersSearch[ev] = fn; };
+      renderHierarchie();
+      if (listenersSearch.click) listenersSearch.click();
+      btnSearch.addEventListener = origAdd;
+
+      /* 7e. Non-régression Lot 2 : index recherche retrouve les mêmes postes/essais que Lot 3 */
+      const idx = construireIndexRecherche(lignes, projets);
+      const hitsDv356 = filtrerIndexRecherche(idx, "DV356");
+      const hitT521 = filtrerIndexRecherche(idx, "T521");
+      const lot2Coherent = hitsDv356.some(h => h.type === "Essai" && (h.label || "").includes("DV356")) &&
+        hitT521.some(h => h.type === "Outil" && (h.label || "").includes("T521"));
+
+      /* 7f. Non-régression Lot 1 : la charnière cible du scénario n'est jamais réécrite et l'essai à compléter reste séparé */
+      const mLot1 = construireModeleHierarchie();
+      const lot1Coherent = lignes[0].references[0].ops[0].scenarios[1].outils[0].logements[0].charniere === 500 &&
+        mLot1.compteurs.essaisACompleter === 1 && mLot1.compteurs.essaisAClarifier === 1;
+
+      /* 7g. Non-régression Lot 0 : export payload conserve lignes + 12 clés partagées + reconstruction hiérarchie identique */
+      const origSync = syncActiveOp;
+      let payload;
+      try {
+        syncActiveOp = () => {};
+        payload = await construirePayloadExport();
+      } finally {
+        syncActiveOp = origSync;
+      }
+      const mApresExport = construireModeleHierarchie({
+        lignes: JSON.parse(JSON.stringify(payload.lignes)),
+        projets: JSON.parse(JSON.stringify(payload.projets)),
+        backlog: JSON.parse(JSON.stringify(payload.backlog || [])),
+        planReglages: JSON.parse(JSON.stringify(payload.planReglages || {})),
+        derniereVisite: payload.derniereVisite || ""
+      });
+      const lot0Coherent = JSON.stringify(mLot1.compteurs) === JSON.stringify(mApresExport.compteurs) &&
+        verifierInvariantsHierarchie(mApresExport).ok === true;
+
+      return { closVisible, posteDirectVisible, lockOk, rechAppelee, lot2Coherent, lot1Coherent, lot0Coherent,
+        c1: mLot1.compteurs, c2: mApresExport.compteurs };
+    } finally {
+      lectureSeule = origLectureSeule;
+      ouvrirPanneau = origOuvrir; fermerPanneaux = origFermer; ouvrirRecherche = origRech; render = origRender;
+    }
+  })()`, ctx);
+
+  t('ouvrirHierarchie("chantiers", clos) réinitialise le filtre pour afficher le chantier ciblé',
+    protectRes.closVisible === true);
+  t('ouvrirHierarchie("postes", cible) réinitialise filtreLigneId pour afficher le poste ciblé',
+    protectRes.posteDirectVisible === true);
+  t('mode consultation (lectureSeule) masque + Chantier et Fiche chantier mais garde la navigation',
+    protectRes.lockOk === true);
+  t('pont DOM #hiSearchBtn appelle ouvrirRecherche (recherche transversale Lot 2)',
+    protectRes.rechAppelee === 1);
+  t('non-régression Lot 2 : l’index recherche retrouve DV356 et T521 de façon cohérente avec Lot 3',
+    protectRes.lot2Coherent === true);
+  t('non-régression Lot 1 : charnière cible intacte (500) et statuts à compléter / à clarifier préservés',
+    protectRes.lot1Coherent === true);
+  t('non-régression Lot 0 : payload export conserve 100 % des compteurs et invariants hiérarchie',
+    protectRes.lot0Coherent === true);
 
   console.log('\n' + (echecs === 0 ? 'ok' : 'ECHEC') + '  lot3-ecran : ' + ok + ' tests passés | ' + echecs + ' échec(s)');
   process.exit(echecs === 0 ? 0 : 1);

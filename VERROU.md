@@ -6,6 +6,8 @@
 | **Version visée** | — |
 | **Sujet** | *Lot 1 fix1 publié sur DEV uniquement depuis la branche `refonte-reprise-chantiers` (v4.176.0).* |
 
+**03/12/2026 — Verrou libéré après le Lot 3 — recette et intégration DEV (4.180.0), build local `dist/` prêt (`md5 133b1539…`, 22/22 fichiers, `version.json` = `4.180.0`). 1185 tests | 0 échec ×2 + Lot 0 21/21 + Lot 1 141/141 + Lot 3 modèle 33/33 + Lot 3 écran & protections 35/35 + Checkup 33/33 + parcours DOM réels sur `dist/` (0 erreur console, 0 débordement). Aucun déploiement, aucun push, aucune écriture Supabase, PROD intouchée.**
+
 **03/12/2026 — Verrou libéré après le Lot 3 — restitution écran et navigation (4.180.0), build local. 1185 tests | 0 échec ×2 + Lot 3 modèle 33/33 + Lot 3 écran 27/27 + mutations 2/2 + vérif desktop/mobile 0 débordement / 0 erreur console. PROD : rien.**
 
 **03/12/2026 — Verrou libéré après le Lot 3 — modèle et règles de hiérarchie (4.179.0), build local. 1181 tests | 0 échec ×2 + Lot 3 33/33 + mutations 2/2. PROD : rien.**
