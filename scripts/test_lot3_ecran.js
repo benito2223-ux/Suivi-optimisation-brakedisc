@@ -232,9 +232,51 @@ function creerContexte() {
       const okDefaut = ouvrirPosteDirect(${JSON.stringify(jeu.pidOp20)});
       const argsDefaut = allerArgs;
 
+      /* Test comportemental : clic sur le bouton data-hi-open-tab="programmes" rendu par renderHierarchie */
+      const traceTab = [];
+      const origSpkOnglet = window.spkOuvrirOngletFiche;
+      const wrap = document.getElementById("hierarchiePanel");
+      const origQsa = wrap.querySelectorAll;
+      let btnPgAttr = null;
+      try {
+        allerVers = (...args) => { allerArgs = args; traceTab.push(["allerVers", ...args]); };
+        window.spkOuvrirOngletFiche = (id) => { traceTab.push(["spkOuvrirOngletFiche", id]); };
+        const fakeBtns = [];
+        wrap.querySelectorAll = (sel) => {
+          if (sel === "[data-hi-open-poste]") {
+            fakeBtns.length = 0;
+            const re = /<button\\b([^>]*data-hi-open-poste="([^"]+)"[^>]*)>/g;
+            let m;
+            while ((m = re.exec(wrap.innerHTML)) !== null) {
+              const attrs = m[1];
+              const readAttr = (nom) => {
+                const am = attrs.match(new RegExp(nom + '="([^"]*)"'));
+                return am ? am[1] : null;
+              };
+              const listeners = {};
+              fakeBtns.push({
+                getAttribute: readAttr,
+                addEventListener: (ev, fn) => { listeners[ev] = fn; },
+                _triggerClick: () => { if (listeners.click) listeners.click({ stopPropagation: () => {} }); }
+              });
+            }
+            return fakeBtns;
+          }
+          return [];
+        };
+        naviguerVersNiveauHierarchie("postes", ${JSON.stringify(jeu.pidOp20)});
+        const btnPg = fakeBtns.find(b => b.getAttribute("data-hi-open-tab") === "programmes");
+        btnPgAttr = btnPg ? btnPg.getAttribute("data-hi-open-poste") : null;
+        if (btnPg) btnPg._triggerClick();
+      } finally {
+        window.spkOuvrirOngletFiche = origSpkOnglet;
+        wrap.querySelectorAll = origQsa;
+        allerVers = (...args) => { allerArgs = args; };
+      }
+
       const okInconnu = ouvrirPosteDirect("poste:inexistant|x|y");
       const apres = JSON.stringify({ lignes, projets });
-      return { niv1, ch1, pan1, niv2, po2, okEssai, argsEssai, okDefaut, argsDefaut, okInconnu, ferme, intact: avant === apres };
+      return { niv1, ch1, pan1, niv2, po2, okEssai, argsEssai, okDefaut, argsDefaut, btnPgAttr, traceTab, okInconnu, ferme, intact: avant === apres };
     } finally {
       ouvrirPanneau = origOuvrir; fermerPanneaux = origFermer; allerVers = origAller;
     }
@@ -250,6 +292,12 @@ function creerContexte() {
   t('ouvrirPosteDirect sans scénario choisit la référence (baseline) du poste',
     navRes.okDefaut === true &&
     JSON.stringify(navRes.argsDefaut) === JSON.stringify(['l1', 'r1', 'op20', 'sc_base', null, false]));
+  t('clic sur data-hi-open-tab="programmes" ouvre le bon poste puis appelle spkOuvrirOngletFiche("programmes")',
+    navRes.btnPgAttr === jeu.pidOp20 &&
+    navRes.traceTab.length === 2 &&
+    JSON.stringify(navRes.traceTab[0]) === JSON.stringify(['allerVers', 'l1', 'r1', 'op20', 'sc_base', null, false]) &&
+    JSON.stringify(navRes.traceTab[1]) === JSON.stringify(['spkOuvrirOngletFiche', 'programmes']),
+    JSON.stringify(navRes.traceTab));
   t('ouvrirPosteDirect sur poste inconnu renvoie false sans erreur',
     navRes.okInconnu === false);
   t('toute la navigation hiérarchique laisse les données métier intactes (0 mutation)',

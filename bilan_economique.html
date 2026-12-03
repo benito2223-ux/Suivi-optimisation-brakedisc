@@ -27050,8 +27050,12 @@ function ouvrirPosteDirect(posteId, scenarioId, essaiId, onglet){
   }
   if(onglet){
     const activerOnglet = () => {
-      const btn = document.querySelector('#scenarioDetail .spk-tab[data-onglet="' + onglet + '"]');
-      if(btn) btn.click();
+      if(typeof window.spkOuvrirOngletFiche === "function"){
+        window.spkOuvrirOngletFiche(onglet);
+      } else {
+        const btn = document.querySelector('#scenarioDetail .spk-onglets button[data-onglet="' + onglet + '"]');
+        if(btn) btn.click();
+      }
     };
     if(typeof requestAnimationFrame === "function") requestAnimationFrame(() => requestAnimationFrame(activerOnglet));
     else activerOnglet();
