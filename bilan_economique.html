@@ -1246,7 +1246,10 @@ input.cell.sub{font-size:10.5px; color:var(--ink-faint);}
 .search-item.sel{outline:2px solid var(--blue); outline-offset:-2px;}
 .search-type{font-family:var(--font-mono); font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--blue-dark); background:var(--gray-50); border-radius:999px; padding:2px 8px; flex:0 0 auto;}
 .search-label{font-weight:500; font-size:13.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0;}
-.search-sous{margin-left:auto; font-size:11px; color:var(--ink-faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:45%; flex:0 1 auto;}
+.search-contenu{display:grid; gap:2px; min-width:0; overflow-wrap:anywhere;}
+.search-contenu .search-label{white-space:normal;}
+.search-sous{font-size:11px; color:var(--ink-faint);}
+.search-extrait{font-size:12px; color:var(--ink);}
 
 /* v4.14 : alerte de charnière en mode atelier — ambre à la charnière visée (le moment où
    l'on décide), vert au-delà (la durée de vie dépasse l'objectif : bonne nouvelle). */
@@ -2629,7 +2632,7 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
   <!-- v4.14 : palette de recherche (Ctrl+K) — l'arbre grandit (lignes, OP, essais, projets),
      taper un nom doit suffire pour atterrir dessus. Navigation clavier : ↑↓ puis Entrée. -->
   <div class="panel panel-search" id="searchPanel" hidden>
-    <input type="text" id="searchInput" placeholder="Rechercher un outil, une nuance, une condition de coupe, une observation…" autocomplete="off" spellcheck="false">
+    <input type="text" id="searchInput" aria-label="Recherche transversale" placeholder="Rechercher un outil, une nuance, une condition de coupe, une observation…" autocomplete="off" spellcheck="false">
     <div class="search-results" id="searchResults"></div>
     <p class="panel-hint" style="margin:8px 2px 0;">↑↓ pour naviguer · Entrée pour ouvrir · Échap pour fermer</p>
   </div>
@@ -14737,17 +14740,30 @@ function construireIndexRecherche(arbre = lignes, listeProjets = projets){
           items.push({ type:"Scénario", label:sc.name, sous:(l.nom||"") + " › " + (r.nom||"") + " › " + (o.nom||"") + (sc.baseline ? " · ★ en production" : ""),
             go:() => { switchOp(l.id, r.id, o.id); activeId = sc.id; render(); } });
           const contexte = [l.nom, r.nom, o.nom, sc.name].filter(Boolean).join(" › ");
-          const ouvrirScenario = () => allerVers(l.id, r.id, o.id, sc.id);
           (sc.outils || []).forEach(outil => {
             const nom = [outil.numero, outil.description, outil.correcteur].filter(Boolean).join(" · ");
-            items.push({ type:"Outil", label:nom || "Outil", sous:contexte, go:ouvrirScenario });
+            const ouvrirOutil = logement => {
+              allerVers(l.id, r.id, o.id, sc.id);
+              const carte = Array.from(document.querySelectorAll("details.outil-carte")).find(el => el.dataset.outilId === outil.id);
+              if(!carte) return;
+              const champ = logement && Array.from(carte.querySelectorAll("[data-logement]")).find(el => el.dataset.logement === logement.id);
+              const cible = (champ && champ.closest(".logement-bloc")) || carte;
+              for(let el = cible; el; el = el.parentElement){
+                if(el.tagName === "DETAILS") el.open = true;
+              }
+              cible.scrollIntoView({block:"start"});
+            };
+            items.push({ type:"Outil", label:nom || "Outil", sous:contexte, go:() => ouvrirOutil() });
             (outil.logements || []).forEach(lp => items.push({ type:"Logement", label:conditionsMemoire(lp) || "Logement",
-              sous:[contexte, nom].filter(Boolean).join(" › "), go:ouvrirScenario }));
+              sous:[contexte, nom].filter(Boolean).join(" › "), go:() => ouvrirOutil(lp) }));
           });
           (sc.essais || []).forEach(es => {
             const fiche = ficheMemoireEssai(l,r,o,sc,es);
             items.push({ type:"Essai", label:es.titre || "(sans titre)", sous:contexte + (es.date ? " · " + es.date : ""),
               detail:texteFicheMemoire(fiche),
+              passages:[["Observations",fiche.observations], ["Conclusion",fiche.conclusion], ["Conditions enregistrées",fiche.conditions],
+                ["Conclusion technique",fiche.conclusionTech], ["Réserves",fiche.reserves], ["Objectif",fiche.but],
+                ["Interruption",fiche.arretDetail], ["Archive",fiche.origineTextes], ["Clarification",fiche.clarification]],
               go:() => allerVers(l.id, r.id, o.id, sc.id, es.id, true) });
           });
         });
@@ -14774,17 +14790,35 @@ function filtrerIndexRecherche(index, q){
   return mots.length ? index.filter(it => mots.every(m => it.texte.includes(m)))
     .sort((a,b) => a.texte.indexOf(mots[0]) - b.texte.indexOf(mots[0])).slice(0,20) : index.slice(0,12);
 }
+function extraitRecherche(it, mots){
+  for(const [champ, valeur] of it.passages || []){
+    const texte = String(valeur || "").trim();
+    const normalise = normaliserRecherche(texte).replace(/(\d),(?=\d)/g, "$1.");
+    const positions = mots.map(m => normalise.indexOf(m)).filter(i => i >= 0);
+    if(!positions.length) continue;
+    const debut = Math.max(0, Math.min(...positions) - 35);
+    return champ + " · " + (debut ? "…" : "") + texte.slice(debut, debut + 135) + (texte.length > debut + 135 ? "…" : "");
+  }
+  return "";
+}
+function resultatsRechercheHTML(liste, mots){
+  return liste.length ? liste.map((it, k) => {
+    const extrait = extraitRecherche(it, mots);
+    return `
+    <button class="search-item ${k === 0 ? "sel" : ""}" data-idx="${k}">
+      <span class="search-type">${it.type}</span>
+      <span class="search-contenu"><span class="search-label">${escapeAttr(it.label)}</span>
+        ${extrait ? `<span class="search-extrait">${escapeAttr(extrait)}</span>` : ""}
+        <span class="search-sous">${escapeAttr(it.sous || "")}</span></span>
+    </button>`; }).join("")
+    : `<p class="log-empty" style="padding:12px 4px;">Aucun résultat — essayez une nuance, un outil ou un mot de l’observation.</p>`;
+}
 function rendreRecherche(q){
   rechercheListe = filtrerIndexRecherche(indexRecherche, q);
   rechercheSel = 0;
   const box = document.getElementById("searchResults");
-  box.innerHTML = rechercheListe.length ? rechercheListe.map((it, k) => `
-    <button class="search-item ${k === rechercheSel ? "sel" : ""}" data-idx="${k}">
-      <span class="search-type">${it.type}</span>
-      <span class="search-label">${escapeAttr(it.label)}</span>
-      <span class="search-sous">${escapeAttr(it.sous || "")}</span>
-    </button>`).join("")
-    : `<p class="log-empty" style="padding:12px 4px;">Aucun résultat — essayez une nuance, un outil ou un mot de l’observation.</p>`;
+  const mots = motsRecherche(q);
+  box.innerHTML = resultatsRechercheHTML(rechercheListe, mots);
   box.querySelectorAll(".search-item").forEach(b => b.addEventListener("click", () => {
     allerRecherche(parseInt(b.getAttribute("data-idx"), 10));
   }));
@@ -17532,6 +17566,7 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.178.0", date:"03/12/2026", points:["La recherche affiche le passage correspondant et le chemin vers la fiche."] },
   { version:"4.177.0", date:"03/12/2026", points:["Ctrl+K retrouve les conditions de coupe et les observations des essais."] },
   { version:"4.176.0", date:"02/12/2026", points:[
     "<b>Essais fidèles au terrain (Lot 1)</b> : l'état d'un essai se règle en trois choix indépendants — la <b>situation physique</b> (En cours · Terminé · Interrompu), la <b>disponibilité des résultats</b> (à compléter · complets) et la <b>conclusion technique</b> avec ses réserves. « Terminé » est une fin normale : aucun motif d'incident n'est demandé. Le motif ne se choisit que pour « Interrompu », et rien n'est pré-coché (un arrêt pour brut n'est jamais écrit « casse »).",
@@ -18606,7 +18641,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.177.0";
+const TOOL_VERSION = "4.178.0";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -33829,6 +33864,21 @@ function runTests(){
     ok("Lot 2 : logement actuel et contexte", types("OP20 piste 1200"), ["Logement"]);
     ok("Lot 2 : le réglage actuel ne devient pas une condition historique", types("1200 arrêt"), []);
     ok("Lot 2 : lecture sans mutation", JSON.stringify(arbre), avant);
+    const cible = filtrerIndexRecherche(index,"ecaillage")[0];
+    ok("Lot 2 : observation lisible", extraitRecherche(cible, ["ecaillage"]), "Observations · Écaillage");
+    ok("Lot 2 : conclusion lisible", extraitRecherche(cible, ["anticip"]), "Conclusion · Arrêt anticipé");
+    const rendu = resultatsRechercheHTML([cible], ["ecaillage"]);
+    ok("Lot 2 : carte avec extrait, contexte et cible", ["Observations · Écaillage","EMAG › 304 › OP20 › A",'data-idx="0"'].every(t => rendu.includes(t)), true);
+    ok("Lot 2 : recherche vide", resultatsRechercheHTML([], []).includes("Aucun résultat"), true);
+    const navigation = allerVers;
+    let destination;
+    try{
+      allerVers = (...args) => { destination = args; };
+      cible.go();
+      ok("Lot 2 : ouvrir la bonne fiche", destination, ["l","r","o","sc","e",true]);
+      filtrerIndexRecherche(index,"1200")[0].go();
+      ok("Lot 2 : retrouver le scénario du logement", destination, ["l","r","o","sc"]);
+    }finally{ allerVers = navigation; }
     es.observations = "Vibration";
     ok("Lot 2 : reconstruction sur les données remplacées", filtrerIndexRecherche(construireIndexRecherche(arbre, []),"vibration")[0].label,"B");
   }

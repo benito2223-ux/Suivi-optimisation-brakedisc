@@ -14,6 +14,8 @@
 > **Ordre de lecture** : `VERROU.md` → dernier tour ci-dessous → constitution →
 > CHANGELOG.
 
+**03/12/2026 — Lot 2 interface, version 4.178.0.** Extraits dans les résultats, contexte sur plusieurs lignes, ouverture des outils et logements. Build local et harnais complet validés (1173 tests, 0 échec).
+
 **03/12/2026 — Lot 2, version 4.177.0.** Recherche locale dans les logements actuels, les conditions figées et les conclusions des essais. Build local et harnais complet validés dans le worktree de développement.
 
 ---
