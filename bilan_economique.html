@@ -4443,7 +4443,7 @@ function normalizeTag(t){
 const PROJET_STATUTS = { encours:"En cours", pause:"En pause", termine:"Terminé", abandonne:"Abandonné" };
 function normalizeProjet(p){
   return Object.assign({
-    id: p.id || ("pj"+Math.random().toString(36).slice(2)),
+    id: p.id || uid("pj"),
     // "problematique" reste le nom de champ en interne (aucune donnee a migrer) : seule
     // l'etiquette visible change ("Description", v4.2) et la saisie passe en zone de texte.
     nom: "", problematique: "", responsable: "", responsableId: "", statut: "encours",
@@ -4619,6 +4619,598 @@ function avertissementSerieHomonymes(sc){
     });
   });
   return res;
+}
+
+/* ==== LOT 3 — MODÈLE ET RÈGLES DE HIÉRARCHIE : REPRISE → CHANTIERS → POSTES (v4.179.0) ====
+   Source unique de résolution, d'identifiants stables et de comptage sans double compte.
+   Principes verrouillés (CADRAGE_REFONTE_2026-12-02.md) :
+   1. Les Postes vivent dans l'arbre physique canonique (lignes → références → OP → scénarios →
+      essais) : un Poste existe et se suit indépendamment de tout Chantier (parcours atelier
+      sans détour).
+   2. Les Chantiers s'appuient sur les `projets` existants (étiquettes posées PAR-DESSUS l'arbre
+      physique, jamais propriétaires) : zéro duplication des scénarios ou essais.
+   3. Tous les identifiants dérivés (Poste, Scénario, Essai, Chantier, entrée de Reprise) sont
+      déterministes à partir des `.id` stables — jamais des libellés renommables.
+   4. Les comptages globaux sont calculés par union dédupliquée d'identifiants stables : un
+      Poste, Scénario ou Essai partagé entre plusieurs Chantiers compte exactement pour 1.
+   5. Lecture pure : aucune fonction de ce bloc ne mute `lignes`, `projets`, `backlog` ni
+      `planReglages`. */
+const HIERARCHIE_PREFIXES = {
+  poste: "poste:",
+  scenario: "sc:",
+  essai: "es:",
+  chantier: "ch:",
+  reprise: "rep:"
+};
+const BACKLOG_STATUTS_CLOS = new Set(["fait", "termine", "abandonne", "clos"]);
+
+function hierarchieSeg(v){
+  const s = (v === undefined || v === null) ? "" : String(v).trim();
+  return s ? encodeURIComponent(s) : "";
+}
+function hierarchieUnseg(v){
+  if(!v) return "";
+  try { return decodeURIComponent(v); } catch(e){ return ""; }
+}
+function identifiantPoste(ligneId, referenceId, opId){
+  const a = hierarchieSeg(ligneId), b = hierarchieSeg(referenceId), c = hierarchieSeg(opId);
+  return (a && b && c) ? (HIERARCHIE_PREFIXES.poste + a + "/" + b + "/" + c) : "";
+}
+function parserIdentifiantPoste(posteId){
+  if(typeof posteId !== "string" || !posteId.startsWith(HIERARCHIE_PREFIXES.poste)) return null;
+  const parts = posteId.slice(HIERARCHIE_PREFIXES.poste.length).split("/");
+  if(parts.length !== 3) return null;
+  const ligneId = hierarchieUnseg(parts[0]);
+  const referenceId = hierarchieUnseg(parts[1]);
+  const opId = hierarchieUnseg(parts[2]);
+  return (ligneId && referenceId && opId) ? { ligneId, referenceId, opId } : null;
+}
+function identifiantScenario(ligneId, referenceId, opId, scenarioId){
+  const a = hierarchieSeg(ligneId), b = hierarchieSeg(referenceId), c = hierarchieSeg(opId), d = hierarchieSeg(scenarioId);
+  return (a && b && c && d) ? (HIERARCHIE_PREFIXES.scenario + a + "/" + b + "/" + c + "/" + d) : "";
+}
+function parserIdentifiantScenario(scenarioKey){
+  if(typeof scenarioKey !== "string" || !scenarioKey.startsWith(HIERARCHIE_PREFIXES.scenario)) return null;
+  const parts = scenarioKey.slice(HIERARCHIE_PREFIXES.scenario.length).split("/");
+  if(parts.length !== 4) return null;
+  const ligneId = hierarchieUnseg(parts[0]);
+  const referenceId = hierarchieUnseg(parts[1]);
+  const opId = hierarchieUnseg(parts[2]);
+  const scenarioId = hierarchieUnseg(parts[3]);
+  if(!ligneId || !referenceId || !opId || !scenarioId) return null;
+  return { ligneId, referenceId, opId, scenarioId, posteId: identifiantPoste(ligneId, referenceId, opId) };
+}
+function identifiantEssai(ligneId, referenceId, opId, scenarioId, essaiId){
+  const a = hierarchieSeg(ligneId), b = hierarchieSeg(referenceId), c = hierarchieSeg(opId),
+        d = hierarchieSeg(scenarioId), e = hierarchieSeg(essaiId);
+  return (a && b && c && d && e) ? (HIERARCHIE_PREFIXES.essai + a + "/" + b + "/" + c + "/" + d + "/" + e) : "";
+}
+function parserIdentifiantEssai(essaiKey){
+  if(typeof essaiKey !== "string" || !essaiKey.startsWith(HIERARCHIE_PREFIXES.essai)) return null;
+  const parts = essaiKey.slice(HIERARCHIE_PREFIXES.essai.length).split("/");
+  if(parts.length !== 5) return null;
+  const ligneId = hierarchieUnseg(parts[0]);
+  const referenceId = hierarchieUnseg(parts[1]);
+  const opId = hierarchieUnseg(parts[2]);
+  const scenarioId = hierarchieUnseg(parts[3]);
+  const essaiId = hierarchieUnseg(parts[4]);
+  if(!ligneId || !referenceId || !opId || !scenarioId || !essaiId) return null;
+  return {
+    ligneId, referenceId, opId, scenarioId, essaiId,
+    scenarioKey: identifiantScenario(ligneId, referenceId, opId, scenarioId),
+    posteId: identifiantPoste(ligneId, referenceId, opId)
+  };
+}
+function identifiantChantier(pjOuId){
+  const id = (pjOuId && typeof pjOuId === "object") ? pjOuId.id : pjOuId;
+  const s = hierarchieSeg(id);
+  return s ? (HIERARCHIE_PREFIXES.chantier + s) : "";
+}
+function parserIdentifiantChantier(chantierKey){
+  if(typeof chantierKey !== "string" || !chantierKey.startsWith(HIERARCHIE_PREFIXES.chantier)) return null;
+  const chantierId = hierarchieUnseg(chantierKey.slice(HIERARCHIE_PREFIXES.chantier.length));
+  return chantierId ? { chantierId } : null;
+}
+function identifiantRepriseItem(type, cibleKey){
+  const t = hierarchieSeg(type), c = (cibleKey === undefined || cibleKey === null) ? "" : String(cibleKey).trim();
+  return (t && c) ? (HIERARCHIE_PREFIXES.reprise + t + ":" + c) : "";
+}
+
+/* Normalise une date ISO (jour ou horodatage) en "YYYY-MM-DD" ; vide si absente ou invalide. */
+function dateIsoJour(v){
+  const s = (v === undefined || v === null) ? "" : String(v).trim();
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : "";
+}
+/* Distingue date d'observation terrain, date de saisie/complément et date de confirmation
+   (CADRAGE §4.2 et critère DV356 : informations anciennes récemment complétées). */
+function dateEssaiReperes(es){
+  const dateObservation = dateIsoJour(es && es.date);
+  const dateFin = dateIsoJour(es && es.dateFin);
+  const dateInterruption = dateIsoJour((es && es.dateInterruption) || (es && es.cloture && es.cloture.date));
+  const dateSaisie = dateIsoJour(es && es.modifieLe);
+  const dateConfirmation = dateIsoJour(es && es.clarification && es.clarification.le);
+  let datePrelevementMax = "";
+  ((es && es.prelevements) || []).forEach(p => {
+    const dp = dateIsoJour(p && p.date);
+    if(dp && dp > datePrelevementMax) datePrelevementMax = dp;
+  });
+  const toutes = [dateObservation, dateFin, dateInterruption, dateSaisie, dateConfirmation, datePrelevementMax].filter(Boolean);
+  const dateActiviteMax = toutes.length ? toutes.sort().slice(-1)[0] : "";
+  return {
+    dateObservation,
+    dateFin,
+    dateInterruption,
+    dateSaisie,
+    dateConfirmation,
+    datePrelevementMax,
+    dateActiviteMax,
+    origineHistorique: !!(es && es.origineLegacy)
+  };
+}
+function essaiActiviteDepuis(reperes, depuis){
+  const ref = dateIsoJour(depuis);
+  if(!ref){
+    return { recent: true, ancienneCompleteeRecemment: false, dateRef: "" };
+  }
+  const recent = !!(reperes.dateActiviteMax && reperes.dateActiviteMax >= ref);
+  const complementRecent = !!(
+    (reperes.dateSaisie && reperes.dateSaisie >= ref) ||
+    (reperes.dateConfirmation && reperes.dateConfirmation >= ref) ||
+    (reperes.dateFin && reperes.dateFin >= ref) ||
+    (reperes.dateInterruption && reperes.dateInterruption >= ref) ||
+    (reperes.datePrelevementMax && reperes.datePrelevementMax >= ref)
+  );
+  const ancienneCompleteeRecemment = !!(reperes.dateObservation && reperes.dateObservation < ref && complementRecent);
+  return { recent, ancienneCompleteeRecemment, dateRef: ref };
+}
+
+function resoudrePosteParId(posteId, arbre){
+  const p = parserIdentifiantPoste(posteId);
+  if(!p) return null;
+  const liste = Array.isArray(arbre) ? arbre : lignes;
+  const ligne = (liste || []).find(l => l && l.id === p.ligneId); if(!ligne) return null;
+  const reference = (ligne.references || []).find(r => r && r.id === p.referenceId); if(!reference) return null;
+  const op = (reference.ops || []).find(o => o && o.id === p.opId); if(!op) return null;
+  return { posteId, ligne, reference, op };
+}
+function resoudreChantiersDuPoste(posteId, listeProjets, arbre){
+  const p = parserIdentifiantPoste(posteId);
+  if(!p) return [];
+  const resPoste = resoudrePosteParId(posteId, arbre);
+  if(!resPoste) return [];
+  const scIds = new Set((resPoste.op.scenarios || []).map(sc => sc && sc.id).filter(Boolean));
+  const ps = Array.isArray(listeProjets) ? listeProjets : projets;
+  const vus = new Set(), out = [];
+  (ps || []).forEach(pj => {
+    if(!pj || !pj.id || vus.has(pj.id)) return;
+    const matche = (pj.tags || []).some(t =>
+      t && t.ligneId === p.ligneId && t.referenceId === p.referenceId && t.opId === p.opId && scIds.has(t.scenarioId)
+    );
+    if(matche){ vus.add(pj.id); out.push(pj); }
+  });
+  return out;
+}
+function resoudrePostesDuChantier(pjOuId, arbre, listeProjets){
+  const ps = Array.isArray(listeProjets) ? listeProjets : projets;
+  const pj = (pjOuId && typeof pjOuId === "object") ? pjOuId : (ps || []).find(x => x && x.id === pjOuId);
+  if(!pj) return [];
+  const liste = Array.isArray(arbre) ? arbre : lignes;
+  const parPoste = new Map();
+  (pj.tags || []).forEach(t => {
+    if(!t) return;
+    const posteId = identifiantPoste(t.ligneId, t.referenceId, t.opId);
+    if(!posteId) return;
+    const res = resoudrePosteParId(posteId, liste);
+    if(!res) return;
+    const sc = (res.op.scenarios || []).find(s => s && s.id === t.scenarioId);
+    if(!sc) return;
+    if(!parPoste.has(posteId)){
+      parPoste.set(posteId, { posteId, ligne: res.ligne, reference: res.reference, op: res.op, scenarios: [], _scVus: new Set() });
+    }
+    const entree = parPoste.get(posteId);
+    if(!entree._scVus.has(sc.id)){
+      entree._scVus.add(sc.id);
+      entree.scenarios.push(sc);
+    }
+  });
+  return [...parPoste.values()].map(({ _scVus, ...rest }) => rest);
+}
+
+/* Construit le modèle canonique complet Reprise → Chantiers → Postes en lecture pure. */
+function construireModeleHierarchie(options){
+  const opt = options || {};
+  const arbre = Array.isArray(opt.lignes) ? opt.lignes : (lignes || []);
+  const listeProjets = Array.isArray(opt.projets) ? opt.projets : (projets || []);
+  const listeResponsables = Array.isArray(opt.responsables) ? opt.responsables : (responsables || []);
+  const listeBacklog = Array.isArray(opt.backlog) ? opt.backlog : (backlog || []);
+  const reglages = (opt.planReglages !== undefined) ? opt.planReglages : planReglages;
+  const visiteRef = dateIsoJour(opt.derniereVisite !== undefined ? opt.derniereVisite : derniereVisite);
+  const depuis = dateIsoJour(opt.depuis !== undefined ? opt.depuis : visiteRef);
+
+  const respParId = new Map();
+  (listeResponsables || []).forEach(r => { if(r && r.id) respParId.set(r.id, r); });
+
+  /* 1. Résolution des Postes, Scénarios et Essais depuis l'arbre physique unique. */
+  const postes = [];
+  const postesParId = {};
+  const scenariosParCle = {};
+  const essaisParCle = {};
+  const essaisTous = [];
+
+  (arbre || []).forEach(l => {
+    if(!l || !l.id) return;
+    (l.references || []).forEach(r => {
+      if(!r || !r.id) return;
+      (r.ops || []).forEach(o => {
+        if(!o || !o.id) return;
+        const posteId = identifiantPoste(l.id, r.id, o.id);
+        if(!posteId || postesParId[posteId]) return;
+        const poste = {
+          posteId,
+          repriseId: identifiantRepriseItem("poste", posteId),
+          ligneId: l.id, referenceId: r.id, opId: o.id,
+          ligneNom: l.nom || "Sans nom",
+          referenceNom: r.nom || "Sans nom",
+          opNom: o.nom || "Sans nom",
+          opCode: o.opCode || o.nom || "?",
+          label: [l.nom, r.nom, o.nom].filter(Boolean).join(" › "),
+          chantierIds: [],
+          chantierKeys: [],
+          horsChantier: true,
+          partageChantiers: false,
+          nbProgrammes: Array.isArray(o.programmes) ? o.programmes.length : 0,
+          scenarios: [],
+          compteurs: null
+        };
+        (o.scenarios || []).forEach(sc => {
+          if(!sc || !sc.id) return;
+          const scenarioKey = identifiantScenario(l.id, r.id, o.id, sc.id);
+          if(!scenarioKey || scenariosParCle[scenarioKey]) return;
+          const scHorsCourse = !!scenarioEchec(sc);
+          const scNode = {
+            scenarioKey,
+            scenarioId: sc.id,
+            posteId,
+            ligneId: l.id, referenceId: r.id, opId: o.id,
+            nom: sc.name || "Sans nom",
+            baseline: !!sc.baseline,
+            statut: sc.statut || "essai",
+            horsCourse: scHorsCourse,
+            chantierIds: [],
+            chantierKeys: [],
+            horsChantier: true,
+            partageChantiers: false,
+            essais: []
+          };
+          (sc.essais || []).forEach(es => {
+            if(!es || !es.id) return;
+            const essaiKey = identifiantEssai(l.id, r.id, o.id, sc.id, es.id);
+            if(!essaiKey || essaisParCle[essaiKey]) return;
+            const st = essaiStats(sc, es);
+            const dates = dateEssaiReperes(es);
+            const act = essaiActiviteDepuis(dates, depuis);
+            const esNode = {
+              essaiKey,
+              repriseId: identifiantRepriseItem("essai", essaiKey),
+              essaiId: es.id,
+              scenarioKey,
+              scenarioId: sc.id,
+              posteId,
+              ligneId: l.id, referenceId: r.id, opId: o.id,
+              ligneNom: poste.ligneNom,
+              referenceNom: poste.referenceNom,
+              opNom: poste.opNom,
+              opCode: poste.opCode,
+              scenarioNom: scNode.nom,
+              titre: es.titre || "Essai",
+              statut: st.status,
+              libelleStatut: st.libelleStatut || st.status,
+              situation: st.situation,
+              resultats: st.resultats,
+              conclusionTech: st.conclusionTech || "",
+              raison: st.raison || "",
+              tenueTexte: st.tenueTexte || "",
+              aClarifier: !!st.ambigue,
+              raisonAmbiguite: st.ambigue ? (st.ambiguite && st.ambiguite.raison) || "" : "",
+              aCompleter: st.status === "a_completer",
+              enCours: st.status === "pending",
+              horsCourse: scHorsCourse,
+              dates,
+              recent: act.recent,
+              ancienneCompleteeRecemment: act.ancienneCompleteeRecemment,
+              chantierIds: [],
+              chantierKeys: []
+            };
+            scNode.essais.push(esNode);
+            essaisParCle[essaiKey] = esNode;
+            essaisTous.push(esNode);
+          });
+          poste.scenarios.push(scNode);
+          scenariosParCle[scenarioKey] = scNode;
+        });
+        postes.push(poste);
+        postesParId[posteId] = poste;
+      });
+    });
+  });
+
+  /* 2. Résolution des Chantiers (projets existants) et tissage bidirectionnel sans mutation. */
+  const chantiers = [];
+  const chantiersParId = {};
+  (listeProjets || []).forEach(pj => {
+    if(!pj || !pj.id || chantiersParId[pj.id]) return;
+    const chantierKey = identifiantChantier(pj.id);
+    const scSet = new Set(), posteSet = new Set(), ligneSet = new Set(), essaiSet = new Set();
+    let tagsMorts = 0, tagsDoublons = 0;
+    const tagsVus = new Set();
+
+    (pj.tags || []).forEach(t => {
+      if(!t) { tagsMorts++; return; }
+      const scKey = identifiantScenario(t.ligneId, t.referenceId, t.opId, t.scenarioId);
+      if(!scKey){ tagsMorts++; return; }
+      if(tagsVus.has(scKey)){ tagsDoublons++; return; }
+      tagsVus.add(scKey);
+      const scNode = scenariosParCle[scKey];
+      if(!scNode){ tagsMorts++; return; }
+      scSet.add(scKey);
+      posteSet.add(scNode.posteId);
+      ligneSet.add(scNode.ligneId);
+      if(!scNode.chantierIds.includes(pj.id)){
+        scNode.chantierIds.push(pj.id);
+        scNode.chantierKeys.push(chantierKey);
+      }
+      const poste = postesParId[scNode.posteId];
+      if(poste && !poste.chantierIds.includes(pj.id)){
+        poste.chantierIds.push(pj.id);
+        poste.chantierKeys.push(chantierKey);
+      }
+      scNode.essais.forEach(esNode => {
+        essaiSet.add(esNode.essaiKey);
+        if(!esNode.chantierIds.includes(pj.id)){
+          esNode.chantierIds.push(pj.id);
+          esNode.chantierKeys.push(chantierKey);
+        }
+      });
+    });
+
+    const essaisChantier = [...essaiSet].map(k => essaisParCle[k]).filter(Boolean);
+    const attSet = new Set();
+    let nbChangements = 0, nbAnciens = 0, nbACompleter = 0, nbAClarifier = 0, nbEnCours = 0;
+    essaisChantier.forEach(es => {
+      if(es.recent){ nbChangements++; attSet.add(es.essaiKey); }
+      if(es.ancienneCompleteeRecemment) nbAnciens++;
+      if(es.aCompleter){ nbACompleter++; attSet.add(es.essaiKey); }
+      if(es.aClarifier){ nbAClarifier++; attSet.add(es.essaiKey); }
+      if(es.enCours){ nbEnCours++; attSet.add(es.essaiKey); }
+    });
+    const statut = pj.statut || "encours";
+    const actif = statut === "encours" || statut === "pause";
+    const resp = pj.responsableId ? respParId.get(pj.responsableId) : null;
+    const chNode = {
+      chantierId: pj.id,
+      chantierKey,
+      repriseId: identifiantRepriseItem("chantier", chantierKey),
+      nom: pj.nom || "Sans nom",
+      problematique: pj.problematique || "",
+      statut,
+      actif,
+      responsableId: pj.responsableId || "",
+      responsableNom: (resp && resp.nom) || pj.responsable || "",
+      couleur: pj.couleur || "",
+      dateCible: pj.dateCible || "",
+      creeLe: pj.creeLe || "",
+      creePar: pj.creePar || "",
+      ligneIds: [...ligneSet],
+      transversal: ligneSet.size > 1,
+      posteIds: [...posteSet],
+      scenarioKeys: [...scSet],
+      essaiKeys: [...essaiSet],
+      tagsMorts,
+      tagsDoublons,
+      compteurs: {
+        nbPostes: posteSet.size,
+        nbScenarios: scSet.size,
+        nbEssais: essaiSet.size,
+        nbChangements,
+        nbAnciensCompletesRecemment: nbAnciens,
+        nbACompleter,
+        nbAClarifier,
+        nbEnCours,
+        nbAttentionUniques: attSet.size
+      },
+      aActiviteReprise: attSet.size > 0
+    };
+    chantiers.push(chNode);
+    chantiersParId[pj.id] = chNode;
+  });
+
+  /* 3. Finalisation des marqueurs et compteurs locaux par Poste et Scénario. */
+  const statutsInit = () => ({ ok:0, bad:0, pending:0, arrete:0, a_completer:0, partiel:0, termine:0 });
+  postes.forEach(poste => {
+    poste.horsChantier = poste.chantierIds.length === 0;
+    poste.partageChantiers = poste.chantierIds.length > 1;
+    const parStatut = statutsInit();
+    const attSet = new Set();
+    let nbEssais = 0, nbChangements = 0, nbAnciens = 0, nbAClarifier = 0;
+    poste.scenarios.forEach(sc => {
+      sc.horsChantier = sc.chantierIds.length === 0;
+      sc.partageChantiers = sc.chantierIds.length > 1;
+      sc.essais.forEach(es => {
+        nbEssais++;
+        if(parStatut[es.statut] !== undefined) parStatut[es.statut]++;
+        if(es.recent){ nbChangements++; attSet.add(es.essaiKey); }
+        if(es.ancienneCompleteeRecemment) nbAnciens++;
+        if(es.aCompleter) attSet.add(es.essaiKey);
+        if(es.aClarifier){ nbAClarifier++; attSet.add(es.essaiKey); }
+        if(es.enCours) attSet.add(es.essaiKey);
+      });
+    });
+    poste.compteurs = {
+      nbScenarios: poste.scenarios.length,
+      nbEssais,
+      essaisParStatut: parStatut,
+      nbChangements,
+      nbAnciensCompletesRecemment: nbAnciens,
+      nbACompleter: parStatut.a_completer,
+      nbAClarifier,
+      nbEnCours: parStatut.pending,
+      nbAttentionUniques: attSet.size
+    };
+  });
+
+  /* 4. Agrégation de la Reprise (toujours dédupliquée par identifiants stables). */
+  const triRecents = (a, b) => {
+    const da = (a.dates && a.dates.dateActiviteMax) || "";
+    const db = (b.dates && b.dates.dateActiviteMax) || "";
+    if(da !== db) return db.localeCompare(da);
+    return a.essaiKey.localeCompare(b.essaiKey);
+  };
+  const changements = essaisTous.filter(es => es.recent).sort(triRecents);
+  const aCompleter = essaisTous.filter(es => es.aCompleter).sort(triRecents);
+  const aClarifier = essaisTous.filter(es => es.aClarifier).sort(triRecents);
+  const enCours = essaisTous.filter(es => es.enCours).sort(triRecents);
+
+  const suitesVisite = [];
+  const visitesMap = (reglages && reglages.visites && typeof reglages.visites === "object") ? reglages.visites : {};
+  Object.keys(visitesMap).sort().reverse().forEach(dateCle => {
+    const v = visitesMap[dateCle];
+    const texte = v && typeof v.suite === "string" ? v.suite.trim() : "";
+    if(!texte) return;
+    suitesVisite.push({
+      repriseId: identifiantRepriseItem("suite_visite", dateCle),
+      origine: "visite",
+      id: dateCle,
+      date: dateIsoJour(dateCle) || dateCle,
+      texte,
+      par: (v && v.par) || "",
+      majLe: (v && v.majLe) || ""
+    });
+  });
+
+  const suitesBacklog = [];
+  const backlogVus = new Set();
+  (listeBacklog || []).forEach(b => {
+    if(!b || !b.id || backlogVus.has(b.id)) return;
+    const st = String(b.statut || "nouveau").toLowerCase();
+    if(BACKLOG_STATUTS_CLOS.has(st)) return;
+    backlogVus.add(b.id);
+    suitesBacklog.push({
+      repriseId: identifiantRepriseItem("suite_backlog", b.id),
+      origine: "backlog",
+      id: b.id,
+      date: dateIsoJour(b.date),
+      titre: b.titre || b.description || "Sujet ouvert",
+      description: b.description || "",
+      type: b.type || "amelioration",
+      statut: b.statut || "nouveau",
+      declencheur: b.declencheur || "",
+      auteur: b.auteur || ""
+    });
+  });
+  const suitesOuvertes = [...suitesVisite, ...suitesBacklog];
+
+  const postesHorsChantierActifs = postes.filter(p => p.horsChantier && p.compteurs.nbAttentionUniques > 0);
+  const chantiersReprise = chantiers.filter(ch => ch.actif || ch.aActiviteReprise);
+
+  /* 5. Compteurs globaux strictement dédupliqués (jamais somme naïve des chantiers). */
+  const globalParStatut = statutsInit();
+  const globalAttSet = new Set();
+  essaisTous.forEach(es => {
+    if(globalParStatut[es.statut] !== undefined) globalParStatut[es.statut]++;
+    if(es.recent || es.aCompleter || es.aClarifier || es.enCours) globalAttSet.add(es.essaiKey);
+  });
+  const scenariosTous = Object.values(scenariosParCle);
+  const compteurs = {
+    totalPostes: postes.length,
+    postesAvecChantier: postes.filter(p => !p.horsChantier).length,
+    postesHorsChantier: postes.filter(p => p.horsChantier).length,
+    postesPartages: postes.filter(p => p.partageChantiers).length,
+    totalScenarios: scenariosTous.length,
+    scenariosAvecChantier: scenariosTous.filter(s => !s.horsChantier).length,
+    scenariosHorsChantier: scenariosTous.filter(s => s.horsChantier).length,
+    scenariosPartages: scenariosTous.filter(s => s.partageChantiers).length,
+    totalEssais: essaisTous.length,
+    essaisParStatut: globalParStatut,
+    essaisChanges: changements.length,
+    essaisAnciensCompletesRecemment: changements.filter(es => es.ancienneCompleteeRecemment).length,
+    essaisACompleter: aCompleter.length,
+    essaisAClarifier: aClarifier.length,
+    essaisEnCours: enCours.length,
+    essaisAttentionUniques: globalAttSet.size,
+    totalChantiers: chantiers.length,
+    chantiersActifs: chantiers.filter(c => c.actif).length,
+    chantiersAvecActivite: chantiers.filter(c => c.aActiviteReprise).length,
+    totalSuitesOuvertes: suitesOuvertes.length,
+    suitesVisite: suitesVisite.length,
+    suitesBacklog: suitesBacklog.length
+  };
+
+  return {
+    versionModele: "lot3-v1",
+    depuis,
+    derniereVisite: visiteRef,
+    postes,
+    postesParId,
+    scenariosParCle,
+    essaisParCle,
+    chantiers,
+    chantiersParId,
+    reprise: {
+      depuis,
+      derniereVisite: visiteRef,
+      chantiers: chantiersReprise,
+      postesHorsChantier: postesHorsChantierActifs,
+      changements,
+      incertitudes: { aCompleter, aClarifier, enCours },
+      suitesOuvertes,
+      compteurs
+    },
+    compteurs
+  };
+}
+
+/* Auto-vérification pure des invariants de hiérarchie et de comptage. */
+function verifierInvariantsHierarchie(modele){
+  const erreurs = [];
+  if(!modele || !modele.compteurs) return { ok: false, erreurs: ["modèle absent"] };
+  const c = modele.compteurs;
+  if(c.postesAvecChantier + c.postesHorsChantier !== c.totalPostes)
+    erreurs.push("partition postes invalide");
+  if(c.scenariosAvecChantier + c.scenariosHorsChantier !== c.totalScenarios)
+    erreurs.push("partition scénarios invalide");
+  const sommeStatuts = Object.values(c.essaisParStatut || {}).reduce((a, b) => a + b, 0);
+  if(sommeStatuts !== c.totalEssais)
+    erreurs.push("somme statuts essais (" + sommeStatuts + ") != totalEssais (" + c.totalEssais + ")");
+  if(c.essaisChanges > c.totalEssais)
+    erreurs.push("essaisChanges > totalEssais");
+  if(c.essaisAttentionUniques > c.totalEssais)
+    erreurs.push("essaisAttentionUniques > totalEssais");
+  if(c.totalSuitesOuvertes !== c.suitesVisite + c.suitesBacklog)
+    erreurs.push("totalSuitesOuvertes incohérent");
+
+  const posteIdsVus = new Set();
+  (modele.postes || []).forEach(p => {
+    if(!p.posteId || posteIdsVus.has(p.posteId)) erreurs.push("posteId dupliqué ou vide: " + p.posteId);
+    posteIdsVus.add(p.posteId);
+    (p.chantierIds || []).forEach(cid => {
+      if(!modele.chantiersParId[cid]) erreurs.push("poste référence chantier inconnu: " + cid);
+    });
+  });
+  const chIdsVus = new Set();
+  (modele.chantiers || []).forEach(ch => {
+    if(!ch.chantierId || chIdsVus.has(ch.chantierId)) erreurs.push("chantierId dupliqué ou vide: " + ch.chantierId);
+    chIdsVus.add(ch.chantierId);
+    (ch.posteIds || []).forEach(pid => {
+      if(!modele.postesParId[pid]) erreurs.push("chantier référence poste inconnu: " + pid);
+    });
+  });
+  const chgVus = new Set();
+  ((modele.reprise && modele.reprise.changements) || []).forEach(es => {
+    if(!es.essaiKey || chgVus.has(es.essaiKey)) erreurs.push("changement dupliqué dans Reprise: " + es.essaiKey);
+    chgVus.add(es.essaiKey);
+  });
+  return { ok: erreurs.length === 0, erreurs };
 }
 
 /* Lecture unifiee d'un arbre, quel que soit le format qui l'a produit. Un seul point
@@ -17566,6 +18158,7 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.179.0", date:"03/12/2026", points:["Modèle unifié Reprise → Chantiers → Postes : identifiants stables indépendants des renommages, compatibilité totale avec les projets et essais existants, et comptages dédupliqués sans double compte."] },
   { version:"4.178.0", date:"03/12/2026", points:["La recherche affiche le passage correspondant et le chemin vers la fiche."] },
   { version:"4.177.0", date:"03/12/2026", points:["Ctrl+K retrouve les conditions de coupe et les observations des essais."] },
   { version:"4.176.0", date:"02/12/2026", points:[
@@ -18641,7 +19234,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.178.0";
+const TOOL_VERSION = "4.179.0";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -33881,6 +34474,61 @@ function runTests(){
     }finally{ allerVers = navigation; }
     es.observations = "Vibration";
     ok("Lot 2 : reconstruction sur les données remplacées", filtrerIndexRecherche(construireIndexRecherche(arbre, []),"vibration")[0].label,"B");
+  }
+
+  /* Lot 3 — modèle et règles de hiérarchie Reprise → Chantiers → Postes (v4.179.0). */
+  {
+    const sc1 = normalizeScenario({ id:"sc1", name:"SL506 ébauche", statut:"essai",
+      outils:[{ id:"o1", numero:"T521", logements:[{ id:"g1", nom:"Piste", prix:10, aretes:8, charniere:80 }] }],
+      essais:[
+        { id:"e1", titre:"DV356 ancien complété", date:"2026-10-10", modifieLe:"2026-12-01T09:00:00Z",
+          situation:"termine", resultats:"a_completer", prelevements:[{ piece:50, vals:{} }] },
+        { id:"e2", titre:"Ancien sans modif", date:"2026-10-05",
+          cloture:{ motif:"autre", date:"2026-10-06", detail:"" }, prelevements:[] }
+      ] });
+    const sc2 = normalizeScenario({ id:"sc2", name:"Direct poste", statut:"essai",
+      outils:[{ id:"o2", numero:"T523", logements:[{ id:"g2", nom:"D2", prix:10, aretes:8, charniere:60 }] }],
+      essais:[{ id:"e3", titre:"Essai atelier", date:"2026-11-28", prelevements:[{ piece:20, vals:{} }] }] });
+    const arbre = [
+      { id:"l1", nom:"EMAG 1", references:[{ id:"r1", nom:"DV356", ops:[
+        { id:"op1", nom:"OP20", scenarios:[sc1] },
+        { id:"op2", nom:"OP40", scenarios:[sc2] }
+      ] }] }
+    ];
+    const pjs = [
+      normalizeProjet({ id:"pj1", nom:"Chantier A", statut:"encours",
+        tags:[{ ligneId:"l1", referenceId:"r1", opId:"op1", scenarioId:"sc1" },
+              { ligneId:"l1", referenceId:"r1", opId:"op1", scenarioId:"sc1" },
+              { ligneId:"l1", referenceId:"r1", opId:"opX", scenarioId:"scX" }] }),
+      normalizeProjet({ id:"pj2", nom:"Chantier B", statut:"encours",
+        tags:[{ ligneId:"l1", referenceId:"r1", opId:"op1", scenarioId:"sc1" }] })
+    ];
+    const avant = JSON.stringify({ arbre, pjs });
+    const m = construireModeleHierarchie({
+      lignes: arbre, projets: pjs, responsables: [],
+      backlog: [{ id:"b1", titre:"Suite ouverte", statut:"nouveau" }, { id:"b2", titre:"Clos", statut:"fait" }],
+      derniereVisite: "2026-11-18",
+      planReglages: { visites: { "2026-11-18": { suite: "Valider DV356 OP20" } } }
+    });
+    ok("Lot 3 : invariants hiérarchie valides", verifierInvariantsHierarchie(m).ok, true);
+    ok("Lot 3 : lecture pure sans mutation", JSON.stringify({ arbre, pjs }), avant);
+    ok("Lot 3 : zéro double comptage poste/scénario/essai partagés entre 2 chantiers",
+      [m.compteurs.totalPostes, m.compteurs.postesAvecChantier, m.compteurs.postesHorsChantier,
+       m.compteurs.postesPartages, m.compteurs.totalScenarios, m.compteurs.totalEssais],
+      [2, 1, 1, 1, 2, 3]);
+    ok("Lot 3 : tags morts et doublons tolérés sans gonfler les compteurs",
+      [m.chantiersParId.pj1.tagsMorts, m.chantiersParId.pj1.tagsDoublons, m.chantiersParId.pj1.compteurs.nbPostes],
+      [1, 1, 1]);
+    ok("Lot 3 : DV356 ancien essai complété récemment remonte dans Reprise",
+      m.reprise.changements.some(e => e.essaiId === "e1" && e.ancienneCompleteeRecemment === true), true);
+    ok("Lot 3 : poste hors chantier visible dans Reprise",
+      m.reprise.postesHorsChantier.map(p => p.opId), ["op2"]);
+    ok("Lot 3 : suites ouvertes visites + backlog non clos",
+      [m.compteurs.suitesVisite, m.compteurs.suitesBacklog, m.compteurs.totalSuitesOuvertes], [1, 1, 2]);
+    const pidAvant = m.postes[0].posteId;
+    arbre[0].nom = "EMAG 1 RENOMMÉE"; arbre[0].references[0].nom = "DV356-BIS"; arbre[0].references[0].ops[0].nom = "OP20-BIS";
+    const mRen = construireModeleHierarchie({ lignes: arbre, projets: pjs, derniereVisite: "2026-11-18" });
+    ok("Lot 3 : identifiant stable de poste invariant au renommage", mRen.postes[0].posteId, pidAvant);
   }
 
   /* ════════════════════════════════════════════════════════════════════════════════════
