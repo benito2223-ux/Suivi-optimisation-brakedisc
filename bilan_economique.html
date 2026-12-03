@@ -2629,7 +2629,7 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
   <!-- v4.14 : palette de recherche (Ctrl+K) — l'arbre grandit (lignes, OP, essais, projets),
      taper un nom doit suffire pour atterrir dessus. Navigation clavier : ↑↓ puis Entrée. -->
   <div class="panel panel-search" id="searchPanel" hidden>
-    <input type="text" id="searchInput" placeholder="Rechercher : ligne, référence, OP, scénario, essai, projet…" autocomplete="off" spellcheck="false">
+    <input type="text" id="searchInput" placeholder="Rechercher un outil, une nuance, une condition de coupe, une observation…" autocomplete="off" spellcheck="false">
     <div class="search-results" id="searchResults"></div>
     <p class="panel-hint" style="margin:8px 2px 0;">↑↓ pour naviguer · Entrée pour ouvrir · Échap pour fermer</p>
   </div>
@@ -5034,6 +5034,7 @@ function snapshotLogements(sc){
   return sc.outils.flatMap(o => o.logements.map(l => ({
     outilId: o.id, logementId: l.id, outilNumero: o.numero, logementNom: l.nom,
     vc: l.vc, f: l.f, charniere: l.charniere, ref: l.ref, prix: l.prix,
+    apPiste:l.apPiste, kappaR:l.kappaR, rayonBec:l.rayonBec, codeArticle:l.codeArticle || l.mabec, nuance:l.nuance,
     modeVitesse: l.modeVitesse, sBroche: l.sBroche  /* Tour 134 : le mode et la rotation figent avec l'essai */
   })));
 }
@@ -14705,9 +14706,25 @@ function allerVers(ligneId, refId, opId, scId, essaiId, defiler){
 function normaliserRecherche(s){
   return (s || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
-function construireIndexRecherche(){
+function conditionsMemoire(lp){
+  const champs = [["Vc",lp.vc], ["f",lp.f], ["charnière",lp.charniere], ["ap",lp.apPiste],
+    ["κr",lp.kappaR], ["rayon",lp.rayonBec], ["mode",lp.modeVitesse], ["rotation",lp.sBroche],
+    ["MABEC",lp.codeArticle || lp.mabec]];
+  return [lp.outilNumero, lp.logementNom || lp.nom, lp.ref, lp.nuance,
+    ...champs.filter(([,v]) => v != null && v !== "").map(([k,v]) => k + " " + v)].filter(Boolean).join(" · ");
+}
+function motsRecherche(q){
+  return normaliserRecherche(q).replace(/(\d),(?=\d)/g, "$1.").trim().split(/\s+/).filter(Boolean);
+}
+function texteFicheMemoire(e){
+  return [e.ligne,e.reference,e.op,e.scenario,e.titre,e.date,e.but,e.observations,e.conclusion,
+    e.arretDetail,e.arretMotif,e.arretDate,e.statutMotif,e.operateur,e.equipe,e.situation,e.resultats,
+    e.conclusionTech,e.reserves,e.ambiguite,e.tenue,e.origine,e.origineTextes,e.clarification,
+    e.conditions,e.statutEssai].filter(Boolean).join(" ");
+}
+function construireIndexRecherche(arbre = lignes, listeProjets = projets){
   const items = [];
-  lignes.forEach(l => {
+  arbre.forEach(l => {
     items.push({ type:"Ligne", label:l.nom || "Sans nom", sous:(l.references||[]).length + " référence(s)",
       go:() => switchReference(l.id, l.references[0] ? l.references[0].id : null) });
     (l.references || []).forEach(r => {
@@ -14719,19 +14736,32 @@ function construireIndexRecherche(){
         (o.scenarios || []).forEach(sc => {
           items.push({ type:"Scénario", label:sc.name, sous:(l.nom||"") + " › " + (r.nom||"") + " › " + (o.nom||"") + (sc.baseline ? " · ★ en production" : ""),
             go:() => { switchOp(l.id, r.id, o.id); activeId = sc.id; render(); } });
+          const contexte = [l.nom, r.nom, o.nom, sc.name].filter(Boolean).join(" › ");
+          const ouvrirScenario = () => allerVers(l.id, r.id, o.id, sc.id);
+          (sc.outils || []).forEach(outil => {
+            const nom = [outil.numero, outil.description, outil.correcteur].filter(Boolean).join(" · ");
+            items.push({ type:"Outil", label:nom || "Outil", sous:contexte, go:ouvrirScenario });
+            (outil.logements || []).forEach(lp => items.push({ type:"Logement", label:conditionsMemoire(lp) || "Logement",
+              sous:[contexte, nom].filter(Boolean).join(" › "), go:ouvrirScenario }));
+          });
           (sc.essais || []).forEach(es => {
-            items.push({ type:"Essai", label:es.titre || "(sans titre)", sous:(sc.name||"") + (es.date ? " · " + es.date : ""),
+            const fiche = ficheMemoireEssai(l,r,o,sc,es);
+            items.push({ type:"Essai", label:es.titre || "(sans titre)", sous:contexte + (es.date ? " · " + es.date : ""),
+              detail:texteFicheMemoire(fiche),
               go:() => allerVers(l.id, r.id, o.id, sc.id, es.id, true) });
           });
         });
       });
     });
   });
-  (projets || []).forEach(pj => items.push({ type:"Projet", label:pj.nom || "Sans nom", sous:"filtre de lecture",
+  (listeProjets || []).forEach(pj => items.push({ type:"Projet", label:pj.nom || "Sans nom", sous:"filtre de lecture",
     go:() => { activeProjetId = pj.id; render(); } }));
+  items.forEach(it => { it.texte = motsRecherche([it.label,it.type,it.sous,it.detail].filter(Boolean).join(" ")).join(" "); });
   return items;
 }
+let indexRecherche = [];
 function ouvrirRecherche(){
+  indexRecherche = construireIndexRecherche();
   rechercheListe = [];
   rechercheSel = 0;
   ouvrirPanneau("searchPanel");
@@ -14739,15 +14769,13 @@ function ouvrirRecherche(){
   inp.value = "";
   rendreRecherche("");
 }
+function filtrerIndexRecherche(index, q){
+  const mots = motsRecherche(q);
+  return mots.length ? index.filter(it => mots.every(m => it.texte.includes(m)))
+    .sort((a,b) => a.texte.indexOf(mots[0]) - b.texte.indexOf(mots[0])).slice(0,20) : index.slice(0,12);
+}
 function rendreRecherche(q){
-  const nq = normaliserRecherche(q.trim());
-  const tous = construireIndexRecherche();
-  rechercheListe = (!nq ? tous.slice(0, 12) : tous
-      .map(it => ({ it, i: normaliserRecherche(it.type + " " + it.label + " " + (it.sous||"")).indexOf(nq) }))
-      .filter(x => x.i >= 0)
-      .sort((a,b) => a.i - b.i)
-      .slice(0, 20)
-      .map(x => x.it));
+  rechercheListe = filtrerIndexRecherche(indexRecherche, q);
   rechercheSel = 0;
   const box = document.getElementById("searchResults");
   box.innerHTML = rechercheListe.length ? rechercheListe.map((it, k) => `
@@ -14756,7 +14784,7 @@ function rendreRecherche(q){
       <span class="search-label">${escapeAttr(it.label)}</span>
       <span class="search-sous">${escapeAttr(it.sous || "")}</span>
     </button>`).join("")
-    : `<p class="log-empty" style="padding:12px 4px;">Aucun résultat — essayez un nom de scénario, d'essai, d'OP ou de projet.</p>`;
+    : `<p class="log-empty" style="padding:12px 4px;">Aucun résultat — essayez une nuance, un outil ou un mot de l’observation.</p>`;
   box.querySelectorAll(".search-item").forEach(b => b.addEventListener("click", () => {
     allerRecherche(parseInt(b.getAttribute("data-idx"), 10));
   }));
@@ -17504,6 +17532,7 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.177.0", date:"03/12/2026", points:["Ctrl+K retrouve les conditions de coupe et les observations des essais."] },
   { version:"4.176.0", date:"02/12/2026", points:[
     "<b>Essais fidèles au terrain (Lot 1)</b> : l'état d'un essai se règle en trois choix indépendants — la <b>situation physique</b> (En cours · Terminé · Interrompu), la <b>disponibilité des résultats</b> (à compléter · complets) et la <b>conclusion technique</b> avec ses réserves. « Terminé » est une fin normale : aucun motif d'incident n'est demandé. Le motif ne se choisit que pour « Interrompu », et rien n'est pré-coché (un arrêt pour brut n'est jamais écrit « casse »).",
     "<b>Terminer ou interrompre un essai ne touche plus à la charnière cible</b> : la charnière du scénario et celle des conditions d'essai restent intactes (l'ancienne case « aligner la charnière sur le réel » est retirée). Les prélèvements restent intacts, et l'essai peut toujours revenir « En cours ».",
@@ -18577,7 +18606,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.176.0";
+const TOOL_VERSION = "4.177.0";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -22294,7 +22323,10 @@ function ouvrirEconomiesGenerales(){
 function memoireNorm(t){ return String(t == null ? "" : t).replace(/\s+/g, " ").trim().toLowerCase(); }
 function memoireEssais(arbre){
   const out = [];
-  (arbre || lignes).forEach(l => (l.references || []).forEach(r => (r.ops || []).forEach(o => (o.scenarios || []).forEach(sc => (sc.essais || []).forEach(es => {
+  (arbre || lignes).forEach(l => (l.references || []).forEach(r => (r.ops || []).forEach(o => (o.scenarios || []).forEach(sc => (sc.essais || []).forEach(es => out.push(ficheMemoireEssai(l,r,o,sc,es)))))));
+  return out;
+}
+function ficheMemoireEssai(l,r,o,sc,es){
     /* v4.176 (Lot 1) — la mémoire garde les trois dimensions d'un essai (situation, résultats,
        conclusion technique, réserves, motif d'interruption, ambiguïté), la tenue bornée et
        l'origine archivée d'un essai clarifié : l'ancienne clôture reste lisible, elle n'est
@@ -22303,7 +22335,8 @@ function memoireEssais(arbre){
     let st = null;
     try{ st = essaiStats(sc, es); }catch(err){ st = null; }
     const orig = es.origineLegacy || {};
-    out.push({ ligne: l.nom || "", reference: r.nom || "", op: o.nom || "", scenario: sc.name || sc.nom || "", scenarioId: sc.id || "",
+    return { ligneId:l.id, refId:r.id, opId:o.id, conditions: logementsSuivis(es).map(conditionsMemoire).filter(Boolean).join(" / "),
+      ligne: l.nom || "", reference: r.nom || "", op: o.nom || "", scenario: sc.name || sc.nom || "", scenarioId: sc.id || "",
       statut: sc.statut || "", statutMotif: sc.statutMotif || "",
       essaiId: es.id, titre: es.titre || "", date: es.date || "", operateur: es.operateur || "", equipe: es.equipe || "",
       releves: (es.prelevements || []).length,
@@ -22323,9 +22356,7 @@ function memoireEssais(arbre){
       clarification: es.clarification
         ? [es.clarification.faitLe ? "clarifié le " + String(es.clarification.faitLe).slice(0, 10).split("-").reverse().join("/") : "",
           es.clarification.par ? "par " + es.clarification.par : "", es.clarification.note || ""].filter(Boolean).join(" · ")
-        : "" });
-  })))));
-  return out;
+        : "" };
 }
 function memoireADuTexte(e){
   return !!(String(e.but).trim() || String(e.observations).trim() || String(e.conclusion).trim() || String(e.arretDetail).trim()
@@ -22398,9 +22429,12 @@ function memoireCorpsHTML(filtre, seulementNotes){
   retrouves.forEach(t => { (parEssai[t.essaiId] = parEssai[t.essaiId] || []).push(t); });
   const orphelins = retrouves.filter(t => !t.essaiExiste);
   const bloc = (t, v) => String(v || "").trim() ? `<div style="margin:4px 0;"><span style="font-size:12px; color:var(--ink-soft);">${t}</span><div style="white-space:pre-wrap;">${escapeAttr(v)}</div></div>` : "";
-  const texteEssai = e => [e.ligne, e.reference, e.op, e.scenario, e.titre, e.but, e.observations, e.conclusion, e.arretDetail, e.arretMotif, e.statutMotif, e.operateur,
-    e.situation, e.resultats, e.conclusionTech, e.reserves, e.ambiguite, e.tenue, e.origine, e.clarification].join(" ");
-  const liste = tous.filter(e => (!seulementNotes || memoireADuTexte(e) || (parEssai[e.essaiId] || []).length) && (!q || memoireNorm(texteEssai(e)).indexOf(q) > -1));
+  const mots = motsRecherche(q);
+  const liste = tous.filter(e => {
+    if(seulementNotes && !memoireADuTexte(e) && !(parEssai[e.essaiId] || []).length) return false;
+    const texte = motsRecherche(texteFicheMemoire(e)).join(" ");
+    return mots.every(m => texte.includes(m));
+  });
   const sansNote = tous.filter(e => !memoireADuTexte(e)).length;
   const carte = e => {
     const rec = parEssai[e.essaiId] || [];
@@ -22412,7 +22446,8 @@ function memoireCorpsHTML(filtre, seulementNotes){
       <div style="font-size:12.5px; color:var(--ink-soft);">${escapeAttr(e.ligne)} › ${escapeAttr(e.reference)} › ${escapeAttr(e.op)} › ${escapeAttr(e.scenario)}${e.statut ? " · " + escapeAttr(e.statut) : ""}</div>
       ${etatLigne ? `<div style="font-size:12.5px; color:var(--ink-soft); margin-top:4px;">État : <b>${escapeAttr(etatLigne)}</b>${e.statutEssai ? " — " + escapeAttr(e.statutEssai) : ""}</div>` : ""}
       ${e.ambiguite ? `<div style="font-size:12.5px; color:var(--amber); font-weight:600; margin-top:2px;">${escapeAttr(e.ambiguite)}</div>` : ""}
-      ${bloc("Objectif", e.but)}${bloc("Observations", e.observations)}${bloc("Conclusion", e.conclusion)}
+      <button type="button" class="ghost small" data-memouvrir="${escapeAttr(e.essaiId)}" data-ligne="${escapeAttr(e.ligneId)}" data-ref="${escapeAttr(e.refId)}" data-op="${escapeAttr(e.opId)}" data-scenario="${escapeAttr(e.scenarioId)}">Ouvrir l’essai</button>
+      ${bloc("Conditions enregistrées", e.conditions)}${bloc("Objectif", e.but)}${bloc("Observations", e.observations)}${bloc("Conclusion", e.conclusion)}
       ${e.arretMotif ? bloc("Arrêt — " + escapeAttr(e.arretMotif) + (e.arretDate ? " le " + escapeAttr(e.arretDate.split("-").reverse().join("/")) : ""), e.arretDetail || "(pas de détail)") : ""}
       ${bloc("Motif du scénario", e.statutMotif)}
       ${bloc("Réserves", e.reserves)}
@@ -22453,13 +22488,20 @@ function renderMemoireEssais(){
     c.innerHTML = memoireCorpsHTML(document.getElementById("memFiltre").value, document.getElementById("memSeulNotes").checked);
     cabler();
   };
-  const cabler = () => wrap.querySelectorAll("[data-memrestaurer]").forEach(b => b.addEventListener("click", () => {
-    const [id, champ] = b.getAttribute("data-memrestaurer").split("|");
-    const t = memoireTextesRetrouves().find(x => x.essaiId === id && x.champ === champ);
-    if(!t) return;
-    backupSnapshot("Mémoire des essais : texte retrouvé");
-    if(memoireRestaurerTexte(id, champ, t.texte)){ saveData(); render(); maj(); }
-  }));
+  const cabler = () => {
+    wrap.querySelectorAll("[data-memouvrir]").forEach(b => b.addEventListener("click", () => {
+      const d = b.dataset;
+      fermerPanneaux();
+      allerVers(d.ligne, d.ref, d.op, d.scenario, d.memouvrir, true);
+    }));
+    wrap.querySelectorAll("[data-memrestaurer]").forEach(b => b.addEventListener("click", () => {
+      const [id, champ] = b.getAttribute("data-memrestaurer").split("|");
+      const t = memoireTextesRetrouves().find(x => x.essaiId === id && x.champ === champ);
+      if(!t) return;
+      backupSnapshot("Mémoire des essais : texte retrouvé");
+      if(memoireRestaurerTexte(id, champ, t.texte)){ saveData(); render(); maj(); }
+    }));
+  };
   document.getElementById("memFiltre").addEventListener("input", maj);
   document.getElementById("memSeulNotes").addEventListener("change", maj);
   document.getElementById("memFermer").addEventListener("click", () => fermerPanneaux());
@@ -33769,6 +33811,26 @@ function runTests(){
     const toutesClesDansExport = SY_CLES_PARTAGEES.every(k => srcExp.indexOf(k + ":") !== -1);
     ok("4.175.0 [Lot 0] construirePayloadExport porte les 12 clés SY_CLES_PARTAGEES",
       toutesClesDansExport, true);
+  }
+
+  /* Lot 2 — les réglages actuels et les conditions figées restent distinguables. */
+  {
+    const sc = normalizeScenario({id:"sc", name:"A", outils:[{id:"t", numero:"T523", logements:[
+      {id:"g", nom:"Piste", ref:"SL506", vc:975, f:0.35}]}], essais:[]});
+    const es = {id:"e", titre:"B", observations:"Écaillage", conclusion:"Arrêt anticipé",
+      params:{logements:snapshotLogements(sc)}, prelevements:[]};
+    sc.essais.push(es);
+    sc.outils[0].logements[0].vc = 1200;
+    const arbre = [{id:"l", nom:"EMAG", references:[{id:"r", nom:"304", ops:[{id:"o", nom:"OP20", scenarios:[sc]}]}]}];
+    const avant = JSON.stringify(arbre);
+    const index = construireIndexRecherche(arbre, []);
+    const types = q => filtrerIndexRecherche(index,q).map(it => it.type);
+    ok("Lot 2 : condition figée et observation sans titre", types("ecaillage 975 SL506 0,35 T523"), ["Essai"]);
+    ok("Lot 2 : logement actuel et contexte", types("OP20 piste 1200"), ["Logement"]);
+    ok("Lot 2 : le réglage actuel ne devient pas une condition historique", types("1200 arrêt"), []);
+    ok("Lot 2 : lecture sans mutation", JSON.stringify(arbre), avant);
+    es.observations = "Vibration";
+    ok("Lot 2 : reconstruction sur les données remplacées", filtrerIndexRecherche(construireIndexRecherche(arbre, []),"vibration")[0].label,"B");
   }
 
   /* ════════════════════════════════════════════════════════════════════════════════════
