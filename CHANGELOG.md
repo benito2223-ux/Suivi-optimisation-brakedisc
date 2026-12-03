@@ -5,6 +5,10 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.179.0] — 2026-12-03 · Lot 3 — Modèle et règles de hiérarchie
+
+Définit et teste le modèle canonique `Reprise → Chantiers → Postes` en lecture pure (`construireModeleHierarchie`, `resoudrePosteParId`, `resoudreChantiersDuPoste`, `resoudrePostesDuChantier`, `verifierInvariantsHierarchie`). Identifiants stables déterministes (`identifiantPoste`, `identifiantScenario`, `identifiantEssai`, `identifiantChantier`, `identifiantRepriseItem` et parseurs inverses) invariants au renommage. Compatibilité complète avec les `projets` existants, les arbres sans projet (parcours atelier direct au poste), les anciens essais pré-Lot 1, les tags morts ou doublons et l'aller-retour export/synchro. Comptages strictement dédupliqués sans double comptage sur les postes et essais partagés entre chantiers, distinction observation / saisie / confirmation (critère DV356 des anciens essais complétés récemment).
+
 ## [4.178.0] — 2026-12-03 · Résultats de recherche
 
 Les essais affichent un extrait du champ correspondant. Le chemin vers la fiche reste lisible sur écran étroit.
