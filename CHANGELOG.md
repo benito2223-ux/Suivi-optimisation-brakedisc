@@ -5,6 +5,10 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.177.0] — 2026-12-03 · Mémoire et recherche technique
+
+Ctrl+K retrouve outils, logements et essais par nuance, conditions de coupe et observations. Les résultats indiquent la ligne, la référence et l’OP. La mémoire permet d’ouvrir directement la fiche. Les conditions historiques proviennent de l’instantané de l’essai. L’index est reconstruit localement à chaque ouverture.
+
 ## [4.176.0] — 2026-12-02 · Lot 1 — Essais fidèles au terrain
 
 Deuxième incrément de la branche `refonte-reprise-chantiers` (après le Lot 0 `4.175.0`). **Publié sur DEV uniquement le 03/12/2026 après contre-revue PASS ; PROD inchangée, rien poussé, aucune écriture Supabase.**

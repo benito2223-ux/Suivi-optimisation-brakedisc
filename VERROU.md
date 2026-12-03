@@ -6,6 +6,8 @@
 | **Version visée** | — |
 | **Sujet** | *Lot 1 fix1 publié sur DEV uniquement depuis la branche `refonte-reprise-chantiers` (v4.176.0).* |
 
+**03/12/2026 — Verrou libéré après le Lot 2 (4.177.0), build local.**
+
 ---
 
 **Verrou libéré le 03/12/2026 — Lot 1 fix1 (v4.176.0).** L’enregistrement à l’identique conserve le signalement. Le retour « En cours » efface la date de fin et le choix de résultats. La date d’interruption figure dans la fiche et les deux rapports. La matrice protège les causes externes, le motif initial vide et le cas « autre » avec résultats à compléter. Un essai à clarifier empêche de conclure à une campagne terminée sans essai conforme.
