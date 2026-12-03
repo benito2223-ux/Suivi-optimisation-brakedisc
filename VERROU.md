@@ -6,6 +6,8 @@
 | **Version visée** | — |
 | **Sujet** | *Lot 1 fix1 publié sur DEV uniquement depuis la branche `refonte-reprise-chantiers` (v4.176.0).* |
 
+**03/12/2026 — Verrou libéré après la restitution des résultats du Lot 2 (4.178.0).**
+
 **03/12/2026 — Verrou libéré après le Lot 2 (4.177.0), build local.**
 
 ---
