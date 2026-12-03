@@ -6,6 +6,8 @@
 | **Version visée** | — |
 | **Sujet** | *Lot 1 fix1 publié sur DEV uniquement depuis la branche `refonte-reprise-chantiers` (v4.176.0).* |
 
+**03/12/2026 — Verrou libéré après le Lot 3 — restitution écran et navigation (4.180.0), build local. 1185 tests | 0 échec ×2 + Lot 3 modèle 33/33 + Lot 3 écran 27/27 + mutations 2/2 + vérif desktop/mobile 0 débordement / 0 erreur console. PROD : rien.**
+
 **03/12/2026 — Verrou libéré après le Lot 3 — modèle et règles de hiérarchie (4.179.0), build local. 1181 tests | 0 échec ×2 + Lot 3 33/33 + mutations 2/2. PROD : rien.**
 
 **03/12/2026 — Verrou libéré après la restitution des résultats du Lot 2 (4.178.0).**

@@ -2127,6 +2127,87 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
   .toolbar-more{width:min(300px, calc(100vw - 28px));}
 }
 
+/* ---- v4.180.0 (Lot 3) : vue hierarchique dense Reprise / Chantiers / Postes ---- */
+#hierarchiePanel{width:min(1200px, calc(100vw - 32px));}
+.hi-head{display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px; padding-bottom:10px; border-bottom:1px solid var(--border); margin-bottom:10px;}
+.hi-eyebrow{font-family:var(--font-mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); margin:0 0 2px;}
+.hi-title{font-family:var(--font-disp); font-weight:800; font-size:20px; line-height:1.15; margin:0; color:var(--ink);}
+.hi-head-actions{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+.hi-tabs{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:8px;}
+.hi-tab{display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--surface-alt); color:var(--ink-soft); font-weight:600; font-size:12.5px; cursor:pointer;}
+.hi-tab:hover{border-color:var(--blue); color:var(--ink);}
+.hi-tab.is-active{background:var(--blue); color:var(--on-accent); border-color:var(--blue);}
+.hi-tab-count{font-family:var(--font-mono); font-size:10.5px; padding:1px 6px; border-radius:999px; background:rgba(0,0,0,.08); color:inherit;}
+.hi-tab.is-active .hi-tab-count{background:rgba(255,255,255,.22);}
+.hi-ariane{display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin:0 0 10px; padding:5px 10px; background:var(--surface-alt); border:1px solid var(--border); border-radius:var(--radius-sm); font-size:12px; color:var(--ink-soft);}
+.hi-ariane-btn{background:transparent; border:0; padding:2px 6px; border-radius:4px; color:var(--blue-dark); font-size:12px; font-weight:600; cursor:pointer;}
+.hi-ariane-btn:hover{background:var(--blue-bg); text-decoration:underline;}
+.hi-ariane-sep{color:var(--ink-faint); font-size:11px;}
+.hi-ariane-cur{font-weight:700; color:var(--ink); padding:2px 4px;}
+.hi-controls{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px;}
+.hi-search{flex:1 1 200px; min-width:160px; padding:6px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--ink); font-size:13px;}
+.hi-seg{display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap;}
+.hi-seg-btn{padding:4px 9px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--ink-soft); font-size:11.5px; font-weight:600; cursor:pointer;}
+.hi-seg-btn:hover{border-color:var(--blue); color:var(--ink);}
+.hi-seg-btn.is-active{background:var(--blue-bg); border-color:var(--blue); color:var(--blue-dark);}
+.hi-date-wrap{display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; color:var(--ink-soft);}
+.hi-date-wrap input[type="date"]{padding:4px 8px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--ink); font-family:var(--font-mono); font-size:12px;}
+.hi-select{padding:5px 8px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--ink); font-size:12.5px;}
+.hi-kpis{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin-bottom:12px;}
+.hi-kpi{display:flex; flex-direction:column; gap:2px; text-align:left; padding:9px 11px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-alt); cursor:pointer; color:var(--ink);}
+.hi-kpi:hover{border-color:var(--blue);}
+.hi-kpi.is-active{border-color:var(--blue); background:var(--blue-bg);}
+.hi-kpi-l{font-family:var(--font-mono); font-size:10px; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-faint);}
+.hi-kpi-v{font-family:var(--font-disp); font-weight:800; font-size:21px; line-height:1.1; color:var(--ink);}
+.hi-kpi-s{font-size:11px; color:var(--ink-soft); line-height:1.25;}
+.hi-kpi-warn .hi-kpi-v{color:var(--amber);}
+.hi-kpi-info .hi-kpi-v{color:var(--blue-dark);}
+.hi-reprise-grid{display:grid; grid-template-columns:minmax(0, 1.45fr) minmax(260px, 1fr); gap:12px; align-items:start;}
+.hi-box{border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); padding:10px 12px; margin-bottom:10px;}
+.hi-box-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap;}
+.hi-box-title{font-family:var(--font-disp); font-weight:700; font-size:13.5px; color:var(--ink); margin:0;}
+.hi-list{display:flex; flex-direction:column; gap:6px;}
+.hi-row{display:flex; align-items:flex-start; justify-content:space-between; gap:8px; padding:7px 9px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-alt);}
+.hi-row:hover{border-color:var(--blue);}
+.hi-row-main{min-width:0; flex:1 1 auto; display:flex; flex-direction:column; gap:3px;}
+.hi-row-top{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+.hi-row-title{font-weight:700; font-size:13px; color:var(--ink); overflow-wrap:anywhere;}
+.hi-row-sub{font-size:11.5px; color:var(--ink-soft); overflow-wrap:anywhere;}
+.hi-row-meta{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-family:var(--font-mono); font-size:10.5px; color:var(--ink-faint);}
+.hi-row-actions{display:flex; align-items:center; gap:4px; flex:0 0 auto; flex-wrap:wrap;}
+.hi-pill{display:inline-flex; align-items:center; gap:4px; padding:1px 7px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--ink-soft); font-family:var(--font-mono); font-size:10.5px; white-space:nowrap;}
+.hi-pill-btn{cursor:pointer;}
+.hi-pill-btn:hover{border-color:var(--blue); color:var(--blue-dark);}
+.hi-pill-ancien{background:var(--amber-bg, #fff8ed); border-color:var(--amber); color:var(--amber); font-weight:600;}
+.hi-pill-hors{background:var(--surface); border-style:dashed; color:var(--ink-faint);}
+.hi-pill-trans{background:var(--blue-bg); border-color:var(--blue); color:var(--blue-dark);}
+.hi-pill-ok{color:var(--green); border-color:var(--green);}
+.hi-pill-warn{color:var(--amber); border-color:var(--amber);}
+.hi-pill-bad{color:var(--red); border-color:var(--red);}
+.hi-dot{width:8px; height:8px; border-radius:50%; display:inline-block; flex:0 0 auto;}
+.hi-split{display:grid; grid-template-columns:minmax(280px, 0.95fr) minmax(0, 1.25fr); gap:12px; align-items:start;}
+.hi-card{display:flex; flex-direction:column; gap:4px; width:100%; text-align:left; padding:8px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-alt); color:var(--ink); cursor:pointer;}
+.hi-card:hover{border-color:var(--blue);}
+.hi-card.is-selected{border-color:var(--blue); background:var(--blue-bg); box-shadow:inset 3px 0 0 var(--blue);}
+.hi-card-top{display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;}
+.hi-card-name{font-weight:700; font-size:13px; color:var(--ink); display:inline-flex; align-items:center; gap:6px;}
+.hi-detail{border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); padding:12px;}
+.hi-detail-head{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; flex-wrap:wrap; padding-bottom:8px; border-bottom:1px solid var(--border); margin-bottom:10px;}
+.hi-detail-title{font-family:var(--font-disp); font-weight:800; font-size:16px; margin:0; color:var(--ink);}
+.hi-detail-actions{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+.hi-empty{margin:4px 0; font-size:12.5px; color:var(--ink-faint); padding:6px 2px;}
+.hi-sc-item{padding:7px 9px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-alt); margin-bottom:6px;}
+.hi-sc-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px;}
+.hi-essais-mini{display:flex; flex-direction:column; gap:4px; margin-top:4px; padding-left:8px; border-left:2px solid var(--border);}
+.hi-essai-mini{display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:12px;}
+@media (max-width: 900px){
+  .hi-kpis{grid-template-columns:repeat(2, minmax(0, 1fr));}
+  .hi-reprise-grid, .hi-split{grid-template-columns:1fr;}
+  .hi-row{flex-direction:column;}
+  .hi-row-actions{width:100%; justify-content:flex-end;}
+}
+@media print{ #hierarchiePanel{display:none !important;} }
+
 /* ---- PDF / impression : le papier est un cas à part (v4.80) — les accents
      dérivent de l'identité visuelle restaurée, le rouge seul s'assombrit pour le
      tirage papier (#b30016), jamais l'inverse ---- */
@@ -2243,6 +2324,7 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
            pour trouver l information »). Ils deviennent visibles, dans l'ordre où on les
            consulte : l'atelier, le tableau de bord, la synthèse, le classeur de Matis. -->
       <div class="toolbar-ecrans">
+        <button class="ghost" id="repriseBtn" title="Vue hiérarchique Reprise · Chantiers · Postes — reprendre après absence, suivre les chantiers ou ouvrir un poste"><svg class="icon" viewBox="0 0 18 18"><path d="M3 4.5h12M3 9h7M3 13.5h5M12.5 8.5l2.5 2.5-2.5 2.5M10 11h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Reprise</button>
         <button class="ghost" id="accueilBtn" title="L’usine en tuiles de lignes : une ligne = une tuile, avec ses gains, son coût pièce et ce qui reste à faire"><svg class="icon" viewBox="0 0 18 18"><rect x="2.5" y="2.5" width="6" height="6" rx="1"/><rect x="9.5" y="2.5" width="6" height="6" rx="1"/><rect x="2.5" y="9.5" width="6" height="6" rx="1"/><rect x="9.5" y="9.5" width="6" height="6" rx="1"/></svg>Vue d&rsquo;ensemble</button>
         <button class="ghost" id="carteBtn" title="L’atelier en un coup d’œil : une tuile par machine, avec le gain déjà acté et ce qui reste à faire"><svg class="icon" viewBox="0 0 18 18"><rect x="2.5" y="3" width="5" height="5" rx="1"/><rect x="10.5" y="3" width="5" height="5" rx="1"/><rect x="2.5" y="10.5" width="5" height="4" rx="1"/><rect x="10.5" y="10.5" width="5" height="4" rx="1"/></svg>Atelier</button>
         <button class="ghost" id="dashboardBtn" title="Toutes les lignes, références et OP : avancement des optimisations et gains cumulés"><svg class="icon" viewBox="0 0 18 18"><rect x="2.5" y="2.5" width="5.5" height="7" rx="1"/><rect x="10" y="2.5" width="5.5" height="4" rx="1"/><rect x="2.5" y="11.5" width="5.5" height="4" rx="1"/><rect x="10" y="8.5" width="5.5" height="7" rx="1"/></svg>Tableau</button>
@@ -2652,6 +2734,7 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
   </div>
   <div class="panel panel-large" id="dashboardPanel" hidden></div>
   <div class="panel panel-large" id="accueilPanel" data-sans-focus="1" hidden></div>
+  <div class="panel panel-large" id="hierarchiePanel" data-sans-focus="1" hidden></div>
   <div class="panel panel-large" id="pcbOpPanel" hidden></div>
   <div class="panel panel-large" id="campagnePanel" hidden></div>
   <div class="panel panel-large" id="fusionMatisPanel" hidden></div>
@@ -17580,6 +17663,7 @@ document.getElementById("dashboardBtn").addEventListener("click", () => {
 });
 /* v4.51.2 — la carte atelier s’ouvre sur le projet actif (H1-b) ; son filtre lui est propre. */
 document.getElementById("carteBtn").addEventListener("click", ouvrirCarte);
+document.getElementById("repriseBtn").addEventListener("click", () => ouvrirHierarchie("reprise"));
 document.getElementById("accueilBtn").addEventListener("click", ouvrirAccueil);
 /* v4.55.0 — lecture du classeur Matis : constat, jamais un import (option C). */
 document.getElementById("matisBtn").addEventListener("click", ouvrirMatis);
@@ -18158,6 +18242,10 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.180.0", date:"03/12/2026", points:[
+    "<b>Vue hiérarchique Reprise · Chantiers · Postes (Lot 3)</b> : un écran dense et lisible pour reprendre après une absence (changements, anciens essais complétés récemment, incertitudes, suites convenues), suivre les chantiers transversaux ou ouvrir directement un poste, un scénario, un essai ou ses programmes CN.",
+    "<b>Navigation directe à tous les niveaux</b> : bascule immédiate entre Reprise, Chantiers et Postes avec fil d'Ariane, filtres rapides, accès direct au poste sans passer par un chantier, et recherche technique (Ctrl+K) disponible depuis chaque niveau."
+  ]},
   { version:"4.179.0", date:"03/12/2026", points:["Modèle unifié Reprise → Chantiers → Postes : identifiants stables indépendants des renommages, compatibilité totale avec les projets et essais existants, et comptages dédupliqués sans double compte."] },
   { version:"4.178.0", date:"03/12/2026", points:["La recherche affiche le passage correspondant et le chemin vers la fiche."] },
   { version:"4.177.0", date:"03/12/2026", points:["Ctrl+K retrouve les conditions de coupe et les observations des essais."] },
@@ -19234,7 +19322,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.179.0";
+const TOOL_VERSION = "4.180.0";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -26439,6 +26527,703 @@ function renderAccueil(){
 }
 
 function ouvrirAccueil(){ renderAccueil(); ouvrirPanneau("accueilPanel"); }
+
+/* ═══ v4.180.0 (Lot 3) — Restitution écran et navigation Reprise / Chantiers / Postes ═══
+   Source de vérité unique : construireModeleHierarchie() (v4.179.0).
+   Navigation directe vers chaque niveau (Reprise, Chantiers, Postes) et accès direct
+   au Poste / Scénario / Essai / Programmes CN sans passer par un chantier. */
+const HIERARCHIE_NIVEAUX = ["reprise", "chantiers", "postes"];
+let hierarchieEtat = {
+  niveau: "reprise",
+  chantierId: null,
+  posteId: null,
+  depuis: null,
+  filtreReprise: "tous",
+  filtreChantier: "actifs",
+  filtrePoste: "tous",
+  filtreLigneId: "",
+  recherche: ""
+};
+
+function hierarchieDateIlYaJours(nbJours){
+  const d = new Date();
+  d.setDate(d.getDate() - (parseInt(nbJours, 10) || 0));
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const j = String(d.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + j;
+}
+
+function hierarchieResoudreDepuis(etat){
+  if(etat && etat.depuis !== null && etat.depuis !== undefined) return dateIsoJour(etat.depuis);
+  return dateIsoJour(typeof derniereVisite !== "undefined" ? derniereVisite : "");
+}
+
+function hierarchieBadgeStatutProjet(statut){
+  const s = String(statut || "encours").toLowerCase();
+  if(s === "cloture") return { label: "Clôturé", cls: "hi-pill-ok" };
+  if(s === "pause") return { label: "En pause", cls: "hi-pill-warn" };
+  if(s === "abandonne") return { label: "Abandonné", cls: "hi-pill-bad" };
+  return { label: "En cours", cls: "hi-pill-trans" };
+}
+
+function hierarchieMatcheTexte(morceaux, q){
+  const mots = motsRecherche(q || "");
+  if(!mots.length) return true;
+  const hay = normaliserRecherche(morceaux.filter(Boolean).join(" "));
+  return mots.every(m => hay.includes(m));
+}
+
+function hierarchieContexteFil(modele, etat){
+  const items = [{ niveau: "reprise", id: null, label: "Reprise", actif: etat.niveau === "reprise" && !etat.chantierId && !etat.posteId }];
+  const ch = etat.chantierId && modele && modele.chantiersParId ? modele.chantiersParId[etat.chantierId] : null;
+  const po = etat.posteId && modele && modele.postesParId ? modele.postesParId[etat.posteId] : null;
+  if(etat.niveau === "chantiers"){
+    items.push({ niveau: "chantiers", id: null, label: "Chantiers", actif: !ch });
+    if(ch) items.push({ niveau: "chantiers", id: ch.chantierId, label: ch.nom, actif: true });
+  } else if(etat.niveau === "postes"){
+    if(ch) items.push({ niveau: "chantiers", id: ch.chantierId, label: ch.nom, actif: false });
+    items.push({ niveau: "postes", id: null, label: "Postes", actif: !po });
+    if(po) items.push({ niveau: "postes", id: po.posteId, label: po.label, actif: true });
+  }
+  return items;
+}
+
+function hierarchieEssaiDatesTexte(es){
+  const d = es && es.dates ? es.dates : {};
+  const parts = [];
+  if(d.dateObservation) parts.push("Obs. " + d.dateObservation);
+  if(d.dateFin && d.dateFin !== d.dateObservation) parts.push("Fin " + d.dateFin);
+  if(d.dateInterruption && d.dateInterruption !== d.dateObservation) parts.push("Interr. " + d.dateInterruption);
+  if(d.dateConfirmation) parts.push("Confirmé " + d.dateConfirmation);
+  else if(d.dateSaisie && d.dateSaisie !== d.dateObservation) parts.push("Saisi " + d.dateSaisie);
+  return parts.join(" · ");
+}
+
+function hierarchieChantierPillsHTML(chantierIds, modele){
+  const ids = Array.isArray(chantierIds) ? chantierIds : [];
+  if(!ids.length) return `<span class="hi-pill hi-pill-hors">Hors chantier</span>`;
+  return ids.map(cid => {
+    const ch = modele && modele.chantiersParId ? modele.chantiersParId[cid] : null;
+    if(!ch) return "";
+    const dot = ch.couleur ? `<i class="hi-dot" style="background:${escapeAttr(ch.couleur)};"></i>` : "";
+    return `<button type="button" class="hi-pill hi-pill-btn" data-hi-go="chantiers" data-hi-id="${escapeAttr(cid)}" title="Ouvrir le chantier">${dot}${escapeAttr(ch.nom)}</button>`;
+  }).join("");
+}
+
+function hierarchieRepriseHTML(modele, etat){
+  const rep = modele.reprise || {};
+  const c = modele.compteurs || {};
+  const inc = rep.incertitudes || { aCompleter: [], aClarifier: [], enCours: [] };
+  const filtre = etat.filtreReprise || "tous";
+  const q = etat.recherche || "";
+  const nbIncertitudes = (c.essaisACompleter || 0) + (c.essaisAClarifier || 0);
+  const subAnciens = c.essaisAnciensCompletesRecemment
+    ? `dont ${c.essaisAnciensCompletesRecemment} ancien${c.essaisAnciensCompletesRecemment > 1 ? "s" : ""} complété${c.essaisAnciensCompletesRecemment > 1 ? "s" : ""} récemment`
+    : (modele.depuis ? `depuis le ${modele.depuis}` : "toutes dates confondues");
+
+  let liste = [];
+  if(filtre === "changements") liste = rep.changements || [];
+  else if(filtre === "a_completer") liste = inc.aCompleter || [];
+  else if(filtre === "a_clarifier") liste = inc.aClarifier || [];
+  else if(filtre === "en_cours") liste = inc.enCours || [];
+  else {
+    const vus = new Set();
+    [...(rep.changements || []), ...(inc.aCompleter || []), ...(inc.aClarifier || []), ...(inc.enCours || [])].forEach(es => {
+      if(es && es.essaiKey && !vus.has(es.essaiKey)){ vus.add(es.essaiKey); liste.push(es); }
+    });
+  }
+
+  const filtresListe = liste.filter(es => hierarchieMatcheTexte([
+    es.ligneNom, es.referenceNom, es.opNom, es.scenarioNom, es.titre, es.libelleStatut,
+    es.tenueTexte, es.raisonAmbiguite,
+    ...(es.chantierIds || []).map(cid => modele.chantiersParId[cid] ? modele.chantiersParId[cid].nom : "")
+  ], q));
+
+  const essaisRows = filtresListe.length ? filtresListe.map(es => {
+    const badgeCls = essaiBadgeClasse(es.statut);
+    const ancienTag = es.ancienneCompleteeRecemment
+      ? `<span class="hi-pill hi-pill-ancien" title="Observation antérieure complétée récemment">Ancien complété (${escapeAttr(es.dates.dateActiviteMax || "")})</span>`
+      : "";
+    const clarifTag = es.aClarifier
+      ? `<span class="hi-pill hi-pill-warn" title="${escapeAttr(es.raisonAmbiguite || "Essai à clarifier")}">⚠ À clarifier</span>`
+      : "";
+    const datesTxt = hierarchieEssaiDatesTexte(es);
+    const chPills = hierarchieChantierPillsHTML(es.chantierIds, modele);
+    return `<div class="hi-row" data-essai-key="${escapeAttr(es.essaiKey)}">
+      <div class="hi-row-main">
+        <div class="hi-row-top">
+          <span class="status-badge ${escapeAttr(badgeCls)}">${escapeAttr(es.libelleStatut || es.statut)}</span>
+          <span class="hi-row-title">${escapeAttr(es.titre)}</span>
+          ${ancienTag}${clarifTag}
+        </div>
+        <div class="hi-row-sub">${escapeAttr(es.ligneNom)} › ${escapeAttr(es.referenceNom)} › ${escapeAttr(es.opNom)} · <b>${escapeAttr(es.scenarioNom)}</b>${es.tenueTexte ? " · " + escapeAttr(es.tenueTexte) : ""}</div>
+        ${es.aClarifier && es.raisonAmbiguite ? `<div class="hi-row-sub">${escapeAttr(es.raisonAmbiguite)}</div>` : ""}
+        <div class="hi-row-meta">${datesTxt ? `<span>${escapeAttr(datesTxt)}</span>` : ""}${chPills}</div>
+      </div>
+      <div class="hi-row-actions">
+        <button type="button" class="ghost small" data-hi-go="postes" data-hi-id="${escapeAttr(es.posteId)}" title="Voir le poste dans la vue Postes">Poste</button>
+        <button type="button" class="ghost small" data-hi-open-poste="${escapeAttr(es.posteId)}" data-hi-open-sc="${escapeAttr(es.scenarioId)}" data-hi-open-es="${escapeAttr(es.essaiId)}" title="Ouvrir directement cet essai">Ouvrir</button>
+      </div>
+    </div>`;
+  }).join("") : `<p class="hi-empty">Aucun essai dans ce filtre.</p>`;
+
+  const suitesFiltrees = (rep.suitesOuvertes || []).filter(su => hierarchieMatcheTexte([
+    su.texte, su.titre, su.description, su.par, su.auteur, su.date, su.origine
+  ], q));
+  const suitesHTML = suitesFiltrees.length ? suitesFiltrees.map(su => {
+    const badge = su.origine === "visite" ? "Visite" : (su.statut || "Ouvert");
+    const corps = su.origine === "visite" ? su.texte : (su.titre || su.description);
+    const meta = [su.date, su.par || su.auteur].filter(Boolean).join(" · ");
+    return `<div class="hi-row">
+      <div class="hi-row-main">
+        <div class="hi-row-top"><span class="hi-pill">${escapeAttr(badge)}</span><span class="hi-row-title">${escapeAttr(corps)}</span></div>
+        ${meta ? `<div class="hi-row-meta"><span>${escapeAttr(meta)}</span></div>` : ""}
+      </div>
+    </div>`;
+  }).join("") : `<p class="hi-empty">Aucune suite ouverte.</p>`;
+
+  const chReprise = (rep.chantiers || []).filter(ch => hierarchieMatcheTexte([ch.nom, ch.problematique, ch.responsableNom], q));
+  const chRepriseHTML = chReprise.length ? chReprise.map(ch => {
+    const st = hierarchieBadgeStatutProjet(ch.statut);
+    const dot = ch.couleur ? `<i class="hi-dot" style="background:${escapeAttr(ch.couleur)};"></i>` : "";
+    const cc = ch.compteurs || {};
+    return `<button type="button" class="hi-card" data-hi-go="chantiers" data-hi-id="${escapeAttr(ch.chantierId)}">
+      <div class="hi-card-top">
+        <span class="hi-card-name">${dot}${escapeAttr(ch.nom)}</span>
+        <span class="hi-pill ${st.cls}">${escapeAttr(st.label)}</span>
+      </div>
+      <div class="hi-row-meta">
+        <span>${cc.nbPostes || 0} poste${(cc.nbPostes || 0) > 1 ? "s" : ""}</span>
+        <span>${cc.nbEssais || 0} essai${(cc.nbEssais || 0) > 1 ? "s" : ""}</span>
+        ${cc.nbAttentionUniques ? `<span class="hi-pill hi-pill-warn">${cc.nbAttentionUniques} à suivre</span>` : ""}
+      </div>
+    </button>`;
+  }).join("") : `<p class="hi-empty">Aucun chantier actif sur la période.</p>`;
+
+  const horsCh = (rep.postesHorsChantier || []).filter(po => hierarchieMatcheTexte([po.label, po.ligneNom, po.referenceNom, po.opNom], q));
+  const horsChHTML = horsCh.length ? horsCh.map(po => `
+    <div class="hi-row">
+      <div class="hi-row-main">
+        <div class="hi-row-title">${escapeAttr(po.label)}</div>
+        <div class="hi-row-meta"><span class="hi-pill hi-pill-hors">Hors chantier</span><span>${po.compteurs.nbAttentionUniques} essai${po.compteurs.nbAttentionUniques > 1 ? "s" : ""} à suivre</span></div>
+      </div>
+      <div class="hi-row-actions">
+        <button type="button" class="ghost small" data-hi-go="postes" data-hi-id="${escapeAttr(po.posteId)}">Voir</button>
+        <button type="button" class="ghost small" data-hi-open-poste="${escapeAttr(po.posteId)}">Ouvrir</button>
+      </div>
+    </div>`).join("") : `<p class="hi-empty">Aucun poste hors chantier avec activité en attente.</p>`;
+
+  return `
+    <div class="hi-kpis">
+      <button type="button" class="hi-kpi hi-kpi-info ${filtre === "changements" ? "is-active" : ""}" data-hi-reprise-filtre="changements">
+        <span class="hi-kpi-l">Changements</span>
+        <span class="hi-kpi-v">${c.essaisChanges || 0}</span>
+        <span class="hi-kpi-s">${escapeAttr(subAnciens)}</span>
+      </button>
+      <button type="button" class="hi-kpi hi-kpi-warn ${filtre === "a_clarifier" || filtre === "a_completer" ? "is-active" : ""}" data-hi-reprise-filtre="${c.essaisACompleter ? "a_completer" : "a_clarifier"}">
+        <span class="hi-kpi-l">À dépouiller / clarifier</span>
+        <span class="hi-kpi-v">${nbIncertitudes}</span>
+        <span class="hi-kpi-s">${c.essaisACompleter || 0} à compléter · ${c.essaisAClarifier || 0} à clarifier</span>
+      </button>
+      <button type="button" class="hi-kpi ${filtre === "en_cours" ? "is-active" : ""}" data-hi-reprise-filtre="en_cours">
+        <span class="hi-kpi-l">En cours</span>
+        <span class="hi-kpi-v">${c.essaisEnCours || 0}</span>
+        <span class="hi-kpi-s">${c.essaisAttentionUniques || 0} essai${(c.essaisAttentionUniques || 0) > 1 ? "s" : ""} d&rsquo;attention unique${(c.essaisAttentionUniques || 0) > 1 ? "s" : ""}</span>
+      </button>
+      <button type="button" class="hi-kpi ${filtre === "tous" ? "is-active" : ""}" data-hi-reprise-filtre="tous">
+        <span class="hi-kpi-l">Suites ouvertes</span>
+        <span class="hi-kpi-v">${c.totalSuitesOuvertes || 0}</span>
+        <span class="hi-kpi-s">${c.suitesVisite || 0} visite · ${c.suitesBacklog || 0} suivi</span>
+      </button>
+    </div>
+    <div class="hi-reprise-grid">
+      <div>
+        <div class="hi-box">
+          <div class="hi-box-head">
+            <h4 class="hi-box-title">Changements &amp; incertitudes (${filtresListe.length})</h4>
+            <div class="hi-seg">
+              <button type="button" class="hi-seg-btn ${filtre === "tous" ? "is-active" : ""}" data-hi-reprise-filtre="tous">Tout</button>
+              <button type="button" class="hi-seg-btn ${filtre === "changements" ? "is-active" : ""}" data-hi-reprise-filtre="changements">Changements (${c.essaisChanges || 0})</button>
+              <button type="button" class="hi-seg-btn ${filtre === "a_completer" ? "is-active" : ""}" data-hi-reprise-filtre="a_completer">À compléter (${c.essaisACompleter || 0})</button>
+              <button type="button" class="hi-seg-btn ${filtre === "a_clarifier" ? "is-active" : ""}" data-hi-reprise-filtre="a_clarifier">À clarifier (${c.essaisAClarifier || 0})</button>
+              <button type="button" class="hi-seg-btn ${filtre === "en_cours" ? "is-active" : ""}" data-hi-reprise-filtre="en_cours">En cours (${c.essaisEnCours || 0})</button>
+            </div>
+          </div>
+          <div class="hi-list">${essaisRows}</div>
+        </div>
+      </div>
+      <div>
+        <div class="hi-box">
+          <div class="hi-box-head"><h4 class="hi-box-title">Suites convenues (${suitesFiltrees.length})</h4></div>
+          <div class="hi-list">${suitesHTML}</div>
+        </div>
+        <div class="hi-box">
+          <div class="hi-box-head">
+            <h4 class="hi-box-title">Chantiers à reprendre (${chReprise.length})</h4>
+            <button type="button" class="ghost small" data-hi-go="chantiers">Tous les chantiers</button>
+          </div>
+          <div class="hi-list">${chRepriseHTML}</div>
+        </div>
+        <div class="hi-box">
+          <div class="hi-box-head">
+            <h4 class="hi-box-title">Postes hors chantier actifs (${horsCh.length})</h4>
+            <button type="button" class="ghost small" data-hi-go="postes">Tous les postes</button>
+          </div>
+          <div class="hi-list">${horsChHTML}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function hierarchieChantiersHTML(modele, etat){
+  const filtre = etat.filtreChantier || "actifs";
+  const q = etat.recherche || "";
+  const tous = modele.chantiers || [];
+  const filtres = tous.filter(ch => {
+    if(filtre === "actifs" && !ch.actif) return false;
+    if(filtre === "activite" && !ch.aActiviteReprise) return false;
+    return hierarchieMatcheTexte([ch.nom, ch.problematique, ch.responsableNom, ch.statut], q);
+  });
+  let sel = (etat.chantierId && modele.chantiersParId[etat.chantierId]) || null;
+  if(!sel || !filtres.some(c => c.chantierId === sel.chantierId)) sel = filtres[0] || null;
+
+  const listHTML = filtres.length ? filtres.map(ch => {
+    const st = hierarchieBadgeStatutProjet(ch.statut);
+    const dot = ch.couleur ? `<i class="hi-dot" style="background:${escapeAttr(ch.couleur)};"></i>` : "";
+    const cc = ch.compteurs || {};
+    const selected = sel && sel.chantierId === ch.chantierId;
+    return `<button type="button" class="hi-card ${selected ? "is-selected" : ""}" data-hi-select-chantier="${escapeAttr(ch.chantierId)}">
+      <div class="hi-card-top">
+        <span class="hi-card-name">${dot}${escapeAttr(ch.nom)}</span>
+        <span class="hi-pill ${st.cls}">${escapeAttr(st.label)}</span>
+      </div>
+      ${ch.problematique ? `<div class="hi-row-sub">${escapeAttr(ch.problematique)}</div>` : ""}
+      <div class="hi-row-meta">
+        <span>${cc.nbPostes || 0} poste${(cc.nbPostes || 0) > 1 ? "s" : ""} · ${cc.nbScenarios || 0} scén. · ${cc.nbEssais || 0} essai${(cc.nbEssais || 0) > 1 ? "s" : ""}</span>
+        ${ch.transversal ? `<span class="hi-pill hi-pill-trans">Transversal</span>` : ""}
+        ${cc.nbAttentionUniques ? `<span class="hi-pill hi-pill-warn">${cc.nbAttentionUniques} à suivre</span>` : ""}
+      </div>
+    </button>`;
+  }).join("") : `<p class="hi-empty">Aucun chantier dans ce filtre — les postes restent accessibles directement dans l&rsquo;onglet Postes.</p>`;
+
+  let detailHTML = `<p class="hi-empty">Sélectionnez un chantier pour voir ses postes et essais rattachés.</p>`;
+  if(sel){
+    const st = hierarchieBadgeStatutProjet(sel.statut);
+    const cc = sel.compteurs || {};
+    const scSet = new Set(sel.scenarioKeys || []);
+    const postesHTML = (sel.posteIds || []).length ? sel.posteIds.map(pid => {
+      const po = modele.postesParId[pid];
+      if(!po) return "";
+      const scs = po.scenarios.filter(s => scSet.has(s.scenarioKey));
+      const scsHTML = scs.map(sc => {
+        const essaisHTML = sc.essais.slice(0, 4).map(es => `
+          <div class="hi-essai-mini">
+            <span><span class="status-badge ${escapeAttr(essaiBadgeClasse(es.statut))}">${escapeAttr(es.libelleStatut || es.statut)}</span> ${escapeAttr(es.titre)}${es.dates && es.dates.dateObservation ? " · " + escapeAttr(es.dates.dateObservation) : ""}</span>
+            <button type="button" class="ghost small" data-hi-open-poste="${escapeAttr(po.posteId)}" data-hi-open-sc="${escapeAttr(sc.scenarioId)}" data-hi-open-es="${escapeAttr(es.essaiId)}">Ouvrir</button>
+          </div>`).join("");
+        return `<div class="hi-sc-item">
+          <div class="hi-sc-head">
+            <span class="hi-row-title">${sc.baseline ? "★ " : ""}${escapeAttr(sc.nom)}</span>
+            <button type="button" class="ghost small" data-hi-open-poste="${escapeAttr(po.posteId)}" data-hi-open-sc="${escapeAttr(sc.scenarioId)}">Scénario</button>
+          </div>
+          ${essaisHTML ? `<div class="hi-essais-mini">${essaisHTML}</div>` : `<div class="hi-row-meta"><span>Aucun essai enregistré</span></div>`}
+        </div>`;
+      }).join("");
+      return `<div class="hi-box">
+        <div class="hi-box-head">
+          <h4 class="hi-box-title">${escapeAttr(po.label)}</h4>
+          <div class="hi-row-actions">
+            <button type="button" class="ghost small" data-hi-go="postes" data-hi-id="${escapeAttr(po.posteId)}">Voir le poste</button>
+            <button type="button" class="ghost small" data-hi-open-poste="${escapeAttr(po.posteId)}">Ouvrir OP</button>
+          </div>
+        </div>
+        ${scsHTML}
+      </div>`;
+    }).join("") : `<p class="hi-empty">Aucun poste rattaché à ce chantier.</p>`;
+
+    detailHTML = `
+      <div class="hi-detail-head">
+        <div>
+          <h4 class="hi-detail-title">${escapeAttr(sel.nom)}</h4>
+          <div class="hi-row-meta" style="margin-top:4px;">
+            <span class="hi-pill ${st.cls}">${escapeAttr(st.label)}</span>
+            ${sel.transversal ? `<span class="hi-pill hi-pill-trans">Transversal (${sel.ligneIds.length} lignes)</span>` : ""}
+            ${sel.responsableNom ? `<span>Pilote : ${escapeAttr(sel.responsableNom)}</span>` : ""}
+            ${sel.dateCible ? `<span>Cible : ${escapeAttr(sel.dateCible)}</span>` : ""}
+            <span>${cc.nbPostes || 0} poste${(cc.nbPostes || 0) > 1 ? "s" : ""} · ${cc.nbScenarios || 0} scén. · ${cc.nbEssais || 0} essai${(cc.nbEssais || 0) > 1 ? "s" : ""}</span>
+          </div>
+        </div>
+        <div class="hi-detail-actions">
+          ${!lectureSeule ? `<button type="button" class="ghost small" data-hi-edit-chantier="${escapeAttr(sel.chantierId)}">Fiche chantier</button>` : ""}
+          <button type="button" class="primary small" data-hi-filter-chantier="${escapeAttr(sel.chantierId)}">Filtrer Scénarios</button>
+        </div>
+      </div>
+      ${sel.problematique ? `<p class="hi-row-sub" style="margin:0 0 10px;">${escapeAttr(sel.problematique)}</p>` : ""}
+      ${postesHTML}`;
+  }
+
+  return `<div class="hi-split">
+    <div class="hi-list">${listHTML}</div>
+    <div class="hi-detail">${detailHTML}</div>
+  </div>`;
+}
+
+function hierarchiePostesHTML(modele, etat){
+  const filtre = etat.filtrePoste || "tous";
+  const ligneId = etat.filtreLigneId || "";
+  const q = etat.recherche || "";
+  const tous = modele.postes || [];
+  const filtres = tous.filter(po => {
+    if(ligneId && po.ligneId !== ligneId) return false;
+    if(filtre === "attention" && !(po.compteurs && po.compteurs.nbAttentionUniques > 0)) return false;
+    if(filtre === "hors_chantier" && !po.horsChantier) return false;
+    return hierarchieMatcheTexte([
+      po.label, po.ligneNom, po.referenceNom, po.opNom, po.opCode,
+      ...(po.scenarios || []).map(s => s.nom),
+      ...(po.chantierIds || []).map(cid => modele.chantiersParId[cid] ? modele.chantiersParId[cid].nom : "")
+    ], q);
+  });
+
+  let sel = (etat.posteId && modele.postesParId[etat.posteId]) || null;
+  if(!sel || !filtres.some(p => p.posteId === sel.posteId)) sel = filtres[0] || null;
+
+  const listHTML = filtres.length ? filtres.map(po => {
+    const cc = po.compteurs || {};
+    const selected = sel && sel.posteId === po.posteId;
+    return `<div class="hi-card ${selected ? "is-selected" : ""}" data-hi-select-poste="${escapeAttr(po.posteId)}" role="button" tabindex="0">
+      <div class="hi-card-top">
+        <span class="hi-card-name">${escapeAttr(po.label)}</span>
+        <button type="button" class="ghost small" data-hi-open-poste="${escapeAttr(po.posteId)}" title="Ouvrir directement ce poste dans l'écran de travail">Ouvrir</button>
+      </div>
+      <div class="hi-row-meta">
+        <span>${cc.nbScenarios || 0} scén. · ${cc.nbEssais || 0} essai${(cc.nbEssais || 0) > 1 ? "s" : ""}</span>
+        ${po.nbProgrammes ? `<span class="hi-pill">${po.nbProgrammes} CN</span>` : ""}
+        ${cc.nbAttentionUniques ? `<span class="hi-pill hi-pill-warn">${cc.nbAttentionUniques} à suivre</span>` : ""}
+        ${po.horsChantier ? `<span class="hi-pill hi-pill-hors">Hors chantier</span>` : `<span class="hi-pill">${po.chantierIds.length} chantier${po.chantierIds.length > 1 ? "s" : ""}</span>`}
+      </div>
+    </div>`;
+  }).join("") : `<p class="hi-empty">Aucun poste ne correspond à ce filtre.</p>`;
+
+  let detailHTML = `<p class="hi-empty">Sélectionnez un poste pour consulter ses scénarios, essais et programmes CN.</p>`;
+  if(sel){
+    const cc = sel.compteurs || {};
+    const chPills = hierarchieChantierPillsHTML(sel.chantierIds, modele);
+    const scsHTML = (sel.scenarios || []).length ? sel.scenarios.map(sc => {
+      const essaisHTML = (sc.essais || []).map(es => `
+        <div class="hi-essai-mini">
+          <span><span class="status-badge ${escapeAttr(essaiBadgeClasse(es.statut))}">${escapeAttr(es.libelleStatut || es.statut)}</span> ${escapeAttr(es.titre)}${es.tenueTexte ? " · " + escapeAttr(es.tenueTexte) : ""}${es.ancienneCompleteeRecemment ? " · Ancien complété" : ""}</span>
+          <button type="button" class="ghost small" data-hi-open-poste="${escapeAttr(sel.posteId)}" data-hi-open-sc="${escapeAttr(sc.scenarioId)}" data-hi-open-es="${escapeAttr(es.essaiId)}">Essai</button>
+        </div>`).join("");
+      return `<div class="hi-sc-item">
+        <div class="hi-sc-head">
+          <div class="hi-row-top">
+            <span class="hi-row-title">${sc.baseline ? "★ " : ""}${escapeAttr(sc.nom)}</span>
+            ${sc.horsCourse ? `<span class="hi-pill hi-pill-bad">Hors course</span>` : ""}
+            <span class="hi-pill">${sc.essais.length} essai${sc.essais.length > 1 ? "s" : ""}</span>
+          </div>
+          <button type="button" class="ghost small" data-hi-open-poste="${escapeAttr(sel.posteId)}" data-hi-open-sc="${escapeAttr(sc.scenarioId)}">Ouvrir</button>
+        </div>
+        ${essaisHTML ? `<div class="hi-essais-mini">${essaisHTML}</div>` : `<div class="hi-row-meta"><span>Aucun essai sur ce scénario</span></div>`}
+      </div>`;
+    }).join("") : `<p class="hi-empty">Aucun scénario sur ce poste.</p>`;
+
+    detailHTML = `
+      <div class="hi-detail-head">
+        <div>
+          <h4 class="hi-detail-title">${escapeAttr(sel.label)}</h4>
+          <div class="hi-row-meta" style="margin-top:4px;">
+            <span>${cc.nbScenarios || 0} scénario${(cc.nbScenarios || 0) > 1 ? "s" : ""} · ${cc.nbEssais || 0} essai${(cc.nbEssais || 0) > 1 ? "s" : ""}</span>
+            ${sel.nbProgrammes ? `<span class="hi-pill">${sel.nbProgrammes} programme${sel.nbProgrammes > 1 ? "s" : ""} CN</span>` : ""}
+            ${chPills}
+          </div>
+        </div>
+        <div class="hi-detail-actions">
+          ${sel.nbProgrammes ? `<button type="button" class="ghost small" data-hi-open-poste="${escapeAttr(sel.posteId)}" data-hi-open-tab="programmes">Programmes CN (${sel.nbProgrammes})</button>` : ""}
+          <button type="button" class="primary small" data-hi-open-poste="${escapeAttr(sel.posteId)}">Ouvrir le poste</button>
+        </div>
+      </div>
+      ${scsHTML}`;
+  }
+
+  return `<div class="hi-split">
+    <div class="hi-list">${listHTML}</div>
+    <div class="hi-detail">${detailHTML}</div>
+  </div>`;
+}
+
+function hierarchieHTML(modele, etat){
+  const m = modele || construireModeleHierarchie();
+  const e = Object.assign({}, hierarchieEtat, etat || {});
+  if(!HIERARCHIE_NIVEAUX.includes(e.niveau)) e.niveau = "reprise";
+  const c = m.compteurs || {};
+  const nbReprise = (c.essaisAttentionUniques || 0) + (c.totalSuitesOuvertes || 0);
+  const fil = hierarchieContexteFil(m, e);
+  const arianeHTML = fil.length > 1 ? `<nav class="hi-ariane" aria-label="Chemin hiérarchique">${fil.map((it, idx) => {
+    const sep = idx ? `<span class="hi-ariane-sep" aria-hidden="true">›</span>` : "";
+    if(it.actif) return sep + `<span class="hi-ariane-cur">${escapeAttr(it.label)}</span>`;
+    return sep + `<button type="button" class="hi-ariane-btn" data-hi-go="${escapeAttr(it.niveau)}"${it.id ? ` data-hi-id="${escapeAttr(it.id)}"` : ""}>${escapeAttr(it.label)}</button>`;
+  }).join("")}</nav>` : "";
+
+  const lignesOpts = [];
+  const lignesVues = new Set();
+  (m.postes || []).forEach(po => {
+    if(!lignesVues.has(po.ligneId)){
+      lignesVues.add(po.ligneId);
+      lignesOpts.push({ id: po.ligneId, nom: po.ligneNom });
+    }
+  });
+
+  let controlsSpec = "";
+  if(e.niveau === "reprise"){
+    const dep = m.depuis || "";
+    controlsSpec = `<div class="hi-date-wrap">
+      <label for="hiDepuisInput">Depuis</label>
+      <input type="date" min="2025-01-01" max="2035-12-31" id="hiDepuisInput" value="${escapeAttr(dep)}">
+      <button type="button" class="hi-seg-btn ${dep === m.derniereVisite && dep ? "is-active" : ""}" data-hi-depuis="visite" title="Revenir à la date de dernière visite">Visite</button>
+      <button type="button" class="hi-seg-btn" data-hi-depuis="15j">15 j</button>
+      <button type="button" class="hi-seg-btn" data-hi-depuis="30j">30 j</button>
+      <button type="button" class="hi-seg-btn ${!dep ? "is-active" : ""}" data-hi-depuis="tout">Tout</button>
+    </div>`;
+  } else if(e.niveau === "chantiers"){
+    const fc = e.filtreChantier || "actifs";
+    controlsSpec = `<div class="hi-seg">
+      <button type="button" class="hi-seg-btn ${fc === "actifs" ? "is-active" : ""}" data-hi-chantier-filtre="actifs">Actifs (${c.chantiersActifs || 0})</button>
+      <button type="button" class="hi-seg-btn ${fc === "activite" ? "is-active" : ""}" data-hi-chantier-filtre="activite">Avec activité (${c.chantiersAvecActivite || 0})</button>
+      <button type="button" class="hi-seg-btn ${fc === "tous" ? "is-active" : ""}" data-hi-chantier-filtre="tous">Tous (${c.totalChantiers || 0})</button>
+      ${!lectureSeule ? `<button type="button" class="ghost small" id="hiNewChantierBtn">+ Chantier</button>` : ""}
+    </div>`;
+  } else {
+    const fp = e.filtrePoste || "tous";
+    controlsSpec = `<select class="hi-select" id="hiLigneSelect" aria-label="Filtrer par ligne">
+      <option value="">Toutes les lignes (${lignesOpts.length})</option>
+      ${lignesOpts.map(l => `<option value="${escapeAttr(l.id)}" ${e.filtreLigneId === l.id ? "selected" : ""}>${escapeAttr(l.nom)}</option>`).join("")}
+    </select>
+    <div class="hi-seg">
+      <button type="button" class="hi-seg-btn ${fp === "tous" ? "is-active" : ""}" data-hi-poste-filtre="tous">Tous (${c.totalPostes || 0})</button>
+      <button type="button" class="hi-seg-btn ${fp === "attention" ? "is-active" : ""}" data-hi-poste-filtre="attention">À suivre</button>
+      <button type="button" class="hi-seg-btn ${fp === "hors_chantier" ? "is-active" : ""}" data-hi-poste-filtre="hors_chantier">Hors chantier (${c.postesHorsChantier || 0})</button>
+    </div>`;
+  }
+
+  let corps = "";
+  if(e.niveau === "chantiers") corps = hierarchieChantiersHTML(m, e);
+  else if(e.niveau === "postes") corps = hierarchiePostesHTML(m, e);
+  else corps = hierarchieRepriseHTML(m, e);
+
+  return `
+    <div class="hi-head">
+      <div>
+        <p class="hi-eyebrow">reprise de collaboration · vue hiérarchique</p>
+        <h3 class="hi-title">Reprise · Chantiers · Postes</h3>
+      </div>
+      <div class="hi-head-actions">
+        <button type="button" class="ghost small" id="hiSearchBtn" title="Recherche technique transversale (Ctrl+K)">Rechercher (Ctrl+K)</button>
+        <button type="button" class="ghost small" id="hiCloseTop">Fermer</button>
+      </div>
+    </div>
+    <div class="hi-tabs" role="tablist" aria-label="Niveaux de navigation">
+      <button type="button" role="tab" aria-selected="${e.niveau === "reprise" ? "true" : "false"}" class="hi-tab ${e.niveau === "reprise" ? "is-active" : ""}" data-hi-niveau="reprise">Reprise <span class="hi-tab-count">${nbReprise}</span></button>
+      <button type="button" role="tab" aria-selected="${e.niveau === "chantiers" ? "true" : "false"}" class="hi-tab ${e.niveau === "chantiers" ? "is-active" : ""}" data-hi-niveau="chantiers">Chantiers <span class="hi-tab-count">${c.chantiersActifs || 0}/${c.totalChantiers || 0}</span></button>
+      <button type="button" role="tab" aria-selected="${e.niveau === "postes" ? "true" : "false"}" class="hi-tab ${e.niveau === "postes" ? "is-active" : ""}" data-hi-niveau="postes">Postes <span class="hi-tab-count">${c.totalPostes || 0}</span></button>
+    </div>
+    ${arianeHTML}
+    <div class="hi-controls">
+      <input type="search" class="hi-search" id="hiFilterInput" aria-label="Filtrer la vue" placeholder="Filtrer (ligne, référence, OP, chantier, essai…)" value="${escapeAttr(e.recherche || "")}">
+      ${controlsSpec}
+    </div>
+    <div class="hi-body">${corps}</div>
+    <div class="panel-actions"><button type="button" class="ghost" id="hiClose">Fermer</button></div>`;
+}
+
+function ouvrirPosteDirect(posteId, scenarioId, essaiId, onglet){
+  const res = resoudrePosteParId(posteId);
+  if(!res) return false;
+  const scs = res.op.scenarios || [];
+  let sc = scenarioId ? scs.find(s => s && s.id === scenarioId) : null;
+  if(!sc) sc = scs.find(s => s && s.baseline) || scs[0] || null;
+  fermerPanneaux();
+  if(sc){
+    allerVers(res.ligne.id, res.reference.id, res.op.id, sc.id, essaiId || null, !!essaiId);
+  } else {
+    switchOp(res.ligne.id, res.reference.id, res.op.id);
+  }
+  if(onglet){
+    const activerOnglet = () => {
+      if(typeof window.spkOuvrirOngletFiche === "function"){
+        window.spkOuvrirOngletFiche(onglet);
+      } else {
+        const btn = document.querySelector('#scenarioDetail .spk-onglets button[data-onglet="' + onglet + '"]');
+        if(btn) btn.click();
+      }
+    };
+    if(typeof requestAnimationFrame === "function") requestAnimationFrame(() => requestAnimationFrame(activerOnglet));
+    else activerOnglet();
+  }
+  return true;
+}
+
+function naviguerVersNiveauHierarchie(niveau, cibleId){
+  const niv = HIERARCHIE_NIVEAUX.includes(niveau) ? niveau : "reprise";
+  hierarchieEtat.niveau = niv;
+  if(niv === "reprise"){
+    hierarchieEtat.chantierId = null;
+    hierarchieEtat.posteId = null;
+  } else if(niv === "chantiers"){
+    hierarchieEtat.chantierId = cibleId || null;
+    hierarchieEtat.posteId = null;
+    if(cibleId) hierarchieEtat.filtreChantier = "tous";
+  } else if(niv === "postes"){
+    hierarchieEtat.posteId = cibleId || null;
+    if(cibleId){
+      hierarchieEtat.filtrePoste = "tous";
+      hierarchieEtat.filtreLigneId = "";
+    }
+  }
+  renderHierarchie();
+}
+
+function renderHierarchie(options){
+  const wrap = document.getElementById("hierarchiePanel");
+  if(!wrap) return;
+  const opt = Object.assign({}, options || {});
+  const depuis = opt.depuis !== undefined ? opt.depuis : hierarchieResoudreDepuis(hierarchieEtat);
+  const modele = construireModeleHierarchie(Object.assign({}, opt, { depuis }));
+  wrap.innerHTML = hierarchieHTML(modele, hierarchieEtat);
+
+  const fermer = () => fermerPanneaux();
+  const bClose = document.getElementById("hiClose");
+  if(bClose) bClose.addEventListener("click", fermer);
+  const bCloseTop = document.getElementById("hiCloseTop");
+  if(bCloseTop) bCloseTop.addEventListener("click", fermer);
+  const bSearch = document.getElementById("hiSearchBtn");
+  if(bSearch) bSearch.addEventListener("click", () => { if(typeof ouvrirRecherche === "function") ouvrirRecherche(); });
+
+  wrap.querySelectorAll("[data-hi-niveau]").forEach(btn => {
+    btn.addEventListener("click", () => naviguerVersNiveauHierarchie(btn.getAttribute("data-hi-niveau"), null));
+  });
+  wrap.querySelectorAll("[data-hi-go]").forEach(btn => {
+    btn.addEventListener("click", ev => {
+      ev.stopPropagation();
+      naviguerVersNiveauHierarchie(btn.getAttribute("data-hi-go"), btn.getAttribute("data-hi-id") || null);
+    });
+  });
+  wrap.querySelectorAll("[data-hi-select-chantier]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      hierarchieEtat.chantierId = btn.getAttribute("data-hi-select-chantier");
+      renderHierarchie();
+    });
+  });
+  wrap.querySelectorAll("[data-hi-select-poste]").forEach(card => {
+    const choisir = () => {
+      hierarchieEtat.posteId = card.getAttribute("data-hi-select-poste");
+      renderHierarchie();
+    };
+    card.addEventListener("click", ev => {
+      if(ev.target && ev.target.closest && ev.target.closest("button")) return;
+      choisir();
+    });
+    card.addEventListener("keydown", ev => {
+      if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); choisir(); }
+    });
+  });
+  wrap.querySelectorAll("[data-hi-open-poste]").forEach(btn => {
+    btn.addEventListener("click", ev => {
+      ev.stopPropagation();
+      ouvrirPosteDirect(
+        btn.getAttribute("data-hi-open-poste"),
+        btn.getAttribute("data-hi-open-sc") || null,
+        btn.getAttribute("data-hi-open-es") || null,
+        btn.getAttribute("data-hi-open-tab") || null
+      );
+    });
+  });
+  wrap.querySelectorAll("[data-hi-reprise-filtre]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      hierarchieEtat.filtreReprise = btn.getAttribute("data-hi-reprise-filtre") || "tous";
+      renderHierarchie();
+    });
+  });
+  wrap.querySelectorAll("[data-hi-chantier-filtre]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      hierarchieEtat.filtreChantier = btn.getAttribute("data-hi-chantier-filtre") || "actifs";
+      renderHierarchie();
+    });
+  });
+  wrap.querySelectorAll("[data-hi-poste-filtre]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      hierarchieEtat.filtrePoste = btn.getAttribute("data-hi-poste-filtre") || "tous";
+      renderHierarchie();
+    });
+  });
+  wrap.querySelectorAll("[data-hi-edit-chantier]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const cid = btn.getAttribute("data-hi-edit-chantier");
+      if(cid && typeof ouvrirProjetInfo === "function") ouvrirProjetInfo(cid);
+    });
+  });
+  wrap.querySelectorAll("[data-hi-filter-chantier]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const cid = btn.getAttribute("data-hi-filter-chantier");
+      if(cid){
+        activeProjetId = cid;
+        fermerPanneaux();
+        render();
+      }
+    });
+  });
+  const bNewCh = document.getElementById("hiNewChantierBtn");
+  if(bNewCh) bNewCh.addEventListener("click", () => {
+    if(typeof ouvrirCreerProjet === "function") ouvrirCreerProjet();
+    else { const el = document.getElementById("projetCreatePanel"); if(el) ouvrirPanneau("projetCreatePanel"); }
+  });
+
+  const inp = document.getElementById("hiFilterInput");
+  if(inp){
+    inp.addEventListener("input", ev => {
+      hierarchieEtat.recherche = ev.target.value;
+      const pos = ev.target.selectionStart;
+      renderHierarchie();
+      const inp2 = document.getElementById("hiFilterInput");
+      if(inp2){ inp2.focus(); try{ inp2.setSelectionRange(pos, pos); }catch(e){} }
+    });
+  }
+  const selLigne = document.getElementById("hiLigneSelect");
+  if(selLigne){
+    selLigne.addEventListener("change", ev => {
+      hierarchieEtat.filtreLigneId = ev.target.value;
+      renderHierarchie();
+    });
+  }
+  const depInp = document.getElementById("hiDepuisInput");
+  if(depInp){
+    depInp.addEventListener("change", ev => {
+      hierarchieEtat.depuis = ev.target.value || "";
+      renderHierarchie();
+    });
+  }
+  wrap.querySelectorAll("[data-hi-depuis]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const mode = btn.getAttribute("data-hi-depuis");
+      if(mode === "visite") hierarchieEtat.depuis = null;
+      else if(mode === "15j") hierarchieEtat.depuis = hierarchieDateIlYaJours(15);
+      else if(mode === "30j") hierarchieEtat.depuis = hierarchieDateIlYaJours(30);
+      else hierarchieEtat.depuis = "";
+      renderHierarchie();
+    });
+  });
+}
+
+function ouvrirHierarchie(niveau, cibleId, options){
+  const niv = HIERARCHIE_NIVEAUX.includes(niveau) ? niveau : "reprise";
+  hierarchieEtat.niveau = niv;
+  if(niv === "chantiers") hierarchieEtat.chantierId = cibleId || null;
+  else if(niv === "postes") hierarchieEtat.posteId = cibleId || null;
+  else { hierarchieEtat.chantierId = null; hierarchieEtat.posteId = null; }
+  if(options && options.depuis !== undefined) hierarchieEtat.depuis = options.depuis;
+  renderHierarchie(options);
+  ouvrirPanneau("hierarchiePanel");
+}
 
 /* ═══ v4.65.0 — C5′ bloc 1 : l'en-tête et le BANDEAU de l'accueil ═══════════════
    (spec DEMANDE_C5_ACCUEIL_TABLEAU_DE_BORD_A_ZCODE.md §1.1 + §1.3, décision
@@ -34529,6 +35314,20 @@ function runTests(){
     arbre[0].nom = "EMAG 1 RENOMMÉE"; arbre[0].references[0].nom = "DV356-BIS"; arbre[0].references[0].ops[0].nom = "OP20-BIS";
     const mRen = construireModeleHierarchie({ lignes: arbre, projets: pjs, derniereVisite: "2026-11-18" });
     ok("Lot 3 : identifiant stable de poste invariant au renommage", mRen.postes[0].posteId, pidAvant);
+
+    /* Lot 3 écran & navigation (v4.180.0) : restitution des 3 niveaux, DV356, accès direct Poste et fil d'Ariane. */
+    const htmlRep = hierarchieHTML(m, { niveau: "reprise", filtreReprise: "tous", recherche: "" });
+    ok("Lot 3 écran : Reprise affiche les 3 onglets, DV356 ancien complété et suites ouvertes",
+      ['data-hi-niveau="reprise"', 'data-hi-niveau="chantiers"', 'data-hi-niveau="postes"', 'Ancien complété', 'Valider DV356 OP20', 'Suite ouverte'].every(s => htmlRep.includes(s)), true);
+    const htmlCh = hierarchieHTML(m, { niveau: "chantiers", chantierId: "pj1", filtreChantier: "tous", recherche: "" });
+    ok("Lot 3 écran : Chantiers affiche le détail et l'accès direct aux postes rattachés",
+      ['data-hi-select-chantier="pj1"', 'data-hi-open-poste="' + pidAvant + '"', 'data-hi-filter-chantier="pj1"'].every(s => htmlCh.includes(s)), true);
+    const htmlPo = hierarchieHTML(m, { niveau: "postes", posteId: m.postes[1].posteId, filtrePoste: "tous", recherche: "" });
+    ok("Lot 3 écran : Postes ouvre un poste hors chantier sans passer par un chantier",
+      ['Hors chantier', 'Ouvrir le poste', 'data-hi-open-poste="' + m.postes[1].posteId + '"'].every(s => htmlPo.includes(s)), true);
+    const filPo = hierarchieContexteFil(m, { niveau: "postes", chantierId: "pj1", posteId: pidAvant });
+    ok("Lot 3 écran : fil d'Ariane hiérarchique Reprise → Chantier → Postes → Poste",
+      filPo.map(x => x.niveau), ["reprise", "chantiers", "postes", "postes"]);
   }
 
   /* ════════════════════════════════════════════════════════════════════════════════════

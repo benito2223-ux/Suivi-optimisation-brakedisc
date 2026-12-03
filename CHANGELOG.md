@@ -5,6 +5,10 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.180.0] — 2026-12-03 · Lot 3 — Restitution écran et navigation (Reprise / Chantiers / Postes)
+
+Vue hiérarchique dense et lisible `Reprise · Chantiers · Postes` (`#hierarchiePanel`, bouton `#repriseBtn` dans le rail et la barre mobile, raccourcis `Chantiers` et `Postes` dans `Outils`) branchée sur l'unique source de vérité `construireModeleHierarchie()`. Navigation directe vers chaque niveau (`ouvrirHierarchie`, `naviguerVersNiveauHierarchie`, fil d'Ariane cliquable, recherche transversale `Ctrl+K`) et ouverture directe de tout poste, scénario, essai ou onglet `Programmes CN` (`ouvrirPosteDirect`) sans passer par un chantier. Restitution du critère DV356 (« Ancien complété »), des incertitudes (« À compléter », « À clarifier » avec motif, « En cours »), des suites convenues et des filtres rapides (période, ligne, statut, texte). Rendu vérifié desktop (1400×850) et mobile (390×844) sans débordement horizontal ni erreur console. Harnais 1185 tests | 0 échec ×2 + Lot 3 écran 27/27 + mutations 2/2.
+
 ## [4.179.0] — 2026-12-03 · Lot 3 — Modèle et règles de hiérarchie
 
 Définit et teste le modèle canonique `Reprise → Chantiers → Postes` en lecture pure (`construireModeleHierarchie`, `resoudrePosteParId`, `resoudreChantiersDuPoste`, `resoudrePostesDuChantier`, `verifierInvariantsHierarchie`). Identifiants stables déterministes (`identifiantPoste`, `identifiantScenario`, `identifiantEssai`, `identifiantChantier`, `identifiantRepriseItem` et parseurs inverses) invariants au renommage. Compatibilité complète avec les `projets` existants, les arbres sans projet (parcours atelier direct au poste), les anciens essais pré-Lot 1, les tags morts ou doublons et l'aller-retour export/synchro. Comptages strictement dédupliqués sans double comptage sur les postes et essais partagés entre chantiers, distinction observation / saisie / confirmation (critère DV356 des anciens essais complétés récemment).

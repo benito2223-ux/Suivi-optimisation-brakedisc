@@ -466,6 +466,8 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
      avoir refermé l'écran en cours (les écrans restent exclusifs). */
   (function () {
     const OUTILS = [
+      { lib: "Chantiers", sous: "projets transversaux, postes et essais rattachés", f: () => window.ouvrirHierarchie && window.ouvrirHierarchie("chantiers") },
+      { lib: "Postes (accès direct)", sous: "conditions de coupe, essais et programmes CN par OP", f: () => window.ouvrirHierarchie && window.ouvrirHierarchie("postes") },
       { lib: "Économie de la ligne", sous: "ce que le coût par disque bon attend : arrêts, goulot, rebut", f: () => window.ouvrirEconomie && window.ouvrirEconomie() },
       { lib: "Carte atelier", sous: "chaque machine, son état, sa fiche", f: () => window.ouvrirCarte && window.ouvrirCarte() },
       { lib: "Livraisons", sous: "figer les gains du jour dans un document daté", f: () => {
@@ -712,6 +714,7 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
   })();
 
   const panelToButton = {
+    hierarchiePanel: "repriseBtn",
     accueilPanel: "accueilBtn",
     dashboardPanel: "accueilBtn",
     cartePanel: "accueilBtn",
@@ -742,6 +745,7 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
      la surface cliquée — en phase de capture, pour ne pas réécrire la
      logique de l'application. */
   const SURFACES_DU_BOUTON = {
+    repriseBtn: ["hierarchiePanel"],
     /* v4.122 acte II : fusion — le bouton unique possede les trois surfaces */
     accueilBtn: ["accueilPanel", "cartePanel", "dashboardPanel"],
     syntheseBtn: ["syntheseWrap"],
