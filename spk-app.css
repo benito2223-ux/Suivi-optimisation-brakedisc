@@ -5003,3 +5003,53 @@ html[data-mode="atelier"] .pg-ln-num { flex: 0 0 68px; font-size: 13.5px; }
 :root[data-theme='dark'] .pg-hl.is-cur { background: #fb923c; color: #09090b; }
 :root[data-theme='dark'] .pg-st-machine { color: #86efac; }
 :root[data-theme='dark'] .pg-st-corrections { color: #fcd34d; }
+
+/* v4.180.0 (Lot 3) — Vue hiérarchique Reprise / Chantiers / Postes dans la coque */
+#hierarchiePanel {
+  padding: 18px 22px 24px;
+}
+#hierarchiePanel .hi-head {
+  padding-right: 92px;
+}
+#hierarchiePanel .hi-tabs {
+  gap: 8px;
+}
+#hierarchiePanel .hi-tab {
+  min-height: 34px;
+}
+html[data-mode="atelier"] #hierarchiePanel .hi-tab,
+html[data-mode="atelier"] #hierarchiePanel .hi-seg-btn,
+html[data-mode="atelier"] #hierarchiePanel .hi-search,
+html[data-mode="atelier"] #hierarchiePanel .hi-select,
+html[data-mode="atelier"] #hierarchiePanel .hi-date-wrap input[type="date"],
+html[data-mode="atelier"] #hierarchiePanel button {
+  min-height: 56px;
+  font-size: 14.5px;
+}
+@media screen and (max-width: 900px) {
+  #hierarchiePanel {
+    padding: 14px 12px calc(18px + var(--spk-nav-h, 64px));
+  }
+  #hierarchiePanel .hi-head {
+    padding-right: 0;
+  }
+  #hierarchiePanel .hi-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  #hierarchiePanel .hi-tab {
+    flex: 1 0 auto;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  #hierarchiePanel .hi-controls {
+    gap: 6px;
+  }
+  #hierarchiePanel .hi-search {
+    flex: 1 1 100%;
+  }
+  #hierarchiePanel .hi-detail {
+    padding: 10px;
+  }
+}

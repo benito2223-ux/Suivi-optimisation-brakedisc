@@ -2704,6 +2704,21 @@ try {
     console.log((passe ? '  ok  ' : '  ECHEC ') + 'lot 3 hiérarchie Reprise→Chantiers→Postes : ' + (passe ? resume.replace(/^ok +/, '') : lignes.join(' ; ')));
   })();
 
+  /* ── v4.180.0 — LOT 3 : RESTITUTION ÉCRAN ET NAVIGATION (Reprise / Chantiers / Postes,
+     fil d'Ariane, accès direct Poste/Essai/CN, XSS, intégration coque) ── */
+  (function porteLot3Ecran4180(){
+    const cp = require('child_process');
+    const path = require('path');
+    const REPO = __REPO__;
+    let sortie = '', passe = false;
+    try { sortie = cp.execFileSync(process.execPath, [path.join(REPO, 'scripts', 'test_lot3_ecran.js')], { cwd: REPO, encoding: 'utf8', timeout: 30000 }); passe = true; }
+    catch (e) { sortie = (e.stdout || '') + (e.stderr || ''); }
+    const lignes = sortie.trim().split(/\\r?\\n/);
+    const resume = (lignes[lignes.length - 1] || '').trim();
+    if (!passe) r.echecs += 1;
+    console.log((passe ? '  ok  ' : '  ECHEC ') + 'lot 3 écran & navigation : ' + (passe ? resume.replace(/^ok +/, '') : lignes.join(' ; ')));
+  })();
+
   if (typeof (__DIAG__) !== 'undefined') (__DIAG__)(A);
 
   /* v4.80 — LE VERDICT FINAL TIENT COMPTE DES GARDE-FOUS.
