@@ -9,3 +9,12 @@ dist/
 
 # Cache Python compile (regenerable)
 __pycache__/
+
+# Programmes CN machine (contenu confidentiel Stellantis) : jamais versionnes
+Programmes/EMAG1 - 304x28/
+Programmes/EMAG1 356x26/
+Programmes/EMAG2 - DV356x26/
+Programmes/PCI 4 - DP268X12/
+# Archives de revue et staging de deploiement : locaux
+REVUE_*.zip
+.deploy_checkup/
