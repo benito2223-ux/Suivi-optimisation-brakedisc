@@ -51,7 +51,7 @@ Ce que je te demande :
 1. cette ventilation (30 min, aucun arrêt machine)
 2. au pupitre : vérifier que les programmes en machine contiennent bien ces lignes (soufflage commenté côté 1, coquille G95 côté 2), et ce que fait CR_BD_THICKNESS dans la macro
 
-Les recaps Excel poste par poste sont prêts des deux lignes, dis-moi si je te les pose.
+Les recaps Excel poste par poste sont en pièces jointes.
 
 Bonne journée,
 Benjamin
