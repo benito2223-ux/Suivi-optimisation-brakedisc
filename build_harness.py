@@ -1820,7 +1820,9 @@ try {
     if (html.indexOf('function marpossTol(') === -1) echecs.push('la tolérance Marposs a disparu');
     if (html.indexOf('data-marposs-field="tol"') === -1) echecs.push('le champ Tolérance Marposs a disparu');
     if (html.indexOf('class="marposs-file"') === -1) echecs.push('l import de fichier CSV a disparu');
-    if (html.indexOf('ces champs ne portent pas data-essai') === -1) echecs.push('Jour / Début / Fin ne retrouvent plus leur essai');
+    if (html.indexOf('const trouverEssaiMarposs = el =>') === -1 || html.indexOf('el.closest(".essai-card[data-essai-id]")') === -1) echecs.push('Jour / Début / Fin ne retrouvent plus leur essai');
+    if (html.indexOf('sc.essais.find(e => (e.marpossListe||[]).some(x => x.id === exId))') !== -1) echecs.push('Marposs recherche encore une extraction hors de son essai');
+    if (html.indexOf('btn.closest(".marposs-ex").querySelector(".marposs-paste")') === -1) echecs.push('Le collage ne lit plus sa propre zone');
     if (echecs.length) r.echecs += echecs.length;
     console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'lot 4.137.0 : Marposs — date, minuit, tolérance, CSV' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
   })();

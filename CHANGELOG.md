@@ -5,6 +5,14 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.180.1] — 2026-12-07 · Correctifs terrain Matis
+
+- Marposs : chaque action vise l'essai ET son extraction. Les anciens identifiants locaux `mj1` restent compatibles ; collage, CSV, dépôt, champs et vidage ne touchent plus l'essai voisin.
+- Jour : prérempli depuis la première journée datée à l'import si vide, choix manuel conservé ; édition date/heure sans reconstruction pendant la saisie des segments.
+- « Plus » et dépliage Marposs conservés par essai pendant les recalculs (état d'interface de session, sans synchro).
+- Le CSV original de Matis (3 759 relevés, 2/3 décembre 2026, heures avec `/`, décimales françaises) est déjà lu correctement : aucune réécriture du parseur ni des mesures.
+- Correctif équivalent appliqué séparément sur la base PROD 4.174.1 → 4.174.2. La refonte DEV n'est pas promue en PROD.
+
 ## [4.180.0] — 2026-12-03 · Lot 3 — Restitution écran et navigation (Reprise / Chantiers / Postes)
 
 Vue hiérarchique dense et lisible `Reprise · Chantiers · Postes` (`#hierarchiePanel`, bouton `#repriseBtn` dans le rail et la barre mobile, raccourcis `Chantiers` et `Postes` dans `Outils`) branchée sur l'unique source de vérité `construireModeleHierarchie()`. Navigation directe vers chaque niveau (`ouvrirHierarchie`, `naviguerVersNiveauHierarchie`, fil d'Ariane cliquable, recherche transversale `Ctrl+K`) et ouverture directe de tout poste, scénario, essai ou onglet `Programmes CN` (`ouvrirPosteDirect`) sans passer par un chantier. Restitution du critère DV356 (« Ancien complété »), des incertitudes (« À compléter », « À clarifier » avec motif, « En cours »), des suites convenues et des filtres rapides (période, ligne, statut, texte). Rendu vérifié desktop (1400×850) et mobile (390×844) sans débordement horizontal ni erreur console. Harnais 1185 tests | 0 échec ×2 + Lot 3 écran 27/27 + mutations 2/2.

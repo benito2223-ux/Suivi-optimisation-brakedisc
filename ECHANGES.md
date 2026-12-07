@@ -7923,3 +7923,11 @@ Création de `FICHE_COMPATIBILITE_JSON_4.174.1_4.180.0.md` pour Benjamin et Mati
 **Hygiene faite ce jour** : (1) journal ECHANGES 03-04/12 + email Matis commites (etaient en attente, commit 599cfa2) ; (2) .gitignore blinde : Programmes CN confidentiels (EMAG1 304x28 / EMAG1 356x26 / EMAG2 DV356x26 / PCI 4 DP268X12), REVUE_*.zip, .deploy_checkup/ ; (3) branche refonte-reprise-chantiers pousse sur origin (elle n existait QUE sur ce disque).
 **Reste avant prod** : porte de couture aCompleter ; migration SQL isolement serveur (Lot 0 recommandee, jamais appliquee - isolement DEV reste client-only, projet Supabase partage) ; Lots 4-5. Rappel acte : un export DEV ne doit JAMAIS revenir en PROD (fiche compatibilite 04/12).
 **PROD : rien (4.174.1). DEV : rien de re-deploye (4.180.0 servie, non modifiee).**
+
+### 07/12/2026 — Hermes — correctif Matis Marposs / Plus, PROD et DEV
+
+Cause reproduite : les extractions héritées `mj1` sont locales à chaque essai mais les handlers cherchaient le premier essai et le premier textarea de la fiche. CSV réel : 3 759 lignes valides, zéro ligne ignorée. Correction de tous les chemins (collage, fichier, dépôt, champs, vidage), date saisissable et préremplie si vide, jour manuel prioritaire, focus borné à l'essai, Plus et accordéon conservés en session. Aucun changement de format ni de données/cloud.
+
+PROD 4.174.2 depuis 58c0c93 (base reconstruite MD5 773f528cd98180da4a97ffcb3809dc22), DEV 4.180.1 depuis refonte-reprise-chantiers. Tests : 1096 / 1185 intégrés, zéro échec et garde-fous verts ; 27/27 contrôles navigateur sur chacune avec le CSV original. Paquets publics annexes sauvegardés et conservés octet pour octet : PROD 23 fichiers, DEV 21.
+
+Faits extérieurs : GO Benjamin explicite pour publier sur les deux domaines et pousser GitHub ; publication préparée, vérifications réseau consignées dans `Hermes Version/CORRECTIF_MATIS_2026-12-07.md` après l'acte.
