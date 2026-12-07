@@ -1,10 +1,10 @@
 > **28/11/2026 — LIRE `RECAP_AGENTS_2026-11-28.md` AVANT TOUT.** Ligne de production = branche `prod-163-hotfix` (worktree `.worktrees/prod163`), 4.163.1 en PROD et DEV. La 165 (`ux-rail`) est abandonnée : ne pas la déployer.
 
-| **Auteur** | *(libre)* |
-| **Pris le** | — |
-| **Écrit dans** | — |
-| **Version visée** | — |
-| **Sujet** | *Personne n'écrit dans `bilan_economique.html`. Dernier chantier : 4.174.1 déployée en DEV (`suivi-optimisation-projet.surge.sh`, 16/16 vérifiés) + migration SQL `programmes_cn_shards` appliquée sur `cxjfyaorkkxemjnollnj` ; PROD intacte (`4.172.1`).* |
+| **Auteur** | Hermes |
+| **Pris le** | 07/12/2026 |
+| **Écrit dans** | bilan_economique.html, spk-shell.js, service-worker.js, tests |
+| **Version visée** | 4.174.2 |
+| **Sujet** | Correctif Matis, base PROD reconstruite à l'identique (773f528c). GO Benjamin PROD/DEV/GitHub. |
 
 ---
 
