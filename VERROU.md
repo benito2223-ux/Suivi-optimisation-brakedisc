@@ -1,10 +1,10 @@
-> **28/11/2026 — LIRE `RECAP_AGENTS_2026-11-28.md` AVANT TOUT.** Ligne de production = branche `prod-163-hotfix` (worktree `.worktrees/prod163`), 4.163.1 en PROD et DEV. La 165 (`ux-rail`) est abandonnée : ne pas la déployer.
+> **07/12/2026 — Sources livrées :** PROD `hotfix-matis-4.174.2` (4.174.2), DEV `refonte-reprise-chantiers` (4.180.1). Hotfix séparés, pas de promotion de la refonte. Voir `Hermes Version/CORRECTIF_MATIS_2026-12-07.md`.
 
-| **Auteur** | Hermes |
-| **Pris le** | 07/12/2026 |
-| **Écrit dans** | bilan_economique.html, spk-shell.js, service-worker.js, tests |
-| **Version visée** | DEV 4.180.1 / PROD 4.174.2 |
-| **Sujet** | Correctif Matis : cible Marposs par essai, date, état Plus. GO PROD + DEV + GitHub explicite. |
+| **Auteur** | *(libre)* |
+| **Pris le** | — |
+| **Écrit dans** | — |
+| **Version visée** | — |
+| **Sujet** | Verrou libéré le 07/12/2026 : correctif Matis publié et vérifié sur PROD et DEV, 27/27 contrôles navigateur sur chaque URL ; aucun changement de données/cloud. |
 
 **03/12/2026 — Verrou libéré après le Lot 3 — recette et intégration DEV (4.180.0), build local `dist/` prêt (`md5 133b1539…`, 22/22 fichiers, `version.json` = `4.180.0`). 1185 tests | 0 échec ×2 + Lot 0 21/21 + Lot 1 141/141 + Lot 3 modèle 33/33 + Lot 3 écran & protections 35/35 + Checkup 33/33 + parcours DOM réels sur `dist/` (0 erreur console, 0 débordement). Aucun déploiement, aucun push, aucune écriture Supabase, PROD intouchée.**
 
