@@ -5,6 +5,10 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.174.2] — 2026-12-07 · Correctifs Matis Marposs et Plus
+
+Collage, CSV, dépôt, champs et vidage ciblés par essai puis extraction, compatibles avec les anciens identifiants locaux `mj1`. Jour prérempli si vide, choix manuel respecté par les calculs, saisie date/heure sans reconstruction intermédiaire et focus restitué dans le bon essai. État de session indépendant pour Plus et Marposs. CSV réel : 3 759 relevés déjà lisibles, parseur inchangé. Base PROD reconstruite à l'identique avant correction (MD5 `773f528cd98180da4a97ffcb3809dc22`), sans promotion de la refonte DEV.
+
 ## [4.174.1] — 2026-12-01 · Correctifs Onglet « Programmes » & synchro (revue GLM 5.4) · SeptFons-Dev
 
 Passe de correctifs sur `programmes-4.174.0` suite à la revue du commit `d13e2fc`. **Non déployé (DEV ni PROD), migration SQL non appliquée.**

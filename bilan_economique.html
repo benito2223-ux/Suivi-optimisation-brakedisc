@@ -10554,7 +10554,9 @@ function marpossFenetre(ex, serie){
   const jourMin = j => { const m = String(j||"").match(/(\d{4})-(\d{2})-(\d{2})/); return m ? Date.UTC(+m[1], +m[2]-1, +m[3]) / 60000 : null; };
   const dates = [...new Set(serie.filter(p => p.date).map(p => p.date))];
   if(!dates.length) return { debut: d, fin };
-  const cand = (jourMin(ex.jour) !== null ? [ex.jour] : []).concat(dates);
+  const choisi = jourMin(ex.jour);
+  if(choisi !== null) return { debut: choisi + d, fin: choisi + fin };
+  const cand = dates;
   let best = null, bestN = -1;
   cand.forEach(j => {
     const b = jourMin(j);
@@ -14366,7 +14368,9 @@ function focusSigne(){
       attrs.push("[" + a.name + '="' + String(a.value).replace(/[\\"]/g, "\\$&") + '"]');
   }
   if(!attrs.length) return null;
-  return { selecteur: el.tagName.toLowerCase() + attrs.join("") };
+  const carte = el.closest("#scenarioDetail .essai-card[data-essai-id]");
+  const cadre = carte ? '#scenarioDetail .essai-card[data-essai-id="' + CSS.escape(carte.getAttribute("data-essai-id")) + '"] ' : "";
+  return { selecteur: cadre + el.tagName.toLowerCase() + attrs.join("") };
 }
 function plagesSelection(el){
   try{ if(el && typeof el.selectionStart === "number") return [el.selectionStart, el.selectionEnd]; }catch(e){}
@@ -14377,10 +14381,17 @@ function restaurerFocusSigne(signe, sel){
     if(!signe || !signe.selecteur) return;
     if(document.activeElement && document.activeElement !== document.body
        && document.activeElement !== document.documentElement) return; // le focus a survecu : ne rien deranger
-    const el = document.querySelector(signe.selecteur);
-    if(!el) return;
-    el.focus({ preventScroll: true });
-    if(sel && typeof el.selectionStart === "number" && el.setSelectionRange) el.setSelectionRange(sel[0], sel[1]);
+    const appliquer = () => {
+      if(document.activeElement && document.activeElement !== document.body && document.activeElement !== document.documentElement) return;
+      const el = document.querySelector(signe.selecteur);
+      if(!el) return;
+      el.focus({ preventScroll: true });
+      if(sel && typeof el.selectionStart === "number" && el.setSelectionRange) el.setSelectionRange(sel[0], sel[1]);
+    };
+    appliquer();
+    // La coque restaure Plus après le rendu (MutationObserver), donc le champ peut
+    // encore être masqué au premier passage. Un seul nouvel essai, sans voler le focus.
+    if(document.activeElement === document.body) requestAnimationFrame(appliquer);
   }catch(e){}
 }
 
@@ -14509,17 +14520,27 @@ function attachDetailHandlers(sc){
   });
   // v4.12 — champs d'une extraction Marposs (jour/début/fin) : ciblés par extraction
   const trouverExtraction = (es, exId) => (es.marpossListe || []).find(x => x.id === exId);
+  // mj1 est un identifiant LOCAL à l'essai, y compris dans les anciens exports.
+  const trouverEssaiMarposs = el => {
+    const carte = el.closest(".essai-card[data-essai-id]");
+    return carte && sc.essais.find(e => e.id === carte.getAttribute("data-essai-id"));
+  };
   root.querySelectorAll('input[data-marposs-ex][data-marposs-field], select[data-marposs-ex][data-marposs-field]').forEach(inp => {
     inp.addEventListener("change", () => {
-      // l'essai se retrouve par l'identifiant de l'extraction : ces champs ne portent pas data-essai
-      // (v4.137 : avant, es restait indéfini et Jour / Début / Fin ne s'enregistraient pas)
       const exId = inp.getAttribute("data-marposs-ex");
-      const es = sc.essais.find(e => (e.marpossListe||[]).some(x => x.id === exId));
+      const es = trouverEssaiMarposs(inp);
       const ex = es && trouverExtraction(es, exId);
       if(!ex) return;
+      // Le clavier date émet aussi change pendant la saisie des segments (année 0002…).
+      // Ne pas reconstruire le champ sous les doigts ; calculer à sa sortie seulement.
+      if(!inp.validity.valid) return;
       ex[inp.getAttribute("data-marposs-field")] = inp.value;
       toucherEssai(es);
-      saveData(); render();
+      saveData();
+      if(inp.type !== "date" && inp.type !== "time") renderApresClic();
+    });
+    if(inp.type === "date" || inp.type === "time") inp.addEventListener("blur", () => {
+      if(inp.validity.valid) renderApresClic();
     });
   });
   // case « inclure les graphes Marposs au rapport » : un seul drapeau pour tout l'essai
@@ -14617,38 +14638,42 @@ function attachDetailHandlers(sc){
   });
   /* v4.137 — un seul chemin d'import : le collage, le fichier CSV et le dépôt sur la zone
      de texte passent tous par importerMarposs() */
-  const importerMarposs = (exId, texte) => {
-    const es = sc.essais.find(e => (e.marpossListe||[]).some(x => x.id === exId));
+  const importerMarposs = (el, texte) => {
+    const exId = el.getAttribute("data-marposs-ex");
+    const es = trouverEssaiMarposs(el);
     if(!es) return;
     const { rows, ignorees } = parseMarpossPaste(texte);
     if(!rows.length){ dialogueAlerte("Aucune ligne valide reconnue (attendu : date et heure, puis la valeur, séparées par une tabulation ou un point-virgule).", "Import non reconnu"); return; }
     const ex = trouverExtraction(es, exId);
+    if(!ex) return;
     ex.releves = rows;
+    // Repère de départ : la première journée datée ; ne pas écraser un choix manuel.
+    if(!ex.jour) ex.jour = rows.find(r => r.date)?.date || "";
     toucherEssai(es);
     saveData(); render();
     const jours = new Set(rows.filter(r => r.date).map(r => r.date)).size;
     dialogueAlerte(rows.length + " relevé(s) importé(s)" + (jours ? " sur " + jours + " jour(s)" : " (sans date : heure seule)") + (ignorees ? ", " + ignorees + " ligne(s) ignorée(s) (non reconnue(s))." : "."), "Relevés Marposs importés");
   };
-  const lireFichierMarposs = (exId, fichier) => {
+  const lireFichierMarposs = (el, fichier) => {
     if(!fichier) return;
     if(/\.xlsx?$/i.test(fichier.name)){
       dialogueAlerte("Les fichiers Excel (.xlsx) ne sont pas lus directement. Dans Excel : Fichier → Enregistrer sous → CSV, puis importez ce CSV ; ou copiez les deux colonnes et collez-les dans la zone de texte.", "Fichier Excel");
       return;
     }
     const fr = new FileReader();
-    fr.onload = () => importerMarposs(exId, String(fr.result || ""));
+    fr.onload = () => importerMarposs(el, String(fr.result || ""));
     fr.onerror = () => dialogueAlerte("Lecture du fichier impossible.", "Import Marposs");
     fr.readAsText(fichier);
   };
   root.querySelectorAll(".marposs-import").forEach(btn => {
     btn.addEventListener("click", () => {
       const exId = btn.getAttribute("data-marposs-ex");
-      const ta = root.querySelector(`.marposs-paste[data-marposs-ex="${exId}"]`);
-      if(ta) importerMarposs(exId, ta.value);
+      const ta = btn.closest(".marposs-ex").querySelector(".marposs-paste");
+      if(ta) importerMarposs(btn, ta.value);
     });
   });
   root.querySelectorAll("input.marposs-file").forEach(inp => {
-    inp.addEventListener("change", () => { lireFichierMarposs(inp.getAttribute("data-marposs-ex"), inp.files && inp.files[0]); inp.value = ""; });
+    inp.addEventListener("change", () => { lireFichierMarposs(inp, inp.files && inp.files[0]); inp.value = ""; });
   });
   root.querySelectorAll("textarea.marposs-paste").forEach(ta => {
     ta.addEventListener("dragover", ev => { ev.preventDefault(); });
@@ -14656,14 +14681,14 @@ function attachDetailHandlers(sc){
       const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
       if(!f) return;
       ev.preventDefault();
-      lireFichierMarposs(ta.getAttribute("data-marposs-ex"), f);
+      lireFichierMarposs(ta, f);
     });
   });
   root.querySelectorAll(".marposs-clear").forEach(btn => {
     btn.addEventListener("click", () => {
       const exId = btn.getAttribute("data-marposs-ex");
-      const es = sc.essais.find(e => (e.marpossListe||[]).some(x => x.id === exId));
-      const ex = es && (es.marpossListe||[]).find(x => x.id === exId);
+      const es = trouverEssaiMarposs(btn);
+      const ex = es && trouverExtraction(es, exId);
       if(!ex) return;
       dialogueConfirmer("Vider les " + (ex.releves||[]).length + " relevé(s) de cette extraction ?", { titre: "Vider les relevés ?", danger: true, okLabel: "Vider" }).then(ok => {
         if(!ok) return;
@@ -16898,6 +16923,11 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.174.2", date:"07/12/2026", points:[
+    "<b>Marposs vise le bon essai.</b> Coller ou importer les colonnes ne lit plus la zone d'un autre essai. Les dates, heures, tolérances et le vidage restent sur l'extraction choisie.",
+    "<b>Le jour se préremplit à l'import</b> s'il est vide et reste modifiable. Le jour choisi est respecté dans les calculs, et la saisie ne coupe plus le clavier.",
+    "<b>Le menu Plus reste ouvert</b> après une saisie, ainsi que le bloc Marposs. Chaque essai garde son propre état pendant la session."
+  ]},
   { version:"4.174.1", date:"01/12/2026", points:[
     "<b>Correctifs Onglet « Programmes » &amp; synchro</b> : fusion par union des listes de programmes et de scénarios lors d'ajouts parallèles, protection des types de shards inconnus, réparation automatique après conflit (statut/dates et unicité « en machine »), renumérotation des versions concurrentes et historique multi-périodes « en machine ».",
     "<b>Fiabilité &amp; ergonomie</b> : confirmation renforcée sur 🗑 (sans faux déclenchement de la garde de synchro), confirmation avant suppression d'une note, refus binaire par signature (%PDF-, ZIP, PNG, JPEG) et type MIME, date locale pour l'équipe de nuit, libellé distinct quand un essai n'a pas de date, Mode Atelier préservé dans le lecteur et barre à 4 onglets adaptée aux écrans 360 px."
@@ -17960,7 +17990,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.174.1";
+const TOOL_VERSION = "4.174.2";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */

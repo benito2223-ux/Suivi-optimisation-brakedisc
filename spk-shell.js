@@ -534,6 +534,9 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
      précisions (durée de vie, €/arête, temps de cycle) rejoignent l'onglet Composition ;
      les phrases sous les chiffres deviennent l'infobulle de leur tuile. Un essai ouvert
      garde « + Ajouter un prélèvement » et son tableau ; le reste est derrière « ⋯ Plus ». */
+  // État d'interface par essai, hors données métier et hors synchro.
+  const essaisPlusOuverts = new Set();
+  const marpossDeplies = new Map();
   function epurerFiche() {
     const sc = document.querySelector("#scenarioDetail > .scenario");
     if (!sc || sc.dataset.epure) return;
@@ -567,14 +570,28 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
       if (body.querySelector(".spk-essai-plus")) return;
       const add = body.querySelector(".prel-add");
       if (!add) return;
+      const carte = body.closest(".essai-card");
+      const champ = body.querySelector("[data-id]");
+      const cle = (champ ? champ.getAttribute("data-id") : "") + "|" + carte.getAttribute("data-essai-id");
+      body.classList.toggle("spk-plus", essaisPlusOuverts.has(cle));
+      const marposs = body.querySelector(".marposs-block");
+      if (marposs) {
+        if (marpossDeplies.has(cle)) marposs.open = marpossDeplies.get(cle);
+        marposs.addEventListener("toggle", () => {
+          if (marposs.isConnected) marpossDeplies.set(cle, marposs.open);
+        });
+      }
       const b = document.createElement("button");
       b.type = "button";
       b.className = "ghost spk-essai-plus";
-      b.textContent = "⋯ Plus";
+      b.textContent = essaisPlusOuverts.has(cle) ? "Moins" : "⋯ Plus";
+      b.setAttribute("aria-expanded", essaisPlusOuverts.has(cle) ? "true" : "false");
       b.title = "Mode gants, comparer, rapport, photos, Marposs, contexte";
       b.addEventListener("click", () => {
         const on = body.classList.toggle("spk-plus");
+        if (on) essaisPlusOuverts.add(cle); else essaisPlusOuverts.delete(cle);
         b.textContent = on ? "Moins" : "⋯ Plus";
+        b.setAttribute("aria-expanded", on ? "true" : "false");
       });
       add.after(b);
     });
