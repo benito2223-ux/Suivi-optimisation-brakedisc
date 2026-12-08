@@ -5,6 +5,20 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.183.0] — 2026-12-08 · La Boîte à Fernand — onglet nomenclatures & recherche bidirectionnelle
+
+Nouvelle fonctionnalité (v1a frugale, GO conditionnel Timon), décidée par Benjamin le 08/12/2026 et livrée en **DEV uniquement** (`suivi-optimisation-projet.surge.sh`). Extension de l'existant : onglet du `#cataloguePanel` + palette Ctrl+K + tuiles Carte Atelier — **aucune nouvelle surface**.
+
+### Ajouté — Nomenclature outil ↔ pièces détachées
+- **Clé d'état `nomenclature` de premier niveau** (`articles[]`, `outils[]` avec `logements[]` et `composants[]`), **isolée du tableau `catalogue`** (plaquettes, intouché) : `id` immuable (`uid("art")/uid("nlo")/uid("nco")`) comme clé primaire, `refFournisseur`/`mabec`/`aliases[]` champs indexés, `articleId` comme clé étrangère ; `variante` (alternatives), `groupe` (sous-ensembles), `qte` obligatoire (défaut 1), `machine` identifiant libre.
+- **Trois fonctions pures** (`nomenclatureRechercherArticle`, `nomenclatureRechercherOutil`, `nomenclatureIndexRecherche`) : MABEC → montages, ref fournisseur → article, outil/porteur → fiche complète, avec **forme compacte alphanumérique** (Z 000 546 266, Z000546 266 et Z000546266 matchent le même article) et recherche par libellé pour les pièces sans ref.
+- **UI v1a** : onglet « Boîte à Fernand » dans le panneau Catalogue (vue outils par machine, logements repliés, recherche en tête, saisie MABEC avec datalist plaquettes, validation 1 clic `a_verifier → validee` avec `verifieLe` + `verifiePar`, attache manuelle de plan via la mécanique `§pj§` au porteur, états vides d'une ligne, couleurs sémantiques orange/vert) ; fusion dans `construireIndexRecherche()` (une entrée par ARTICLE et par OUTIL, type `nomenclature-article`/`nomenclature-outil`) ; bouton « 🧰 Nomenclature » sur les tuiles machine de la Carte quand la ligne porte une nomenclature (zéro donnée fictive).
+- **Cloud & voyage des données** : `"nomenclature"` ajoutée à `SY_CLES_PARTAGEES` (13 clés, shard `k:nomenclature`), portée par `payloadSuivi`, `construirePayloadExport`, `loadAll`, `migrerArbre`, `syAppliquerEtat` et `appliquerImport` (fusion par id, l'entrant gagne sur conflit de contenu, le statut d'une entrée connue n'est jamais touché par un import).
+- **Import JSON/CSV dédié dans l'onglet** : format = la structure §1 (le seed des ~8 outils validés par Benjamin) et colonnes fixes `machine, outil, refPorteur, logement, role, refFournisseur, mabec, qte, libelle` ; **tout `data:`/base64 est refusé** (les plans passent par « attacher un plan »), toute entrée importée naît `a_verifier`, ré-import idempotent par ids stables.
+
+### Tests
+- Suite intégrée étendue (formes compactes, bidirectionnalité avec fixture complète — article monté sur 2 outils + article sans ref trouvé par libellé —, statuts tracés, import JSON/CSV, isolement du `catalogue`, 13 clés) ; **6 portes harnais P1–P6** (catalogue intouché, shard cloud deux branches, match compact Ctrl+K, statut par défaut + traçabilité, bidirectionnalité pure, aucun base64) contre-regardées en série avec restauration vérifiée au md5.
+
 ## [4.182.0] — 2026-12-08 · Lot 5 — Navigation simplifiée, bilans cohérents & hors-ligne
 
 Cinquième et dernier incrément de la refonte progressive sur `refonte-reprise-chantiers`, livré en **DEV uniquement** (`https://suivi-optimisation-projet.surge.sh/`, MD5 `bilan_economique.html` `30CDA36038E5…`, 12/12 fichiers HTTP 200 vérifiés, 6/6 sensibles en 404 ; **PROD intacte en `4.174.2`**).

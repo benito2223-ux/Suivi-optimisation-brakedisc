@@ -60,7 +60,7 @@ API = ("get TOOL_VERSION(){return TOOL_VERSION;}, normalizeLigne, normalizeRefer
 
        "_matisFeuille, "
 
-       "getActiveLigne, preparerImportDepuis, axesActifs, reattribuerEssai, opContenantScenario, brancheDeScenario, destinationsEssai, remapperLogementsEssai, normeCleLogement, etatCodification, articlesScenario, codificationScenario, badgeCodifScenario, dossierVisite, dateIsoMax, joursDepuis, decompositionLeviers, planPrioritesData, plaquettesCommunes, simulCSV, catalogueSeed, catalogueAppliquer, catalogueCSV, catalogueDepuisCSV, planLignes, catalogueSuggestion, catalogueParIso, suggestionDepuisArbre, valeurModale, appliquerSuggestionCatalogue, conso2025DepuisFeuille, normalizeConso2025, conso2025SectionsActives, conso2025Somme, planCoutCible, get conso2025(){return conso2025}, set conso2025(v){conso2025=v}, get conso2025SectionsOn(){return conso2025SectionsOn}, set conso2025SectionsOn(v){conso2025SectionsOn=v}, get planSource(){return planSource}, set planSource(v){planSource=v}, get plan(){return plan}, set plan(v){plan=v}, get lignes(){return lignes}, set lignes(v){lignes=v}, "
+       "getActiveLigne, preparerImportDepuis, axesActifs, reattribuerEssai, opContenantScenario, brancheDeScenario, destinationsEssai, remapperLogementsEssai, normeCleLogement, etatCodification, articlesScenario, codificationScenario, badgeCodifScenario, dossierVisite, dateIsoMax, joursDepuis, decompositionLeviers, planPrioritesData, plaquettesCommunes, simulCSV, catalogueSeed, catalogueAppliquer, catalogueCSV, catalogueDepuisCSV, planLignes, catalogueSuggestion, catalogueParIso, suggestionDepuisArbre, valeurModale, appliquerSuggestionCatalogue, conso2025DepuisFeuille, normalizeConso2025, conso2025SectionsActives, conso2025Somme, planCoutCible, nomenclatureRechercherArticle, nomenclatureRechercherOutil, nomenclatureIndexRecherche, normaliserNomenclature, get nomenclature(){return nomenclature}, set nomenclature(v){nomenclature=v}, get conso2025(){return conso2025}, set conso2025(v){conso2025=v}, get conso2025SectionsOn(){return conso2025SectionsOn}, set conso2025SectionsOn(v){conso2025SectionsOn=v}, get planSource(){return planSource}, set planSource(v){planSource=v}, get plan(){return plan}, set plan(v){plan=v}, get lignes(){return lignes}, set lignes(v){lignes=v}, "
 
        "get projets(){return projets}, set projets(v){projets=v}, "
 
@@ -2748,6 +2748,186 @@ try {
     const resume = (lignes[lignes.length - 1] || '').trim();
     if (!passe) r.echecs += 1;
     console.log((passe ? '  ok  ' : '  ECHEC ') + 'lot 5 navigation & bilans : ' + (passe ? resume.replace(/^ok +/, '') : lignes.join(' ; ')));
+  })();
+
+  /* ── v4.183.0 — LES SIX PORTES « LA BOÎTE À FERNAND » (P1–P6) ─────────────
+     Chaque porte lit le FICHIER DE DÉPLOIEMENT (bilan_economique.html du cwd =
+     la copie dist/), en extrait les fonctions pures et les rejoue dans un
+     contexte vm isolé — aucune assertion sur le seul source : les fonctions
+     sont réellement exécutées. Contre-regards en série sur la copie de Temp,
+     restauration vérifiée au md5. */
+  (function boiteP1CatalogueIntact(){
+    const fs = require('fs'), vm = require('vm');
+    const echecs = [];
+    let html = '';
+    try { html = fs.readFileSync('bilan_economique.html', 'utf8'); } catch(e) { echecs.push('fichier de déploiement introuvable (cwd)'); }
+    if (html) {
+      const fn = (nom) => { const i = html.indexOf('function ' + nom + '('); if (i < 0) return null; const j = html.indexOf(String.fromCharCode(10) + '}', i); return j < 0 ? null : html.slice(i, j + 2); };
+      const nac = fn('normalizeArticleCat');
+      if (!nac) echecs.push('normalizeArticleCat introuvable dans le livré');
+      else {
+        const ctx = vm.createContext({});
+        vm.runInContext(nac, ctx);
+        const a = vm.runInContext('JSON.stringify(Object.keys(normalizeArticleCat({})).sort())', ctx);
+        const attendus = JSON.stringify(["aretes","codificationDemandeeLe","codifieLe","ddv","iso","libelle","mabec","prix"]);
+        if (a !== attendus) echecs.push('la liste des champs écrits sur les entrées catalogue a changé : ' + a);
+      }
+      const corps = fn('nomenclatureImporterJSON') || '';
+      if (!corps) echecs.push('nomenclatureImporterJSON introuvable dans le livré');
+      else {
+        const ctx2 = vm.createContext({});
+        vm.runInContext(corps + String.fromCharCode(10) + fn('nomenclatureChercherBlob') + String.fromCharCode(10) + fn('nomenclatureForceVerifier') + String.fromCharCode(10) + fn('normaliserNomenclature') + String.fromCharCode(10) + fn('nomenclatureFusionner') + String.fromCharCode(10) + fn('pjEstRef') + String.fromCharCode(10) + 'var PJ_PREFIXE = "§pj§"; var uid = function(p){return p+"t";}; var nomenclature = {articles:[],outils:[]}; var catalogue = [];', ctx2);
+        const r = vm.runInContext('JSON.stringify(nomenclatureImporterJSON(JSON.stringify({articles:[],outils:[{id:"s1",machine:"EMAG",outil:"T541",refPorteur:"Z",logements:[{id:"l1",nom:"D1",composants:[]}]}]})))', ctx2);
+        const cat = vm.runInContext('JSON.stringify(catalogue)', ctx2);
+        if (!JSON.parse(r).ok) echecs.push('l\u2019import seed refusé : ' + r);
+        if (cat !== '[]') echecs.push('l\u2019import nomenclature a écrit dans le tableau catalogue : ' + cat);
+      }
+    }
+    if (echecs.length) r.echecs += echecs.length;
+    console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'P1 catalogue intouché : liste des champs catalogue inchangée, aucun import nomenclature n\u2019écrit dans catalogue' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
+  })();
+
+  (function boiteP2ShardCloud(){
+    const fs = require('fs'), vm = require('vm');
+    const echecs = [];
+    let html = '';
+    try { html = fs.readFileSync('bilan_economique.html', 'utf8'); } catch(e) { echecs.push('fichier de déploiement introuvable (cwd)'); }
+    if (html) {
+      const iCles = html.indexOf('const SY_CLES_PARTAGEES');
+      if (iCles < 0) echecs.push('SY_CLES_PARTAGEES introuvable');
+      else {
+        const fin = html.indexOf(']', iCles);
+        const ligne = html.slice(iCles, fin);
+        if (ligne.indexOf('"nomenclature"') === -1) echecs.push('la clé "nomenclature" a quitté SY_CLES_PARTAGEES');
+        if (html.slice(iCles, fin).split(',').length - 1 < 12) echecs.push('SY_CLES_PARTAGEES porte moins de 13 clés');
+      }
+      const iExp = html.indexOf('async function construirePayloadExport');
+      const iFinExp = html.indexOf(String.fromCharCode(10) + 'async function exportData', iExp);
+      if (iExp < 0 || iFinExp < 0 || html.slice(iExp, iFinExp).indexOf('nomenclature:') === -1) echecs.push('construirePayloadExport ne porte plus la nomenclature');
+      if (html.indexOf('function payloadSuivi') < 0 || html.slice(html.indexOf('function payloadSuivi'), html.indexOf('function payloadSuivi') + 2000).indexOf('nomenclature') === -1) echecs.push('payloadSuivi ne porte plus la nomenclature');
+      const fn = (nom) => { const i = html.indexOf('function ' + nom + '('); if (i < 0) return null; const j = html.indexOf(String.fromCharCode(10) + '}', i); return j < 0 ? null : html.slice(i, j + 2); };
+      const nn = fn('normaliserNomenclature');
+      if (!nn) echecs.push('normaliserNomenclature introuvable dans le livré');
+      else {
+        const ctx = vm.createContext({});
+        vm.runInContext(nn + ' var uid = function(p){return p+"t";};', ctx);
+        const vide = vm.runInContext('JSON.stringify(normaliserNomenclature(undefined))', ctx);
+        if (vide !== JSON.stringify({articles:[],outils:[]})) echecs.push('la branche normale (état sans la clé) ne charge pas proprement : ' + vide);
+        const rempli = vm.runInContext('JSON.stringify(normaliserNomenclature({outils:[{id:"o1"}]}).outils[0].statut)', ctx);
+        if (rempli !== '"a_verifier"') echecs.push('une entrée ne naît plus a_verifier : ' + rempli);
+      }
+    }
+    if (echecs.length) r.echecs += echecs.length;
+    console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'P2 shard cloud : nomenclature dans SY_CLES_PARTAGEES (13 clés) et dans l\u2019export ; état sans la clé chargé proprement' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
+  })();
+
+  (function boiteP3MatchCompact(){
+    const fs = require('fs'), vm = require('vm');
+    const echecs = [];
+    let html = '';
+    try { html = fs.readFileSync('bilan_economique.html', 'utf8'); } catch(e) { echecs.push('fichier de déploiement introuvable (cwd)'); }
+    if (html) {
+      const fn = (nom) => { const i = html.indexOf('function ' + nom + '('); if (i < 0) return null; const j = html.indexOf(String.fromCharCode(10) + '}', i); return j < 0 ? null : html.slice(i, j + 2); };
+      let code = '';
+      ['normaliserRecherche','motsRecherche','nomenclatureCompacte','nomenclatureFormes','nomenclatureChainesArticle','nomenclatureChainesOutil','nomenclatureMatch','normaliserNomenclature','nomenclatureMontagesDeArticle','nomenclatureRechercherArticle','nomenclatureRechercherOutil','nomenclatureIndexRecherche','construireIndexRecherche','filtrerIndexRecherche'].forEach(n => {
+        const f = fn(n);
+        if (f) code += f + String.fromCharCode(10);
+        else echecs.push('fonction introuvable dans le livré : ' + n);
+      });
+      if (!echecs.length) {
+        const ctx = vm.createContext({});
+        vm.runInContext(code + ' var uid = function(p){return p+"t";}; var auteurNom = "harnais"; var nomenclature = {articles:[{id:"a1",refFournisseur:"Z 000 546 266",mabec:"IM02 999 001",aliases:[],type:"",libelle:"Cartouche ébauche",prix:""}],outils:[]};', ctx);
+        const trouves = vm.runInContext('["Z 000 546 266","Z000546 266","Z000546266"].map(function(q){ var it = filtrerIndexRecherche(construireIndexRecherche([],[]), q).filter(function(i){return i.type==="nomenclature-article";})[0]; return it ? it.label : null; })', ctx);
+        if (trouves.some(x => x !== "Cartouche ébauche")) echecs.push('les trois écritures ne remontent pas le même article : ' + JSON.stringify(trouves));
+        const lisible = vm.runInContext('filtrerIndexRecherche(construireIndexRecherche([],[]), "cartouche").filter(function(i){return i.type==="nomenclature-article";}).length', ctx);
+        if (lisible < 1) echecs.push('la recherche lisible est cassée');
+      }
+    }
+    if (echecs.length) r.echecs += echecs.length;
+    console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'P3 match compact Ctrl+K : Z 000 546 266 / Z000546 266 / Z000546266 = même article, la forme compacte vit dans l\u2019index' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
+  })();
+
+  (function boiteP4StatutTrace(){
+    const fs = require('fs'), vm = require('vm');
+    const echecs = [];
+    let html = '';
+    try { html = fs.readFileSync('bilan_economique.html', 'utf8'); } catch(e) { echecs.push('fichier de déploiement introuvable (cwd)'); }
+    if (html) {
+      const fn = (nom) => { const i = html.indexOf('function ' + nom + '('); if (i < 0) return null; const j = html.indexOf(String.fromCharCode(10) + '}', i); return j < 0 ? null : html.slice(i, j + 2); };
+      let code = '';
+      ['normaliserNomenclature','nomenclatureTrouverComposant','nomenclatureValiderOutil','nomenclatureValiderLogement','nomenclatureValiderComposant'].forEach(n => {
+        const f = fn(n); if (f) code += f + String.fromCharCode(10); else echecs.push('fonction introuvable : ' + n);
+      });
+      if (!echecs.length) {
+        const ctx = vm.createContext({});
+        vm.runInContext(code + ' var uid = function(p){return p+"t";}; var auteurNom = "harnais"; var nomenclature = normaliserNomenclature({outils:[{id:"o1",machine:"EMAG",outil:"T511",logements:[{id:"l1",nom:"D1",composants:[{id:"c1",articleId:"",role:"",qte:1}]}]}]});', ctx);
+        const trace = vm.runInContext('(function(){ nomenclatureValiderOutil("o1"); nomenclatureValiderComposant("c1"); var o = nomenclature.outils[0], c = nomenclature.outils[0].logements[0].composants[0]; return JSON.stringify({os:o.statut, ol:o.verifieLe, op:o.verifiePar, cs:c.statut, cl:c.verifieLe, cp:c.verifiePar, revalide:nomenclatureValiderOutil("o1")}); })()', ctx);
+        const t = JSON.parse(trace);
+        if (t.os !== "validee" || t.cs !== "validee") echecs.push('la validation ne pose pas le statut');
+        if (!t.ol || isNaN(Date.parse(t.ol)) || !t.cl || isNaN(Date.parse(t.cl))) echecs.push('la validation n\u2019écrit pas verifieLe (ISO) : ' + t.ol + ' / ' + t.cl);
+        if (!t.op || !t.cp) echecs.push('la validation n\u2019écrit pas verifiePar');
+        if (t.revalide !== false) echecs.push('revalider une entrée déjà validée renvoie vrai (pas idempotent)');
+      }
+      if (html.indexOf('nomenclatureValiderTout') !== -1 || html.indexOf('boiteToutValider') !== -1) echecs.push('un chemin de validation en masse est apparu');
+    }
+    if (echecs.length) r.echecs += echecs.length;
+    console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'P4 statut + traçabilité : naissance a_verifier, verifieLe ISO + verifiePar écrits, pas de validation en masse' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
+  })();
+
+  (function boiteP5Bidirectionnel(){
+    const fs = require('fs'), vm = require('vm');
+    const echecs = [];
+    let html = '';
+    try { html = fs.readFileSync('bilan_economique.html', 'utf8'); } catch(e) { echecs.push('fichier de déploiement introuvable (cwd)'); }
+    if (html) {
+      const fn = (nom) => { const i = html.indexOf('function ' + nom + '('); if (i < 0) return null; const j = html.indexOf(String.fromCharCode(10) + '}', i); return j < 0 ? null : html.slice(i, j + 2); };
+      let code = '';
+      ['normaliserRecherche','motsRecherche','nomenclatureCompacte','nomenclatureFormes','nomenclatureChainesArticle','nomenclatureChainesOutil','nomenclatureMatch','normaliserNomenclature','nomenclatureMontagesDeArticle','nomenclatureRechercherArticle','nomenclatureRechercherOutil'].forEach(n => {
+        const f = fn(n); if (f) code += f + String.fromCharCode(10); else echecs.push('fonction introuvable : ' + n);
+      });
+      if (!echecs.length) {
+        /* FIXTURE COMPLÈTE : un article monté sur DEUX outils + un article SANS ref ni MABEC */
+        const ctx = vm.createContext({});
+        vm.runInContext(code + ' var uid = function(p){return p+"t";}; var nomenclature = normaliserNomenclature({articles:[{id:"a1",refFournisseur:"Z000546266",mabec:"IM02 999 001",libelle:"Cartouche ébauche"},{id:"a2",libelle:"Crochet LARGE"}],outils:[{id:"o1",machine:"EMAG",outil:"T511",refPorteur:"Z000546844",logements:[{id:"l1",nom:"D1",composants:[{id:"c1",articleId:"a1",role:"",qte:2}]},{id:"l1b",nom:"D2",composants:[{id:"c2",articleId:"a2",role:"",qte:1}]}]},{id:"o2",machine:"EMAG",outil:"T513",refPorteur:"Z000544226",porteurAlias:["T413"],logements:[{id:"l2",nom:"D2",composants:[{id:"c3",articleId:"a1",role:"",qte:1}]}]}]});', ctx);
+        const dir1 = vm.runInContext('nomenclatureRechercherArticle("IM02 999 001").length === 1 && nomenclatureRechercherArticle("IM02 999 001")[0].montages.length === 2', ctx);
+        if (!dir1) echecs.push('sens 1 cassé : MABEC → montages');
+        const dir2 = vm.runInContext('nomenclatureRechercherArticle("Z000546266").length === 1 && nomenclatureRechercherArticle("Z 000 546 266").length === 1', ctx);
+        if (!dir2) echecs.push('sens 2 cassé : ref fournisseur → article (y compris espacée)');
+        const dir3 = vm.runInContext('nomenclatureRechercherOutil("T513").length === 1 && nomenclatureRechercherOutil("T413").length === 1 && nomenclatureRechercherOutil("T511")[0].logements.length === 2', ctx);
+        if (!dir3) echecs.push('sens 3 cassé : outil/porteur → fiche nomenclature');
+        const dir4 = vm.runInContext('nomenclatureRechercherArticle("Crochet LARGE").length === 1 && nomenclatureRechercherArticle("crochet large")[0].article.id === "a2"', ctx);
+        if (!dir4) echecs.push('sens 4 cassé : article sans ref ni MABEC introuvable par libellé');
+      }
+    }
+    if (echecs.length) r.echecs += echecs.length;
+    console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'P5 bidirectionnalité pure : MABEC → montages, ref → article, outil/porteur → nomenclature, libellé sans ref' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
+  })();
+
+  (function boiteP6AucunBase64(){
+    const fs = require('fs'), vm = require('vm');
+    const echecs = [];
+    let html = '';
+    try { html = fs.readFileSync('bilan_economique.html', 'utf8'); } catch(e) { echecs.push('fichier de déploiement introuvable (cwd)'); }
+    if (html) {
+      const fn = (nom) => { const i = html.indexOf('function ' + nom + '('); if (i < 0) return null; const j = html.indexOf(String.fromCharCode(10) + '}', i); return j < 0 ? null : html.slice(i, j + 2); };
+      let code = '';
+      ['pjEstRef','normaliserNomenclature','nomenclatureChercherBlob','nomenclatureForceVerifier','nomenclatureFusionner','nomenclatureImporterJSON'].forEach(n => {
+        const f = fn(n); if (f) code += f + String.fromCharCode(10); else echecs.push('fonction introuvable : ' + n);
+      });
+      if (!echecs.length) {
+        const ctx = vm.createContext({});
+        vm.runInContext(code + ' var PJ_PREFIXE = "§pj§"; var uid = function(p){return p+"t";}; var nomenclature = {articles:[],outils:[]};', ctx);
+        const refuse = vm.runInContext('nomenclatureImporterJSON(JSON.stringify({articles:[],outils:[{id:"b1",machine:"EMAG",outil:"X",planPj:"data:image/png;base64,AAAA"}]}))', ctx);
+        if (refuse && refuse.ok !== false) echecs.push('un dataUrl dans la structure est ACCEPTÉ : ' + JSON.stringify(refuse));
+        const accepte = vm.runInContext('nomenclatureImporterJSON(JSON.stringify({articles:[],outils:[{id:"b2",machine:"EMAG",outil:"X",planPj:"§pj§abc123"}]}))', ctx);
+        if (!accepte || accepte.ok !== true) echecs.push('une référence §pj§<sha> est REFUSÉE : ' + JSON.stringify(accepte));
+        const vide = vm.runInContext('nomenclatureImporterJSON(JSON.stringify({articles:[],outils:[{id:"b3",machine:"PCI",outil:"T6401",planPj:""}]}))', ctx);
+        if (!vide || vide.ok !== true) echecs.push('un plan vide est refusé');
+        if (vm.runInContext('nomenclatureChercherBlob({a:{b:{c:"data:text/plain;base64,QUJD"}}})', ctx) === null) echecs.push('nomenclatureChercherBlob ne voit plus les data: imbriqués');
+      }
+    }
+    if (echecs.length) r.echecs += echecs.length;
+    console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'P6 aucun base64 : export/import refusent un dataUrl, acceptent §pj§<sha> et plan vide, détection récursive' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
   })();
 
   if (typeof (__DIAG__) !== 'undefined') (__DIAG__)(A);

@@ -1007,6 +1007,30 @@ tr.cat-prov td.mono, tr.cat-prov .cell.ref, .cell.mabec-prov{color:var(--amber);
 .cat-nc-btn{flex:0 1 auto; max-width:100%; white-space:normal; line-height:1.25;}
 .cat-nc-info{flex:1 1 100%; font-size:12px; color:var(--ink-soft); overflow-wrap:anywhere;}
 .cat-noncodes h4{margin:0 0 4px; color:var(--amber);}
+/* v4.183.0 — Boîte à Fernand : onglets du panneau catalogue + nomenclature outil ↔ pièces détachées */
+.cat-onglets{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px;}
+.cat-onglet{border:1px solid var(--border); background:var(--surface-alt); color:var(--ink-soft);
+  border-radius:var(--radius-sm); padding:7px 14px; font-size:13px; font-weight:500; cursor:pointer;}
+.cat-onglet.actif{background:var(--blue); color:#fff; border-color:var(--blue);}
+.nom-stat{display:inline-block; border-radius:9px; padding:1px 8px; font-size:11px; font-weight:500; white-space:nowrap;}
+.nom-stat.a_verifier{background:var(--amber-bg); color:var(--amber); border:1px solid color-mix(in srgb, var(--amber) 45%, transparent);}
+.nom-stat.validee{background:#dcf2e4; color:#177038; border:1px solid color-mix(in srgb, #177038 35%, transparent);}
+.nom-outil{border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); margin:0 0 10px; max-width:100%; box-sizing:border-box; overflow:hidden;}
+.nom-outil-tete{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:8px 12px; background:var(--surface-alt);}
+.nom-outil-nom{font-weight:600; font-size:14px; min-width:0;}
+.nom-outil-corps{padding:4px 12px 10px; min-width:0;}
+.nom-logement{margin:6px 0 0; font-size:13px; min-width:0;}
+.nom-logement h5{display:flex; align-items:center; gap:8px; margin:6px 0 2px; font-size:12px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.06em;}
+.nom-compo{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:5px 0; border-top:1px solid color-mix(in srgb, var(--border) 60%, transparent); font-size:12.5px;}
+.nom-compo input{min-width:0; border:1px solid var(--border); border-radius:var(--radius-sm); padding:4px 7px; background:var(--surface, #fff);}
+.nom-var{display:inline-block; background:#e3edf7; color:#1B5EA6; border-radius:8px; padding:1px 7px; font-size:11px;}
+.nom-vide{color:var(--ink-faint); font-size:12px;}
+.nom-plan-vign{max-height:60px; max-width:110px; border:1px solid var(--border); border-radius:var(--radius-sm); cursor:zoom-in; vertical-align:middle;}
+.nom-montage-btn{margin:1px 3px 1px 0;}
+.nom-cible{outline:2px solid var(--blue); outline-offset:2px;}
+/* le bouton Retour flotte en haut à droite des panneaux : sur étroit, les onglets
+   passent à la ligne avant sa zone (aucun chevauchement) */
+@media (max-width:700px){ .cat-onglets{ padding-right:104px; } }
 /* Tour 135 — vue plaquette globale */
 .extrapole-lev input{width:110px;}
 [data-extrapole] .simul-table td, [data-extrapole] .simul-table th{font-size:12px; padding:4px 6px;}
@@ -5796,6 +5820,7 @@ function migrerArbre(source){
            derniereVisite: String(source.derniereVisite || "") || null,
            catalogue: Array.isArray(source.catalogue) ? source.catalogue.map(normalizeArticleCat) : [],
            plan: Array.isArray(source.plan) ? source.plan.map(normalizePlanEntry) : [],
+           nomenclature: source.nomenclature ? normaliserNomenclature(source.nomenclature) : null,
            livraisons: Array.isArray(source.livraisons) ? source.livraisons.map(normalizeLivraison) : [],
            /* v4.101.1 — la consommation réelle et les réglages du Plan voyagent avec l'import */
            conso2025: normalizeConso2025(source.conso2025),
@@ -6036,6 +6061,11 @@ let synchroNote = null;
    poste par poste, cibles). Elle ne bouge plus : les chiffres vivent dans l'objet, pas
    dans les scénarios. Déclarée AVANT loadAll() (rituel anti-TDZ). */
 let livraisons = [];
+/* v4.183.0 — la BOÎTE À FERNAND : la nomenclature est une clé d'état de premier niveau,
+   ISOLÉE du tableau `catalogue` (plaquettes) et reliée à lui par MABEC. Déclarée ICI,
+   AVANT loadAll() (rituel anti-TDZ : loadAll avale ses exceptions dans un try/catch
+   silencieux — une déclaration après l'appel serait un état perdu sans bruit). */
+let nomenclature = { articles: [], outils: [] };
 /* v4.106 — la date de référence du dossier de visite (« depuis la dernière fois
    qu'on s'est vus », décision Hermes Q4) : posée par Benjamin, PRÉREMPLIE à la
    dernière livraison, jamais obligatoire. Voyage avec le suivi (payload, import :
@@ -6463,6 +6493,7 @@ function loadAll(){
         synchroNote = parsed.synchroNote || null;
         livraisons = migre.livraisons || [];
         catalogue = (parsed.catalogue || []).map(normalizeArticleCat);
+        nomenclature = normaliserNomenclature(parsed.nomenclature);   /* v4.183 : sans la clé, structure vide (rétrocompatible) */
         plan = (parsed.plan || []).map(normalizePlanEntry);
         conso2025 = normalizeConso2025(parsed.conso2025);   /* v4.92 : la base économique annuelle voyage avec le suivi */
         derniereVisite = String(parsed.derniereVisite || "") || null;   /* v4.106 */
@@ -6617,7 +6648,7 @@ function payloadSuivi(){
   // ouverture (« pourquoi ne reste-t-il pas en mémoire ? »). Les noms de fichiers et la
   // date de lecture voyagent aussi : la provenance reste lisible (§3.5).
   return JSON.stringify({ format:8, lignes, projets, activeProjetId, responsables, backlog, revision, specsUsine, synchroNote, activeLigneId, activeReferenceId, activeOpId, activeScenarioId: activeId, livraisons, catalogue, plan, conso2025,
-    consoReelle, planSource, consoSemaines, planReglages, derniereVisite });
+    consoReelle, planSource, consoSemaines, planReglages, derniereVisite, nomenclature });
 }
 
 /* Ce qui pese vraiment, nomme, pour que l'utilisateur puisse agir plutot que subir. */
@@ -6956,6 +6987,7 @@ async function construirePayloadExport(){
     planSource: planSource,
     consoSemaines: consoSemaines,
     planReglages: planReglages,
+    nomenclature: nomenclature,   /* v4.183 : la Boîte à Fernand voyage avec l'export (shard k:) */
     synchroNote: synchroNote,
     derniereVisite: derniereVisite,
     // onglet ouvert chez l'exportateur : permet a l'import de retomber directement
@@ -7815,6 +7847,7 @@ function preparerImportDepuis(parsed){
            specsUsine: migreImport ? migreImport.specsUsine : normaliserSpecsUsine(parsed.specsUsine),
            catalogue: migreImport ? (migreImport.catalogue || []) : [],
            plan: migreImport ? (migreImport.plan || []).map(normalizePlanEntry) : [],
+           nomenclature: migreImport ? (migreImport.nomenclature || null) : null,
            livraisons: migreImport ? (migreImport.livraisons || []) : [],
            conso2025: migreImport ? (migreImport.conso2025 || null) : null,
            consoReelle: migreImport ? (migreImport.consoReelle || null) : null,
@@ -7953,6 +7986,12 @@ function appliquerImport(mode){
       importEnAttente.plan.forEach(p => { parMabecP[p.mabec] = p; });
       plan = Object.values(parMabecP).map(normalizePlanEntry);
     }
+    /* v4.183 — fusion nomenclature par id : l'entrant gagne sur conflit de contenu, mais
+       l'import ne touche JAMAIS au statut d'une entrée déjà connue (la validation est un
+       geste local tracé, jamais posée ni retirée par un fichier). */
+    if(importEnAttente.nomenclature){
+      nomenclatureFusionner(nomenclature, nomenclatureForceVerifier(normaliserNomenclature(importEnAttente.nomenclature)));
+    }
     /* v4.92 — la base annuelle : un fichier de consommation est UN ensemble cohérent,
        pas une fusion par article (mélanger deux fichiers créerait des postes doublement
        comptés). L'entrant gagne s'il en porte une ; sinon la locale reste. */
@@ -8012,6 +8051,11 @@ function appliquerImport(mode){
     specsUsine = normaliserSpecsUsine(parsed.specsUsine);
     synchroNote = parsed.synchroNote || null;
     catalogue = (parsed.catalogue || []).map(normalizeArticleCat);
+    /* v4.183 — le reçu fait autorité S'il porte une nomenclature ; sinon la locale reste
+       (un ancien fichier sans la clé ne doit pas effacer la Boîte à Fernand). */
+    if(importEnAttente.nomenclature || parsed.nomenclature){
+      nomenclature = nomenclatureForceVerifier(normaliserNomenclature(importEnAttente.nomenclature || parsed.nomenclature));
+    }
     plan = (importEnAttente.plan || parsed.plan || []).map(normalizePlanEntry);
     /* v4.104 — une base de consommation ne peut plus être EFFACÉE par un fichier
        qui ne la porte pas : le reçu fait autorité s'il en porte une, sinon la
@@ -16073,7 +16117,11 @@ function construireIndexRecherche(arbre = lignes, listeProjets = projets){
   });
   (listeProjets || []).forEach(pj => items.push({ type:"Projet", label:pj.nom || "Sans nom", sous:"filtre de lecture",
     go:() => { activeProjetId = pj.id; render(); } }));
-  items.forEach(it => { it.texte = motsRecherche([it.label,it.type,it.sous,it.detail].filter(Boolean).join(" ")).join(" "); });
+  /* v4.183 — la Boîte à Fernand entre dans la palette : une entrée par ARTICLE et une
+     entrée par OUTIL (jamais par ligne de montage). Le clic ouvre l'onglet du panneau
+     catalogue sur la fiche visée — navigation par le rail, pas d'empilement (4.100.4). */
+  nomenclatureIndexRecherche().forEach(it => items.push(it));
+  items.forEach(it => { it.texte = motsRecherche([it.label,it.type,it.sous,it.detail,it.compact].filter(Boolean).join(" ")).join(" "); });
   return items;
 }
 let indexRecherche = [];
@@ -18891,6 +18939,11 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.183.0", date:"08/12/2026", points:[
+    "<b>La Boîte à Fernand — les nomenclatures outil ↔ pièces détachées.</b> Un nouvel onglet dans le panneau Catalogue : par machine (EMAG, HESSAPP, PCI…), la liste des outils, leurs porteurs, leurs logements et leurs composants, avec le plan à attacher en un geste.",
+    "<b>Une recherche dans les trois sens.</b> On tape un MABEC, une référence fournisseur (avec ou sans espaces : Z 000 546 266, Z000546 266, Z000546266 trouvent le même article) ou un outil : la fiche sort avec « montée sur… » cliquable. Disponible aussi depuis la recherche Ctrl+K et depuis les tuiles machines de la Carte atelier.",
+    "<b>Matis garde la main.</b> La saisie MABEC et la validation se font en un clic ; toute entrée naît « à vérifier » (orange) et la validation la passe « validée » (vert) avec date et auteur tracés. Les nomenclatures voyagent avec l'export, l'import et la synchro cloud ; les listes ERP s'importent en CSV."
+  ]},
   { version:"4.182.0", date:"08/12/2026", points:[
     "<b>Bilans techniques et économiques cohérents (Lot 5).</b> Un résultat technique (essais conformes documentés, gain de temps de coupe pur) est désormais reconnu même sans chiffrage de prix ; l'économie accompagne le bilan sans bloquer le verdict, et le protocole 5× n'est plus imposé comme preuve universelle.",
     "<b>Navigation simplifiée et fonctionnement hors ligne vérifié.</b> La Synthèse affiche le bilan technique et le déploiement par logement avec accès direct en un clic vers Reprise, Chantiers et Postes ; la vue Reprise renvoie directement vers Synthèse &amp; bilans et signale l'état hors ligne."
@@ -19984,7 +20037,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.182.0";
+const TOOL_VERSION = "4.183.0";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -22495,6 +22548,12 @@ function carteTuileHTML(t, pjId){
      déjà visible, tap = la même fiche ouverte), et le bouton « Ouvrir le poste → »
      qu'elle porte est la porte explicite vers la couche 2. Un seul survol, pas
      deux couches de survol qui se marchent dessus. */
+  /* v4.183 — la tuile machine propose l'accès nomenclature de SA LIGNE (même geste que
+     le reste de la tuile). Zéro donnée fictive : sans nomenclature pour cette ligne,
+     la tuile n'affiche rien de nouveau. */
+  const nomMachineTuile = (t.ligne && t.ligne.nom) || t.nomMachine || t.code;
+  const nomenBtn = boiteMachineADesOutils(nomMachineTuile)
+    ? `<button class="ghost small" data-ca-nomen="${escapeAttr(nomMachineTuile)}" title="Ouvrir la Boîte à Fernand : nomenclature de cette machine (plans, pièces détachées, saisie MABEC)">🧰 Nomenclature</button>` : "";
   return `<div class="ca-tuile ${e.classe}" data-ligne="${escapeAttr(t.ligne.id)}" data-code="${escapeAttr(t.code)}" tabindex="0" role="button">
     <div class="ca-tete">
       <span class="ca-titre">${titre}</span>
@@ -22506,6 +22565,7 @@ function carteTuileHTML(t, pjId){
     ${t.etat === "opportunite" ? `<div class="ca-tentant">déclaré, jamais travaillé</div>` : ""}
     ${(p.nonChiffres || 0) > 0 ? `<div class="ca-avertir" title="Une opération de ce poste n'est pas chiffrable : le gain affiché ne la compte pas.">${p.nonChiffres} opération${p.nonChiffres > 1 ? "s" : ""} à chiffrer</div>` : ""}
     ${t.etat !== "opportunite" ? `<div class="ca-actions"><button class="primary small ca-ouvrir" data-ligne="${escapeAttr(t.ligne.id)}" data-code="${escapeAttr(t.code)}" title="Naviguer vers ce poste : scénarios, essais, preuves (couche 2)">Ouvrir le poste →</button></div>` : ""}
+    ${nomenBtn ? `<div class="ca-actions">${nomenBtn}</div>` : ""}
   </div>`;
 }
 
@@ -22571,6 +22631,11 @@ function renderCarte(){
 
   const btn = document.getElementById("carteClose");
   if(btn) btn.addEventListener("click", fermerPanneaux);
+  /* v4.183 — la tuile machine ouvre la Boîte à Fernand sur SA machine (via le panneau
+     catalogue : fermerPanneaux referme la carte, exclusivité 4.100.4 respectée). */
+  wrap.querySelectorAll('[data-ca-nomen]').forEach(b => b.addEventListener("click", () => {
+    ouvrirBoiteFernand({ machine: b.getAttribute("data-ca-nomen") });
+  }));
   /* v4.52 — couche 2 : « Ouvrir le poste → » positionne la navigation experte sur la
      prod du poste (★ puis excel) et referme la carte ; le retour « ⇠ Carte atelier »
      vit dans la zone Traçabilité (A1). */
@@ -22607,7 +22672,7 @@ function renderCarte(){
     /* premier toucher : la fiche. Si elle est déjà ouverte sur CETTE tuile, on ne
        referme pas (le second appui sert à suivre le bouton, pas à refermer). */
     tuile.addEventListener("click", (ev) => {
-      if(ev.target && ev.target.closest && ev.target.closest(".ca-ouvrir")) return; // le bouton fait son office
+      if(ev.target && ev.target.closest && (ev.target.closest(".ca-ouvrir") || ev.target.closest("[data-ca-nomen]"))) return; // le bouton fait son office
       if(touche() || !fichePosteOuverte) ouvrirFiche();
     });
     tuile.addEventListener("keydown", (ev) => { if(ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ouvrirFiche(); } });
@@ -23985,6 +24050,626 @@ function synchroniserPlaquetteLogement(l, field, avant){
   return [];
 }
 
+/* ═══ v4.183.0 — LA BOÎTE À FERNAND : nomenclature outil ↔ pièces détachées ════════════════
+   Décidé par Benjamin le 08/12/2026 (v1a, GO conditionnel Timon — frugale). Extension de
+   l'existant : un onglet du #cataloguePanel, la palette Ctrl+K et la Carte Atelier — aucune
+   nouvelle surface. Règles verrouillées (avis Timon, toutes acceptées) :
+   - `nomenclature` est une clé d'état de PREMIER niveau, isolée du tableau `catalogue`
+     (plaquettes) : jamais d'entrée de nomenclature dans `catalogue`, jamais de lecture par
+     le moteur économique CPP (le prix des détachées est optionnel et purement documentaire).
+   - `id` interne immuable = clé primaire (uid("art")/uid("nlo")/uid("nco")) ; refFournisseur,
+     mabec, aliases sont des CHAMPS INDEXÉS : `composants[].articleId` pointe l'id.
+   - Toute entrée créée (import ou saisie) naît `a_verifier` ; la validation est un clic qui
+     écrit `verifieLe` + `verifiePar`. Jamais posée en masse, jamais par un import.
+   - `variante` = alternatives (« OU plaquette OU cartouche »), `groupe` = sous-ensembles
+     décomposés, `qte` obligatoire à l'affichage (défaut 1).
+   - Plans : `planPj` = référence `§pj§<sha>` (mécanique PJ existante, IndexedDB + dédup SHA)
+     rattachée au porteur (fallback outil). JAMAIS de base64 dans `nomenclature` — l'import
+     refuse tout `data:`.
+   - `machine` est un identifiant libre (EMAG, HESSAPP, PCI…) : rien ne présume d'EMAG.
+   - Recherche bidirectionnelle : les fonctions pures `nomenclatureRechercherArticle`,
+     `nomenclatureRechercherOutil` et `nomenclatureIndexRecherche` (Ctrl+K) matchent la forme
+     lisible ET la forme compacte alphanumérique (`Z 000 546 266`, `Z000546 266` et
+     `Z000546266` remontent le même article). Les pièces sans ref ni MABEC se cherchent au
+     libellé. Le shard cloud `k:nomenclature` voyage dans SY_CLES_PARTAGEES. */
+let boiteOnglet = "plaquettes";          /* onglet du #cataloguePanel : plaquettes | nomenclature */
+let boiteCible = null;                   /* { articleId | outilId } visé par Ctrl+K / Carte — consommé au rendu */
+let boiteMachine = null;                 /* filtre machine (tuile Carte) */
+let boiteRecherche = "";                 /* contenu du champ de recherche de l'onglet */
+let boiteLogementsOuverts = new Set();   /* état de repli des logements (session, comme les autres accordéons) */
+
+function nomenclatureCompacte(s){
+  return normaliserRecherche(s).replace(/[^a-z0-9]/g, "");
+}
+/* les deux formes de chaque terme cherchable : lisible + compacte (prérequis du match) */
+function nomenclatureFormes(chaines){
+  const formes = [];
+  (chaines || []).forEach(t => {
+    if(t === null || t === undefined || String(t).trim() === "") return;
+    const lisible = normaliserRecherche(String(t)).trim();
+    if(lisible && formes.indexOf(lisible) === -1) formes.push(lisible);
+    const compact = nomenclatureCompacte(t);
+    if(compact && formes.indexOf(compact) === -1) formes.push(compact);
+  });
+  return formes;
+}
+function nomenclatureChainesArticle(a){
+  return [a.libelle, a.refFournisseur, a.mabec].concat(a.aliases || []);
+}
+function nomenclatureChainesOutil(o){
+  return [o.outil, o.refPorteur, o.machine].concat(o.porteurAlias || []);
+}
+function nomenclatureMatch(chaines, q){
+  const qc = nomenclatureCompacte(q);
+  const ql = normaliserRecherche(q).trim();
+  if(!qc && !ql) return false;
+  const formes = nomenclatureFormes(chaines);
+  if(qc && formes.some(f => nomenclatureCompacte(f).indexOf(qc) !== -1)) return true;
+  if(ql && formes.some(f => f.indexOf(ql) !== -1)) return true;
+  const mots = motsRecherche(q);
+  if(mots.length > 1){
+    return mots.every(m => {
+      const mc = nomenclatureCompacte(m);
+      return formes.some(f => f.indexOf(m) !== -1 || (mc && nomenclatureCompacte(f).indexOf(mc) !== -1));
+    });
+  }
+  return false;
+}
+/* normalisation d'un état reçu (chargement, import, synchro) : le repli est l'état
+   existant — sans la clé, la structure vide sort proprement (rétrocompatibilité). */
+function normaliserNomenclature(entree){
+  const sortir = { articles: [], outils: [] };
+  const e = (entree && typeof entree === "object") ? entree : {};
+  (Array.isArray(e.articles) ? e.articles : []).forEach(a => {
+    if(!a || typeof a !== "object") return;
+    sortir.articles.push({
+      id: String(a.id || uid("art")),
+      refFournisseur: String(a.refFournisseur || ""),
+      mabec: String(a.mabec || ""),
+      aliases: Array.isArray(a.aliases) ? a.aliases.map(String) : [],
+      type: String(a.type || ""),
+      libelle: String(a.libelle || ""),
+      prix: (a.prix !== "" && a.prix != null && !isNaN(Number(a.prix))) ? Number(a.prix) : ""
+    });
+  });
+  (Array.isArray(e.outils) ? e.outils : []).forEach(o => {
+    if(!o || typeof o !== "object") return;
+    sortir.outils.push({
+      id: String(o.id || uid("nlo")),
+      machine: String(o.machine || ""),
+      outil: String(o.outil || ""),
+      refPorteur: String(o.refPorteur || ""),
+      porteurAlias: Array.isArray(o.porteurAlias) ? o.porteurAlias.map(String) : [],
+      planPj: String(o.planPj || ""),
+      note: String(o.note || ""),
+      statut: o.statut === "validee" ? "validee" : "a_verifier",
+      verifieLe: o.statut === "validee" ? String(o.verifieLe || "") : "",
+      verifiePar: o.statut === "validee" ? String(o.verifiePar || "") : "",
+      logements: (Array.isArray(o.logements) ? o.logements : []).map(lg => ({
+        id: String(lg.id || uid("nlo")),
+        nom: String(lg.nom || ""),
+        statut: lg.statut === "validee" ? "validee" : "a_verifier",
+        verifieLe: lg.statut === "validee" ? String(lg.verifieLe || "") : "",
+        verifiePar: lg.statut === "validee" ? String(lg.verifiePar || "") : "",
+        composants: (Array.isArray(lg.composants) ? lg.composants : []).map(c => ({
+          id: String(c.id || uid("nco")),
+          articleId: String(c.articleId || ""),
+          role: String(c.role || ""),
+          qte: (parseInt(c.qte, 10) > 0) ? parseInt(c.qte, 10) : 1,
+          statut: c.statut === "validee" ? "validee" : "a_verifier",
+          verifieLe: c.statut === "validee" ? String(c.verifieLe || "") : "",
+          verifiePar: c.statut === "validee" ? String(c.verifiePar || "") : "",
+          variante: String(c.variante || ""),
+          groupe: String(c.groupe || ""),
+          source: String(c.source || ""),
+          type: String(c.type || ""),
+          libelle: String(c.libelle || "")
+        }))
+      }))
+    });
+  });
+  return sortir;
+}
+function nomenclatureTrouverComposant(composantId){
+  for(const o of nomenclature.outils){
+    for(const lg of (o.logements || [])){
+      const c = (lg.composants || []).find(x => x.id === composantId);
+      if(c) return { outil: o, logement: lg, composant: c };
+    }
+  }
+  return null;
+}
+function nomenclatureMontagesDeArticle(articleId){
+  const montages = [];
+  nomenclature.outils.forEach(o => (o.logements || []).forEach(lg => (lg.composants || []).forEach(c => {
+    if(c.articleId === articleId) montages.push({ outilId: o.id, machine: o.machine, outil: o.outil,
+      refPorteur: o.refPorteur, logementId: lg.id, logementNom: lg.nom, role: c.role, qte: c.qte,
+      variante: c.variante, statut: c.statut, composantId: c.id });
+  })));
+  return montages;
+}
+/* ---- les trois sens de recherche (fonctions PURES) ---- */
+function nomenclatureRechercherArticle(terme){
+  const q = String(terme || "").trim();
+  if(!q) return [];
+  return nomenclature.articles
+    .filter(a => nomenclatureMatch(nomenclatureChainesArticle(a), q))
+    .map(a => ({ article: a, montages: nomenclatureMontagesDeArticle(a.id) }));
+}
+function nomenclatureRechercherOutil(outilOuPorteur){
+  const q = String(outilOuPorteur || "").trim();
+  if(!q) return [];
+  return nomenclature.outils.filter(o => nomenclatureMatch(nomenclatureChainesOutil(o), q));
+}
+/* la liste aplatie pour la palette Ctrl+K : une entrée par ARTICLE (tous montages dans
+   sous) + une entrée par OUTIL — jamais par ligne de montage, la palette se noierait. */
+function nomenclatureIndexRecherche(){
+  const items = [];
+  nomenclature.articles.forEach(a => {
+    const montages = nomenclatureMontagesDeArticle(a.id);
+    const outilsVus = montages.map(m => m.outil).filter((v, i, s) => s.indexOf(v) === i);
+    items.push({
+      type: "nomenclature-article",
+      label: a.libelle || a.mabec || a.refFournisseur || "Article sans nom",
+      sous: [a.mabec ? "MABEC " + a.mabec : "", a.refFournisseur ? "ref " + a.refFournisseur : "",
+             montages.length ? montages.length + " montage(s) — " + outilsVus.join(", ") : "aucun montage"]
+            .filter(Boolean).join(" · "),
+      compact: nomenclatureFormes([a.refFournisseur, a.mabec].concat(a.aliases || [])).join(" "),
+      go: () => ouvrirBoiteFernand({ articleId: a.id })
+    });
+  });
+  nomenclature.outils.forEach(o => {
+    items.push({
+      type: "nomenclature-outil",
+      label: o.outil || "Outil sans nom",
+      sous: [o.machine, o.refPorteur ? "porteur " + o.refPorteur : "",
+             (o.logements || []).length ? (o.logements || []).length + " logement(s)" : ""]
+            .filter(Boolean).join(" · "),
+      compact: nomenclatureFormes([o.refPorteur].concat(o.porteurAlias || [])).join(" "),
+      go: () => ouvrirBoiteFernand({ outilId: o.id })
+    });
+  });
+  return items;
+}
+/* ---- mutations tracées : validation 1 clic (jamais en masse, jamais par import) ---- */
+function nomenclatureValiderOutil(outilId){
+  const o = nomenclature.outils.find(x => x.id === outilId);
+  if(!o || o.statut === "validee") return false;
+  o.statut = "validee";
+  o.verifieLe = new Date().toISOString();
+  o.verifiePar = auteurNom || "local";
+  return true;
+}
+function nomenclatureValiderLogement(logementId){
+  for(const o of nomenclature.outils) for(const lg of (o.logements || [])){
+    if(lg.id === logementId){
+      if(lg.statut === "validee") return false;
+      lg.statut = "validee";
+      lg.verifieLe = new Date().toISOString();
+      lg.verifiePar = auteurNom || "local";
+      return true;
+    }
+  }
+  return false;
+}
+function nomenclatureValiderComposant(composantId){
+  const t = nomenclatureTrouverComposant(composantId);
+  if(!t || t.composant.statut === "validee") return false;
+  t.composant.statut = "validee";
+  t.composant.verifieLe = new Date().toISOString();
+  t.composant.verifiePar = auteurNom || "local";
+  return true;
+}
+/* saisie MABEC sur un composant : écrit dans nomenclature.articles (l'article est la
+   source), donc propagé à tous les montages du même article. */
+function nomenclatureSaisirMabec(composantId, valeur){
+  const v = String(valeur || "").trim().toUpperCase();
+  const t = nomenclatureTrouverComposant(composantId);
+  if(!t) return { ok: false, motif: "composant introuvable" };
+  if(!v) return { ok: true };
+  let art = t.composant.articleId ? nomenclature.articles.find(a => a.id === t.composant.articleId) : null;
+  if(!art){
+    art = { id: uid("art"), refFournisseur: "", mabec: v, aliases: [],
+            type: t.composant.type === "plaquette" ? "plaquette" : "",
+            libelle: t.composant.libelle || t.composant.role || "", prix: "" };
+    nomenclature.articles.push(art);
+    t.composant.articleId = art.id;
+  } else {
+    art.mabec = v;
+  }
+  return { ok: true, article: art };
+}
+/* ---- anti base64 : JAMAIS de donnée binaire dans la nomenclature ---- */
+function nomenclatureChercherBlob(v, chemin){
+  if(typeof v === "string"){
+    if(/^data:[^,]*;base64,/i.test(v) || (v.length > 1000 && /^data:/i.test(v))) return chemin || "chaîne data:";
+    return null;
+  }
+  if(Array.isArray(v)){
+    for(let i = 0; i < v.length; i++){ const r = nomenclatureChercherBlob(v[i], (chemin || "") + "[" + i + "]"); if(r) return r; }
+    return null;
+  }
+  if(v !== null && typeof v === "object"){
+    const cles = Object.keys(v);
+    for(const k of cles){ const r = nomenclatureChercherBlob(v[k], chemin ? chemin + "." + k : k); if(r) return r; }
+  }
+  return null;
+}
+function nomenclatureForceVerifier(entree){
+  (entree.outils || []).forEach(o => {
+    o.statut = "a_verifier"; o.verifieLe = ""; o.verifiePar = "";
+    (o.logements || []).forEach(lg => {
+      lg.statut = "a_verifier"; lg.verifieLe = ""; lg.verifiePar = "";
+      (lg.composants || []).forEach(c => { c.statut = "a_verifier"; c.verifieLe = ""; c.verifiePar = ""; });
+    });
+  });
+  return entree;
+}
+/* fusion par id : l'entrant gagne sur conflit de contenu, mais l'import ne touche JAMAIS
+   au statut d'une entrée déjà connue (ni valide, ni re-à-vérifier) ; les nouvelles
+   entrées naissent a_verifier. Ré-import idempotent : les ids stables ne dupliquent pas. */
+function nomenclatureFusionner(local, entrant){
+  const parId = {};
+  local.articles.forEach(a => { parId[a.id] = a; });
+  let articlesAjouts = 0;
+  entrant.articles.forEach(a => {
+    if(!parId[a.id]){ parId[a.id] = a; articlesAjouts++; }
+    else { Object.assign(parId[a.id], a, { id: parId[a.id].id }); }
+  });
+  local.articles = Object.values(parId);
+  let outilsAjoutes = 0;
+  entrant.outils.forEach(o => {
+    const ex = local.outils.find(x => x.id === o.id);
+    if(!ex){ local.outils.push(o); outilsAjoutes++; }
+    else {
+      const trace = { statut: ex.statut, verifieLe: ex.verifieLe, verifiePar: ex.verifiePar };
+      Object.assign(ex, o, trace);
+    }
+  });
+  return { outilsAjoutes: outilsAjoutes, articlesAjouts: articlesAjouts };
+}
+/* ---- import JSON (le seed) : refuse tout dataUrl, accepte §pj§<sha> ---- */
+function nomenclatureImporterJSON(texte){
+  let data;
+  try{ data = JSON.parse(String(texte || "")); }catch(e){ return { ok: false, motif: "JSON illisible : " + e.message }; }
+  const corps = (data && data.nomenclature && typeof data.nomenclature === "object" && !Array.isArray(data.nomenclature))
+    ? data.nomenclature : data;
+  if(!corps || typeof corps !== "object" || (!Array.isArray(corps.articles) && !Array.isArray(corps.outils)))
+    return { ok: false, motif: "structure non reconnue — attendu { articles: [], outils: [] }" };
+  const blob = nomenclatureChercherBlob(corps);
+  if(blob) return { ok: false, motif: "refusé : donnée binaire détectée (" + blob + ") — un plan s'attache par « attacher un plan », jamais dans le fichier" };
+  const mauvaisPlan = (corps.outils || []).find(o => o && o.planPj && !pjEstRef(o.planPj));
+  if(mauvaisPlan) return { ok: false, motif: "refusé : planPj doit être une référence §pj§ (vide ou §pj§<sha>)" };
+  const entrant = nomenclatureForceVerifier(normaliserNomenclature(corps));
+  const res = nomenclatureFusionner(nomenclature, entrant);
+  return { ok: true, outils: res.outilsAjoutes, articles: res.articlesAjouts,
+           total: nomenclature.outils.length + " outil(s), " + nomenclature.articles.length + " article(s)" };
+}
+/* ---- import CSV appoint (listes ERP de Matis) — mêmes règles de fusion ---- */
+function nomenclatureImporterCSV(texte){
+  const lignesTxt = String(texte || "").replace(/\r\n?/g, "\n").split("\n").filter(l => l.trim());
+  if(!lignesTxt.length) return { ok: false, motif: "fichier vide" };
+  const premiere = lignesTxt[0];
+  const sep = (premiere.split(";").length > premiere.split(",").length) ? ";" : ",";
+  const entetes = premiere.split(sep).map(x => x.trim().toLowerCase().replace(/^"|"$/g, ""));
+  const colonnes = ["machine", "outil", "refporteur", "logement", "role", "reffournisseur", "mabec", "qte", "libelle"];
+  const idx = {};
+  let manquantes = [];
+  colonnes.forEach(n => { idx[n] = entetes.indexOf(n); if(idx[n] < 0) manquantes.push(n); });
+  if(manquantes.length) return { ok: false, motif: "colonnes attendues : machine, outil, refPorteur, logement, role, refFournisseur, mabec, qte, libelle (manquantes : " + manquantes.join(", ") + ")" };
+  const blob = nomenclatureChercherBlob(lignesTxt.slice(0, 40).join("\n"));
+  if(blob) return { ok: false, motif: "refusé : donnée binaire détectée (" + blob + ")" };
+  const entrant = { articles: [], outils: [] };
+  const outilParCle = {}, logementParCle = {}, articleParCle = {};
+  for(let i = 1; i < lignesTxt.length; i++){
+    const cellules = lignesTxt[i].split(sep).map(x => x.trim().replace(/^"|"$/g, ""));
+    const val = n => (idx[n] >= 0 && idx[n] < cellules.length) ? cellules[idx[n]] : "";
+    const machine = val("machine"), outil = val("outil"), refPorteur = val("refporteur");
+    const logement = val("logement"), role = val("role"), ref = val("reffournisseur");
+    const mabec = val("mabec").toUpperCase(), qte = val("qte"), libelle = val("libelle");
+    if(!machine && !outil && !ref && !libelle && !mabec) continue;
+    const cleO = nomenclatureCompacte(machine + "|" + outil + "|" + refPorteur);
+    let o = outilParCle[cleO];
+    if(!o){
+      o = { id: "nlo-csv-" + (cleO || "sans"), machine: machine, outil: outil, refPorteur: refPorteur,
+            porteurAlias: [], planPj: "", note: "import CSV", statut: "a_verifier",
+            verifieLe: "", verifiePar: "", logements: [] };
+      outilParCle[cleO] = o;
+      entrant.outils.push(o);
+    }
+    if(!o.refPorteur && refPorteur) o.refPorteur = refPorteur;
+    if(logement){
+      const cleL = cleO + "|" + nomenclatureCompacte(logement);
+      let lg = logementParCle[cleL];
+      if(!lg){
+        lg = { id: "nlo-csv-" + cleL, nom: logement, statut: "a_verifier", verifieLe: "", verifiePar: "", composants: [] };
+        logementParCle[cleL] = lg;
+        o.logements.push(lg);
+      }
+      const cleA = nomenclatureCompacte(ref + "|" + mabec + "|" + libelle);
+      let art = cleA ? articleParCle[cleA] : null;
+      if(!cleA) art = null;
+      else if(!art){
+        art = { id: "art-csv-" + cleA, refFournisseur: ref, mabec: mabec, aliases: [],
+                type: "", libelle: libelle, prix: "" };
+        articleParCle[cleA] = art;
+        entrant.articles.push(art);
+      }
+      lg.composants.push({ id: "nco-csv-" + cleL + "-" + nomenclatureCompacte(role + "|" + ref + "|" + mabec + "|" + libelle + "|" + (entrant.outils.length + "_" + i)),
+        articleId: art ? art.id : "", role: role,
+        qte: (parseInt(qte, 10) > 0) ? parseInt(qte, 10) : 1,
+        statut: "a_verifier", verifieLe: "", verifiePar: "",
+        variante: "", groupe: "", source: "CSV", type: "", libelle: libelle });
+    }
+  }
+  if(!entrant.outils.length) return { ok: false, motif: "aucune ligne exploitable (machine, outil ou libellé requis)" };
+  const res = nomenclatureFusionner(nomenclature, entrant);
+  return { ok: true, outils: res.outilsAjoutes, articles: res.articlesAjouts,
+           total: nomenclature.outils.length + " outil(s), " + nomenclature.articles.length + " article(s)" };
+}
+/* ---- navigation : l'onglet s'ouvre via le panneau catalogue (exclusivité 4.100.4) ---- */
+function ouvrirBoiteFernand(cible){
+  boiteOnglet = "nomenclature";
+  boiteCible = cible || null;
+  boiteRecherche = "";
+  if(cible && cible.machine) boiteMachine = cible.machine;
+  /* une fiche ARTICLE visée (Ctrl+K) : le champ de recherche se préremplit avec son
+     terme le plus parlant — la fiche « montée sur … » sort dans les résultats. */
+  if(cible && cible.articleId){
+    const a = nomenclature.articles.find(x => x.id === cible.articleId);
+    if(a) boiteRecherche = a.mabec || a.refFournisseur || a.libelle || "";
+  }
+  ouvrirCatalogue();
+}
+function boiteMachineMatch(machine, nom){
+  const m = nomenclatureCompacte(machine), n = nomenclatureCompacte(nom || "");
+  return !!m && !!n && (n.indexOf(m) === 0 || n.indexOf(m) !== -1);
+}
+function boiteMachineADesOutils(machine){
+  return nomenclature.outils.some(o => o.machine && boiteMachineMatch(o.machine, machine));
+}
+function boiteBadgeStatut(s){
+  return s === "validee"
+    ? `<span class="nom-stat validee">validée</span>`
+    : `<span class="nom-stat a_verifier">à vérifier</span>`;
+}
+function boiteComposantHTML(c){
+  const art = c.articleId ? nomenclature.articles.find(a => a.id === c.articleId) : null;
+  const lib = (art && art.libelle) || c.libelle || c.role || "";
+  const sansRef = !art && !lib;
+  const mabecVide = art && !art.mabec;
+  const listAttr = (c.type === "plaquette" || (art && art.type === "plaquette")) ? ' list="boiteMabec"' : "";
+  return `<div class="nom-compo" data-boite-compo="${escapeAttr(c.id)}">
+    <span>${escapeAttr(lib || "référence manquante — à compléter")}${c.qte !== 1 ? ` <b>×${c.qte}</b>` : ""}</span>
+    ${c.variante ? `<span class="nom-var" title="alternative : toutes les variantes remontent à la recherche">OU ${escapeAttr(c.variante)}</span>` : ""}
+    ${c.groupe ? `<span class="nom-vide">sous-ensemble : ${escapeAttr(c.groupe)}</span>` : ""}
+    ${sansRef ? `<span class="nom-vide">référence manquante — à compléter</span>` : ""}
+    ${mabecVide ? `<span class="nom-vide">MABEC à compléter (Matis)</span>` : ""}
+    <input style="width:150px;" data-boite-mabec="${escapeAttr(c.id)}" value="${escapeAttr(art ? art.mabec : "")}"${listAttr} placeholder="MABEC (Matis)" aria-label="MABEC du composant ${escapeAttr(lib)}">
+    ${boiteBadgeStatut(c.statut)}
+    ${c.statut !== "validee" ? `<button type="button" class="ghost small" data-boite-valider-compo="${escapeAttr(c.id)}" title="Valider ce composant : statut validée, date et auteur tracés">✓</button>` : ""}
+  </div>`;
+}
+function boiteOutilHTML(o){
+  const cibleIci = boiteCible && boiteCible.outilId === o.id;
+  const planRef = o.planPj && pjEstRef(o.planPj);
+  return `<div class="nom-outil" data-boite-outil="${escapeAttr(o.id)}">
+    <div class="nom-outil-tete">
+      <span class="nom-outil-nom">${escapeAttr(o.outil || "Outil sans nom")}</span>
+      <span class="nom-vide">${escapeAttr(o.machine || "")}${o.refPorteur ? " · porteur " + escapeAttr(o.refPorteur) : ""}</span>
+      ${boiteBadgeStatut(o.statut)}
+      <span style="flex:1"></span>
+      <label class="ghost small" style="cursor:pointer;" title="Attacher le plan du porteur (fallback outil) — pièce jointe dédupliquée, jamais de binaire dans la nomenclature">📎 Attacher un plan<input type="file" accept="application/pdf,image/*" data-boite-planfile="${escapeAttr(o.id)}" hidden></label>
+      ${planRef ? `<button type="button" class="ghost small" data-boite-plan="${escapeAttr(o.id)}" title="Ouvrir le plan attaché (§pj§, résolu depuis la base locale ou le cloud)">Voir le plan</button>` : ""}
+      ${o.statut !== "validee" ? `<button type="button" class="ghost small" data-boite-valider-outil="${escapeAttr(o.id)}" title="Valider cet outil : statut validée, date et auteur tracés">✓ Valider</button>` : ""}
+    </div>
+    <div class="nom-outil-corps">
+      ${o.note ? `<p class="panel-hint" style="margin:2px 0 6px;">${escapeAttr(o.note)}</p>` : ""}
+      ${(o.logements || []).length ? o.logements.map(lg => {
+        const ouvert = boiteLogementsOuverts.has(lg.id) || cibleIci;
+        const n = (lg.composants || []).length;
+        return `<div class="nom-logement">
+          <h5>${escapeAttr(lg.nom || "Logement")} ${boiteBadgeStatut(lg.statut)}
+            ${lg.statut !== "validee" ? `<button type="button" class="ghost small" data-boite-valider-log="${escapeAttr(lg.id)}" title="Valider ce logement">✓</button>` : ""}
+            <button type="button" class="ghost small" data-boite-repli="${escapeAttr(lg.id)}">${ouvert ? "▾ replier" : "▸ " + (n ? n + " pièce(s)" : "vide")}</button>
+          </h5>
+          ${ouvert ? ((lg.composants || []).length ? lg.composants.map(boiteComposantHTML).join("") : `<p class="nom-vide" style="margin:2px 0 6px;">Aucun composant — Matis saisit ou importe au fil de l'eau.</p>`) : ""}
+        </div>`;
+      }).join("") : `<p class="nom-vide" style="margin:2px 0 6px;">Logements non connus à ce jour — à compléter.</p>`}
+    </div>
+  </div>`;
+}
+function boiteArticleFicheHTML(res){
+  const a = res.article;
+  const montages = res.montages || [];
+  return `<div class="nom-outil" data-boite-article="${escapeAttr(a.id)}">
+    <div class="nom-outil-tete">
+      <span class="nom-outil-nom">${escapeAttr(a.libelle || a.mabec || a.refFournisseur || "Article sans nom")}</span>
+      ${a.mabec ? `<span class="nom-vide">MABEC ${escapeAttr(a.mabec)}</span>` : `<span class="nom-vide">MABEC à compléter (Matis)</span>`}
+      ${a.refFournisseur ? `<span class="nom-vide">ref ${escapeAttr(a.refFournisseur)}</span>` : ""}
+      <span style="flex:1"></span>
+      <label class="nom-vide">prix € (documentaire, hors calcul CPP)<input style="width:80px; margin-left:6px;" inputmode="decimal" data-boite-prix="${escapeAttr(a.id)}" value="${a.prix !== "" ? String(a.prix).replace(".", ",") : ""}" placeholder="€"></label>
+    </div>
+    <div class="nom-outil-corps">
+      ${montages.length
+        ? `Montée sur : ` + montages.map(m => `<button type="button" class="ghost small nom-montage-btn" data-boite-aller-outil="${escapeAttr(m.outilId)}" title="Ouvrir la fiche de cet outil">${escapeAttr([m.outil, m.logementNom].filter(Boolean).join(" "))}${m.qte !== 1 ? " ×" + m.qte : ""}${m.variante ? " (OU " + escapeAttr(m.variante) + ")" : ""}</button>`).join("")
+        : `<span class="nom-vide">aucun montage enregistré.</span>`}
+    </div>
+  </div>`;
+}
+function boiteResultatsHTML(){
+  const q = boiteRecherche.trim();
+  if(!q) return "";
+  const arts = nomenclatureRechercherArticle(q);
+  const outils = nomenclatureRechercherOutil(q);
+  if(!arts.length && !outils.length) return `<p class="nom-vide" style="margin:8px 0;">Aucun article ni outil ne matche « ${escapeAttr(q)} » — ref fournisseur, MABEC, alias, libellé ou outil/porteur.</p>`;
+  return arts.map(boiteArticleFicheHTML).join("") + outils.map(o =>
+    `<div class="nom-outil" data-boite-result-outil="${escapeAttr(o.id)}">
+       <div class="nom-outil-tete">
+         <span class="nom-outil-nom">${escapeAttr(o.outil || "Outil sans nom")}</span>
+         <span class="nom-vide">${escapeAttr(o.machine || "")}${o.refPorteur ? " · porteur " + escapeAttr(o.refPorteur) : ""}</span>
+         ${boiteBadgeStatut(o.statut)}
+         <span style="flex:1"></span>
+         <button type="button" class="ghost small" data-boite-aller-outil="${escapeAttr(o.id)}">Ouvrir la fiche →</button>
+       </div>
+     </div>`).join("");
+}
+function boiteCorpsHTML(){
+  const q = boiteRecherche.trim();
+  const groupesTous = (() => {
+    const g = [];
+    nomenclature.outils.forEach(o => {
+      let grp = g.find(x => x.machine === o.machine);
+      if(!grp){ grp = { machine: o.machine || "(sans machine)", outils: [] }; g.push(grp); }
+      grp.outils.push(o);
+    });
+    return g;
+  })();
+  const groupes = boiteMachine ? groupesTous.filter(gr => boiteMachineMatch(gr.machine, boiteMachine)) : groupesTous;
+  const filtreMachineHTML = boiteMachine
+    ? `<div class="simul-actions" style="align-items:center;"><span class="panel-hint" style="margin:0;">Filtré : ${escapeAttr(boiteMachine)}</span><button type="button" class="ghost small" data-boite-reset-machine="1">Voir toutes les machines</button></div>`
+    : "";
+  const datalistMabec = `<datalist id="boiteMabec">${catalogue.map(a => `<option value="${escapeAttr(a.mabec)}">`).join("")}</datalist>`;
+  return `
+    <div class="simul-actions" style="align-items:center;">
+      <input class="cell" id="boiteRecherche" style="flex:1 1 240px; min-width:0;" placeholder="Recherche : ref fournisseur, MABEC, alias, libellé, outil ou porteur — ex. Z 000 546 266, T511" value="${escapeAttr(boiteRecherche)}" aria-label="Recherche nomenclature">
+      <label class="ghost small" for="boiteFichierJSON" style="cursor:pointer;">⤴ Importer un JSON (seed)…</label>
+      <input type="file" id="boiteFichierJSON" accept=".json,application/json" hidden>
+      <label class="ghost small" for="boiteFichierCSV" style="cursor:pointer;">⤴ Importer un CSV…</label>
+      <input type="file" id="boiteFichierCSV" accept=".csv,.txt" hidden>
+    </div>
+    <p class="panel-hint">Nomenclature outil ↔ pièces détachées : la saisie MABEC et la validation appartiennent à Matis ; toute entrée naît <b>à vérifier</b> (orange), la validation 1 clic la passe <b>validée</b> (vert, date + auteur tracés). Les plans s'attachent manuellement au porteur (jamais de binaire dans la nomenclature).</p>
+    ${filtreMachineHTML}
+    <div id="boiteStatut" class="panel-hint" role="status" aria-live="polite" style="min-height:1.4em;"></div>
+    <div id="boiteResultats">${boiteResultatsHTML()}</div>
+    ${q ? "" : (groupes.length ? groupes.map(gr => `
+      <h4 style="margin:14px 0 6px;">${escapeAttr(gr.machine)} — ${gr.outils.length} outil(s)</h4>
+      ${gr.outils.map(boiteOutilHTML).join("")}`).join("")
+      : `<p class="nom-vide" style="margin:8px 0;">${nomenclature.outils.length ? "Aucun outil pour cette machine." : "Nomenclature vide — importe le JSON de démarrage (le seed) ou laisse Matis saisir au fil de l'eau."}</p>`)}
+    ${datalistMabec}`;
+}
+async function boiteAttacherPlan(outilId, fichier){
+  const o = nomenclature.outils.find(x => x.id === outilId);
+  if(!o || !fichier) return { ok: false, motif: "outil ou fichier introuvable" };
+  const dataUrl = await new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(fichier);
+  });
+  const ref = await pjStocker(dataUrl);
+  o.planPj = ref;
+  saveData();
+  return { ok: true, ref: ref };
+}
+async function boiteVoirPlan(outilId){
+  const o = nomenclature.outils.find(x => x.id === outilId);
+  if(!o || !pjEstRef(o.planPj)) return;
+  const d = await pjResoudre(o.planPj);
+  if(!d){ dialogueAlerte("Le plan n'est pas encore disponible sur cet appareil : il arrive avec la prochaine synchro.", "Plan indisponible"); return; }
+  try{
+    const octets = atob(d.split(",")[1] || "");
+    const tampon = new Uint8Array(octets.length);
+    for(let i = 0; i < octets.length; i++) tampon[i] = octets.charCodeAt(i);
+    const mime = (d.match(/^data:([^;]+);/i) || [, "application/octet-stream"])[1];
+    const url = URL.createObjectURL(new Blob([tampon], { type: mime }));
+    window.open(url, "_blank");
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }catch(e){ dialogueAlerte("Plan illisible sur cet appareil.", "Plan indisponible"); }
+}
+function boiteBrancher(wrap){
+  const dire = msg => { const s = document.getElementById("boiteStatut"); if(s) s.textContent = msg; };
+  wrap.querySelectorAll('[data-boite-reset-machine]').forEach(b => b.addEventListener("click", () => {
+    boiteMachine = null;
+    renderCatalogue();
+  }));
+  const inp = document.getElementById("boiteRecherche");
+  if(inp) inp.addEventListener("input", () => {
+    boiteRecherche = inp.value;
+    const zone = document.getElementById("boiteResultats");
+    if(zone){ zone.innerHTML = boiteResultatsHTML(); boiteBrancherResultats(wrap); }
+  });
+  const fj = document.getElementById("boiteFichierJSON");
+  if(fj) fj.addEventListener("change", () => {
+    const f = fj.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = nomenclatureImporterJSON(reader.result);
+      if(!res.ok){ dire("Import JSON refusé : " + res.motif); return; }
+      saveData();
+      dire("✓ Import JSON : " + res.outils + " nouvel(s) outil(s), " + res.articles + " nouvel(s) article(s) — " + res.total + ". Toutes les entrées sont « à vérifier ».");
+      renderCatalogue();
+    };
+    reader.readAsText(f, "utf-8");
+  });
+  const fc = document.getElementById("boiteFichierCSV");
+  if(fc) fc.addEventListener("change", () => {
+    const f = fc.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = nomenclatureImporterCSV(reader.result);
+      if(!res.ok){ dire("Import CSV refusé : " + res.motif); return; }
+      saveData();
+      dire("✓ Import CSV : " + res.outils + " nouvel(s) outil(s), " + res.articles + " nouvel(s) article(s) — " + res.total + ".");
+      renderCatalogue();
+    };
+    reader.readAsText(f, "utf-8");
+  });
+  boiteBrancherResultats(wrap);
+  wrap.querySelectorAll('[data-boite-valider-outil]').forEach(b => b.addEventListener("click", () => {
+    if(nomenclatureValiderOutil(b.getAttribute("data-boite-valider-outil"))){ saveData(); dire("✓ Outil validé (date et auteur tracés)."); }
+    renderCatalogue();
+  }));
+  wrap.querySelectorAll('[data-boite-valider-log]').forEach(b => b.addEventListener("click", () => {
+    if(nomenclatureValiderLogement(b.getAttribute("data-boite-valider-log"))){ saveData(); dire("✓ Logement validé (date et auteur tracés)."); }
+    renderCatalogue();
+  }));
+  wrap.querySelectorAll('[data-boite-valider-compo]').forEach(b => b.addEventListener("click", () => {
+    if(nomenclatureValiderComposant(b.getAttribute("data-boite-valider-compo"))){ saveData(); dire("✓ Composant validé (date et auteur tracés)."); }
+    renderCatalogue();
+  }));
+  wrap.querySelectorAll('input[data-boite-mabec]').forEach(i => i.addEventListener("change", () => {
+    const res = nomenclatureSaisirMabec(i.getAttribute("data-boite-mabec"), i.value);
+    if(!res.ok){ dire("Saisie refusée : " + res.motif); return; }
+    saveData();
+    dire(res.article ? "✓ MABEC " + i.value.trim().toUpperCase() + " enregistré sur l'article — propagé à tous ses montages." : "MABEC vidé.");
+    renderCatalogue();
+  }));
+  wrap.querySelectorAll('input[data-boite-prix]').forEach(i => i.addEventListener("change", () => {
+    const a = nomenclature.articles.find(x => x.id === i.getAttribute("data-boite-prix"));
+    if(!a) return;
+    const n = parseFloat(String(i.value).replace(",", "."));
+    a.prix = (!isNaN(n) && String(i.value).trim() !== "") ? n : "";
+    saveData();
+    dire("Prix documentaire enregistré (hors calcul CPP).");
+  }));
+  wrap.querySelectorAll('input[data-boite-planfile]').forEach(i => i.addEventListener("change", () => {
+    const f = i.files[0];
+    if(!f) return;
+    boiteAttacherPlan(i.getAttribute("data-boite-planfile"), f).then(res => {
+      if(!res.ok){ dire("Plan refusé : " + res.motif); return; }
+      dire("✓ Plan attaché au porteur (" + res.ref.slice(0, 12) + "…), dédupliqué.");
+      renderCatalogue();
+    }).catch(e => dire("Plan non enregistré : " + (e && e.message ? e.message : "erreur")));
+  }));
+}
+function boiteBrancherResultats(wrap){
+  wrap.querySelectorAll('[data-boite-aller-outil]').forEach(b => b.addEventListener("click", () => {
+    boiteRecherche = "";
+    boiteCible = { outilId: b.getAttribute("data-boite-aller-outil") };
+    renderCatalogue();
+  }));
+  wrap.querySelectorAll('[data-boite-plan]').forEach(b => b.addEventListener("click", () => boiteVoirPlan(b.getAttribute("data-boite-plan"))));
+  wrap.querySelectorAll('[data-boite-repli]').forEach(b => b.addEventListener("click", () => {
+    const id = b.getAttribute("data-boite-repli");
+    if(boiteLogementsOuverts.has(id)) boiteLogementsOuverts.delete(id);
+    else boiteLogementsOuverts.add(id);
+    renderCatalogue();
+  }));
+}
+
 function renderCatalogueDatlists(){
   const mabec = document.getElementById("catMabec");
   const iso = document.getElementById("catIso");
@@ -24059,7 +24744,32 @@ function catalogueRendu(){
 function renderCatalogue(){ renderCatalogueDatlists();
   const wrap = document.getElementById("cataloguePanel");
   if(!wrap) return;
-  wrap.innerHTML = `<h3>📚 Catalogue plaquettes — la vérité prix/article</h3>` + catalogueRendu();
+  /* v4.183 — deux onglets du MÊME panneau (aucune nouvelle surface, D5) */
+  const ongletsHTML = `<div class="cat-onglets" role="tablist">
+    <button type="button" class="cat-onglet ${boiteOnglet !== "nomenclature" ? "actif" : ""}" data-boite-onglet="plaquettes" title="La vérité prix/article des plaquettes">📚 Catalogue plaquettes</button>
+    <button type="button" class="cat-onglet ${boiteOnglet === "nomenclature" ? "actif" : ""}" data-boite-onglet="nomenclature" title="Nomenclatures outil ↔ pièces détachées : recherche, saisie MABEC, validation">🧰 Boîte à Fernand</button>
+  </div>`;
+  if(boiteOnglet === "nomenclature"){
+    wrap.innerHTML = ongletsHTML + boiteCorpsHTML();
+    wrap.querySelectorAll('[data-boite-onglet]').forEach(b => b.addEventListener("click", () => {
+      boiteOnglet = b.getAttribute("data-boite-onglet") === "nomenclature" ? "nomenclature" : "plaquettes";
+      if(boiteOnglet === "plaquettes") boiteCible = null;
+      renderCatalogue();
+    }));
+    boiteBrancher(wrap);
+    if(boiteCible && boiteCible.outilId){
+      const cible = wrap.querySelector('[data-boite-outil="' + boiteCible.outilId + '"]');
+      boiteCible = null;
+      if(cible){ cible.scrollIntoView({ block: "start" }); cible.classList.add("nom-cible"); setTimeout(() => cible.classList.remove("nom-cible"), 2000); }
+    }
+    return;
+  }
+  wrap.innerHTML = ongletsHTML + `<h3>📚 Catalogue plaquettes — la vérité prix/article</h3>` + catalogueRendu();
+  wrap.querySelectorAll('[data-boite-onglet]').forEach(b => b.addEventListener("click", () => {
+    boiteOnglet = b.getAttribute("data-boite-onglet") === "nomenclature" ? "nomenclature" : "plaquettes";
+    if(boiteOnglet === "plaquettes") boiteCible = null;
+    renderCatalogue();
+  }));
   wrap.querySelectorAll('input[data-catdate]').forEach(inp => inp.addEventListener("change", () => {
     const art = catalogue[Number(inp.getAttribute("data-catdate"))];
     if(!art) return;
@@ -29454,7 +30164,7 @@ const SY_CLE = STORAGE_KEY + "_sync2";
 const SY_BLOB_MIN = 3000;
 const SY_PREFIXE_BLOB = "§blob§";
 const SY_CLES_PARTAGEES = ["projets", "responsables", "backlog", "specsUsine", "livraisons", "catalogue", "plan",
-                           "conso2025", "consoReelle", "planSource", "consoSemaines", "planReglages"];
+                           "conso2025", "consoReelle", "planSource", "consoSemaines", "planReglages", "nomenclature"];
 const SY_ESPACE = /^suivi-optimisation-septfons\.surge\.sh$/.test(location.hostname) ? "prod"
                 : /^suivi-optimisation-projet\.surge\.sh$/.test(location.hostname) ? "dev"
                 : (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem("spk_espace_test"))
@@ -29836,6 +30546,7 @@ function syAppliquerEtat(parts){
     specsUsine = normaliserSpecsUsine(brut.specsUsine);
     livraisons = (migre.livraisons || brut.livraisons || []).map(normalizeLivraison);
     catalogue = (brut.catalogue || []).map(normalizeArticleCat);
+    nomenclature = normaliserNomenclature(brut.nomenclature);   /* v4.183 : shard k:nomenclature */
     plan = (brut.plan || []).map(normalizePlanEntry);
     conso2025 = normalizeConso2025(brut.conso2025);
     consoReelle = (brut.consoReelle && brut.consoReelle.parArticle) ? brut.consoReelle : null;
@@ -36052,11 +36763,161 @@ function runTests(){
       ],
       [true, true, true, true]);
 
-    // construirePayloadExport couvre les 12 SY_CLES_PARTAGEES
+    // construirePayloadExport couvre les 13 SY_CLES_PARTAGEES
     const srcExp = String(construirePayloadExport);
     const toutesClesDansExport = SY_CLES_PARTAGEES.every(k => srcExp.indexOf(k + ":") !== -1);
-    ok("4.175.0 [Lot 0] construirePayloadExport porte les 12 clés SY_CLES_PARTAGEES",
+    ok("4.175.0 [Lot 0] construirePayloadExport porte les 13 clés SY_CLES_PARTAGEES",
       toutesClesDansExport, true);
+    ok("4.183.0 [Boîte à Fernand] SY_CLES_PARTAGEES porte nomenclature (shard k:)",
+      SY_CLES_PARTAGEES.indexOf("nomenclature") !== -1 && SY_CLES_PARTAGEES.length === 13, true);
+    ok("4.183.0 [Boîte à Fernand] payloadSuivi porte la nomenclature",
+      payloadSuivi().indexOf("nomenclature") !== -1, true);
+  }
+
+  /* v4.183.0 — LA BOÎTE À FERNAND : nomenclature isolée, recherche bidirectionnelle,
+     statuts tracés, import JSON/CSV refusant le binaire. Fixtures posées puis rendues. */
+  {
+    const nomAv = nomenclature;
+    const remet = () => { nomenclature = nomAv; };
+    try{
+      /* normalisation : repli propre sans la clé, ids/qte/statut complétés */
+      const vide = normaliserNomenclature(undefined);
+      nomenclature = vide;
+      ok("4.183.0 [Boîte à Fernand] état sans la clé : structure vide propre",
+        vide.articles.length === 0 && vide.outils.length === 0 &&
+        normaliserNomenclature({ articles: [{ refFournisseur: "Z000546266" }] }).articles[0].id.startsWith("art") &&
+        normaliserNomenclature({ outils: [{ id: "o1" }] }).outils[0].statut === "a_verifier", true);
+
+      /* fixture P5-complète : un article monté sur 2 outils + un article SANS ref ni MABEC */
+      nomenclature = normaliserNomenclature({
+        articles: [
+          { id: "art-fix1", refFournisseur: "Z 000 546 266", mabec: "IM02 999 001", libelle: "Cartouche ébauche" },
+          { id: "art-fix2", libelle: "Crochet LARGE" }
+        ],
+        outils: [
+          { id: "nlo-t511", machine: "EMAG", outil: "T511", refPorteur: "Z000546844",
+            logements: [{ id: "lg-t511-d1", nom: "D1", composants: [
+              { id: "nco-1", articleId: "art-fix1", role: "ébauche", qte: 2, variante: "plaquette OU cartouche" },
+              { id: "nco-2", articleId: "art-fix2", role: "crochet" }
+            ]}] },
+          { id: "nlo-t513", machine: "EMAG", outil: "T513", refPorteur: "Z000544226", porteurAlias: ["T413", "T546"],
+            logements: [{ id: "lg-t513-d2", nom: "D2", composants: [
+              { id: "nco-3", articleId: "art-fix1", role: "ébauche", qte: 1 }
+            ]}] }
+        ]
+      });
+
+      /* recherche bidirectionnelle, formes compactes */
+      const f1 = nomenclatureRechercherArticle("Z 000 546 266");
+      const f2 = nomenclatureRechercherArticle("Z000546 266");
+      const f3 = nomenclatureRechercherArticle("Z000546266");
+      ok("4.183.0 [Boîte à Fernand] les trois formes d'espacement remontent le même article",
+        f1.length === 1 && f2.length === 1 && f3.length === 1 &&
+        f1[0].article.id === "art-fix1" && f2[0].article.id === "art-fix1" && f3[0].article.id === "art-fix1", true);
+      ok("4.183.0 [Boîte à Fernand] MABEC → montages (2 outils, quantités portées)",
+        nomenclatureRechercherArticle("IM02 999 001")[0].montages.length === 2 &&
+        nomenclatureRechercherArticle("im02999001")[0].montages.length === 2 &&
+        nomenclatureRechercherArticle("IM02 999 001")[0].montages.some(m => m.qte === 2), true);
+      ok("4.183.0 [Boîte à Fernand] article sans ref ni MABEC trouvé par libellé",
+        nomenclatureRechercherArticle("Crochet LARGE").length === 1 &&
+        nomenclatureRechercherArticle("crochet large")[0].article.id === "art-fix2", true);
+      ok("4.183.0 [Boîte à Fernand] ref EMAG → article, outil et porteur → fiche outil",
+        nomenclatureRechercherOutil("T513").length === 1 &&
+        nomenclatureRechercherOutil("Z000544226").length === 1 &&
+        nomenclatureRechercherOutil("T413").length === 1 &&
+        nomenclatureRechercherOutil("T511")[0].logements[0].composants.length === 2, true);
+      ok("4.183.0 [Boîte à Fernand] variante portée par le montage",
+        nomenclatureRechercherArticle("Z000546266")[0].montages.every(m => m.variante === "plaquette OU cartouche") === false &&
+        nomenclatureRechercherArticle("Z000546266")[0].montages[0].variante === "plaquette OU cartouche", true);
+
+      /* l'index Ctrl+K : une entrée par ARTICLE + une par OUTIL (jamais par montage) */
+      const idx = nomenclatureIndexRecherche();
+      ok("4.183.0 [Boîte à Fernand] index Ctrl+K : 2 articles + 2 outils, pas une ligne de montage",
+        idx.filter(i => i.type === "nomenclature-article").length === 2 &&
+        idx.filter(i => i.type === "nomenclature-outil").length === 2 &&
+        idx.find(i => i.label === "Cartouche ébauche").sous.indexOf("2 montage(s)") !== -1, true);
+      /* la forme compacte vit dans l'index de la palette (filtrerIndexRecherche) */
+      const idxPalette = construireIndexRecherche([], []);
+      const mots = ["z 000 546 266", "z000546 266", "z000546266"].map(q =>
+        filtrerIndexRecherche(idxPalette, q).find(i => i.type === "nomenclature-article"));
+      ok("4.183.0 [Boîte à Fernand] palette Ctrl+K : les trois écritures trouvent le même article",
+        mots.every(m => m && m.label === "Cartouche ébauche"), true);
+
+      /* statuts : la validation écrit la traçabilité ; l'import ne valide jamais */
+      ok("4.183.0 [Boîte à Fernand] validation 1 clic = statut + verifieLe + verifiePar",
+        nomenclatureValiderComposant("nco-1") &&
+        nomenclatureTrouverComposant("nco-1").composant.statut === "validee" &&
+        !!nomenclatureTrouverComposant("nco-1").composant.verifieLe &&
+        nomenclatureTrouverComposant("nco-1").composant.verifiePar.length > 0 &&
+        nomenclatureValiderComposant("nco-1") === false, true);
+      ok("4.183.0 [Boîte à Fernand] l'import force a_verifier, jamais posé en masse",
+        (() => {
+          const e = nomenclatureForceVerifier(normaliserNomenclature({ outils: [{ id: "x", statut: "validee", verifieLe: "z", logements: [{ id: "l", statut: "validee", composants: [{ id: "c", statut: "validee" }] }] }] }));
+          return e.outils[0].statut === "a_verifier" && e.outils[0].logements[0].statut === "a_verifier" &&
+                 e.outils[0].logements[0].composants[0].statut === "a_verifier" &&
+                 e.outils[0].verifieLe === "" && e.outils[0].verifiePar === "";
+        })(), true);
+
+      /* import JSON : refuse dataUrl, accepte §pj§, fusion idempotente */
+      ok("4.183.0 [Boîte à Fernand] import JSON refuse le base64 et accepte §pj§",
+        nomenclatureImporterJSON(JSON.stringify({ outils: [{ id: "b", planPj: "data:image/png;base64,AAAA" }] })).ok === false &&
+        nomenclatureChercherBlob({ planPj: "§pj§abc" }) === null &&
+        nomenclatureChercherBlob({ planPj: "data:image/png;base64,AAAA" }) !== null, true);
+      {
+        const avant = { outils: nomenclature.outils.length, articles: nomenclature.articles.length };
+        const seed = { nomenclature: { articles: [], outils: [
+          { id: "nlo-seed-1", machine: "EMAG", outil: "T541", refPorteur: "Z000546844",
+            logements: [{ id: "lg-seed-1", nom: "D1", composants: [] }] }] } };
+        const r1 = nomenclatureImporterJSON(JSON.stringify(seed));
+        const n1 = { outils: nomenclature.outils.length, articles: nomenclature.articles.length };
+        const r2 = nomenclatureImporterJSON(JSON.stringify(seed));
+        const n2 = { outils: nomenclature.outils.length, articles: nomenclature.articles.length };
+        ok("4.183.0 [Boîte à Fernand] import seed : outil ajouté a_verifier, ré-import idempotent",
+          r1.ok === true && n1.outils === avant.outils + 1 &&
+          nomenclature.outils.find(o => o.id === "nlo-seed-1").statut === "a_verifier" &&
+          r2.ok === true && n2.outils === n1.outils && n2.articles === n1.articles, true);
+        nomenclature.outils = nomenclature.outils.filter(o => o.id !== "nlo-seed-1");
+      }
+
+      /* saisie MABEC : crée l'article et se propage à tous les montages */
+      ok("4.183.0 [Boîte à Fernand] saisie MABEC sur composant sans article : création + propagation",
+        (() => {
+          const r = nomenclatureSaisirMabec("nco-2", "im02 137 021");
+          return r.ok && r.article.mabec === "IM02 137 021" &&
+                 nomenclatureTrouverComposant("nco-2").composant.articleId === r.article.id &&
+                 nomenclatureRechercherArticle("IM02 137 021")[0].montages.length === 1;
+        })(), true);
+
+      /* import CSV : colonnes fixes, composants et articles créés */
+      {
+        const csv = "machine,outil,refPorteur,logement,role,refFournisseur,mabec,qte,libelle\n" +
+                    "EMAG,T548,Z000546840,D1,corps,Z000515766,,1,corps nu\n" +
+                    "EMAG,T548,Z000546840,D1,vis,,IM02 555 010,2,vis M6\n";
+        const r = nomenclatureImporterCSV(csv);
+        const outilCsv = nomenclature.outils.find(o => o.refPorteur === "Z000546840");
+        ok("4.183.0 [Boîte à Fernand] import CSV : outil + logement + composants (qte 2), tout a_verifier",
+          r.ok === true && !!outilCsv && outilCsv.logements.length === 1 &&
+          outilCsv.logements[0].composants.length === 2 &&
+          outilCsv.logements[0].composants[1].qte === 2 &&
+          outilCsv.logements[0].composants[0].statut === "a_verifier", true);
+        nomenclature.outils = nomenclature.outils.filter(o => o.refPorteur !== "Z000546840");
+        nomenclature.articles = nomenclature.articles.filter(a => a.id.indexOf("art-csv-") !== 0);
+      }
+
+      /* P1 : la nomenclature reste ISOLÉE du catalogue plaquettes — le nombre de champs
+         écrits sur les entrées catalogue est INCHANGÉ (liste figée depuis la 4.85). */
+      ok("4.183.0 [Boîte à Fernand] normalizeArticleCat : la liste des champs écrits est inchangée",
+        (() => {
+          const a = normalizeArticleCat({});
+          const attendus = ["mabec", "iso", "libelle", "prix", "aretes", "ddv", "codificationDemandeeLe", "codifieLe"];
+          return attendus.every(k => a[k] !== undefined) && Object.keys(a).every(k => attendus.indexOf(k) !== -1);
+        })(), true);
+
+      /* l'état reste cohérent après le tour de fixtures */
+      remet();
+      ok("4.183.0 [Boîte à Fernand] fixtures rendues : état nomenclature restauré",
+        nomenclature === nomAv, true);
+    } finally { remet(); }
   }
 
   /* Lot 2 — les réglages actuels et les conditions figées restent distinguables. */
