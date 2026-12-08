@@ -1,10 +1,10 @@
-> **07/12/2026 — Sources livrées :** PROD `hotfix-matis-4.174.2` (4.174.2), DEV `refonte-reprise-chantiers` (4.180.1). Hotfix séparés, pas de promotion de la refonte. Voir `Hermes Version/CORRECTIF_MATIS_2026-12-07.md`.
+> **08/12/2026 — Sources livrées :** PROD `hotfix-matis-4.174.2` (4.174.2, inchangée), DEV `refonte-reprise-chantiers` (**4.182.0** — Lots 4 et 5 livrés et vérifiés).
 
 | **Auteur** | *(libre)* |
 | **Pris le** | — |
 | **Écrit dans** | — |
 | **Version visée** | — |
-| **Sujet** | Verrou libéré le 07/12/2026 : correctif Matis publié et vérifié sur PROD et DEV, 27/27 contrôles navigateur sur chaque URL ; aucun changement de données/cloud. |
+| **Sujet** | Verrou libéré le 08/12/2026 (SeptFons-Dev) : Lots 4 (`4.181.0`) et 5 (`4.182.0`) implémentés, testés (1185 tests | 0 échec ×2 + Lot 4 16/16 + Lot 5 11/11 + navigateur 8/8 desktop/tablette/mobile/hors-ligne) et déployés en DEV (`suivi-optimisation-projet.surge.sh`, MD5 `30CDA36038E5…`, 12/12 HTTP 200, 6/6 sensibles 404). PROD intacte (`4.174.2`), 0 écriture Supabase. |
 
 **03/12/2026 — Verrou libéré après le Lot 3 — recette et intégration DEV (4.180.0), build local `dist/` prêt (`md5 133b1539…`, 22/22 fichiers, `version.json` = `4.180.0`). 1185 tests | 0 échec ×2 + Lot 0 21/21 + Lot 1 141/141 + Lot 3 modèle 33/33 + Lot 3 écran & protections 35/35 + Checkup 33/33 + parcours DOM réels sur `dist/` (0 erreur console, 0 débordement). Aucun déploiement, aucun push, aucune écriture Supabase, PROD intouchée.**
 

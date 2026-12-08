@@ -5,6 +5,29 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.182.0] — 2026-12-08 · Lot 5 — Navigation simplifiée, bilans cohérents & hors-ligne
+
+Cinquième et dernier incrément de la refonte progressive sur `refonte-reprise-chantiers`, livré en **DEV uniquement** (`https://suivi-optimisation-projet.surge.sh/`, MD5 `bilan_economique.html` `30CDA36038E5…`, 12/12 fichiers HTTP 200 vérifiés, 6/6 sensibles en 404 ; **PROD intacte en `4.174.2`**).
+
+### Ajouté / Modifié — Bilans techniques et économiques cohérents
+- **`bilanTechniqueEtEconomique()`** : source de vérité unifiée qui sépare le volet **technique** (essais documentés, conformes, partiels, à compléter, à clarifier, tenue bornée, gain de temps de coupe pur en s/pièce, hors-course) du volet **économique** (en accompagnement via `coutsDetail` / `bilanAnnuel`).
+- **`verdictHTML()`** : reconnaît désormais un résultat technique (gain de temps de coupe pur ou essais conformes documentés) **même sans prix renseigné** (« chiffrage économique optionnel ») et cesse de présenter le 5× comme preuve universelle obligatoire.
+- **`bilanGlobalCoherentHTML()` / `syntheseHTML()` / `renderSynthese()`** : bandeau de synthèse technique et de déploiement par logement (partiels & complets, essais à compléter / à clarifier, indicateur hors-ligne) avec accès direct 1 clic vers `Reprise`, `Chantiers` et `Postes`.
+- **Navigation & hors-ligne** : pont direct `Synthèse & bilans` (`#hiSyntheseBtn`) dans la vue `Reprise · Chantiers · Postes` avec indicateur hors-ligne ; `service-worker.js` passé à `CACHE = "spk-suivi-shell-v10-refonte"`.
+
+### Tests
+- **1185 tests intégrés | 0 échec (×2)** + **Lot 0** 21/21 + **Lot 1** 141/141 + **Checkup** 33/33 + **Lot 3** 33/33 + 35/35 + **Lot 4** 16/16 (`scripts/test_lot4_chantiers.js`) + **Lot 5** 11/11 (`scripts/test_lot5_navigation_bilans.js`) + **recette navigateur** (`tests/lots45_browser_check.py`) **8/8** (desktop 1440, tablette 820, mobile 390, hors-ligne : 0 erreur, 0 débordement).
+
+## [4.181.0] — 2026-12-08 · Lot 4 — Chantiers, montages par logement & suggestions
+
+Quatrième incrément de la refonte progressive sur `refonte-reprise-chantiers`, livré avec la `4.182.0` sur DEV.
+
+### Ajouté — Regroupement, déploiement par logement & distinction historique / courant
+- **Support sur les `projets` existants** (`normalizeProjet`, `definirDecisionIndustrielleChantier`) : aucune structure parallèle ; ajout optionnel rétro-compatible de `decisionIndustrielle` (statut explicite, date, auteur, note, réserves), `exigences` (avec origine) et `suggestionsIgnorees`.
+- **Déploiement par logement & référence historique distincte** (`normalizeOp`, `cleLogementStable`, `resoudreMontagePoste`, `confirmerMontageLogement`, `figerReferenceHistorique`, `resoudreDeploiementChantier`) : permet de représenter un déploiement partiel par logement (ex. LKT640 : 1 logement déployé série, 1 en référence historique) sans dupliquer les essais ni effacer la comparaison historique. Un prix inférieur seul ne confirme jamais un montage.
+- **Suggestions de rattachement = suggestions uniquement** (`suggererRattachementsChantier`, `rattacherScenarioAuChantier`, `ignorerSuggestionChantier`) : propose les scénarios voisins par MABEC, outil, nuance ou mot-clé avec avertissement explicite ; rattachement idempotent en 1 clic ou mise de côté.
+- **Interface & voyage des données** : intégration dans `construireModeleHierarchie`, `hierarchieChantiersHTML`, `hierarchiePostesHTML`, `renderHierarchie` (masquage des contrôles d'édition en mode lecture seule), `fusionnerLignes`, `fusionnerProjetsTags`, et aller-retour complet `syDecouper` → `syAssembler`.
+
 ## [4.180.1] — 2026-12-07 · Correctifs terrain Matis
 
 - Marposs : chaque action vise l'essai ET son extraction. Les anciens identifiants locaux `mj1` restent compatibles ; collage, CSV, dépôt, champs et vidage ne touchent plus l'essai voisin.

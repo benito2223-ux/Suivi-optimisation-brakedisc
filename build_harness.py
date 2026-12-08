@@ -2721,6 +2721,35 @@ try {
     console.log((passe ? '  ok  ' : '  ECHEC ') + 'lot 3 écran & navigation : ' + (passe ? resume.replace(/^ok +/, '') : lignes.join(' ; ')));
   })();
 
+  /* ── v4.181.0 — LOT 4 : CHANTIERS & MONTAGES PAR LOGEMENT (LKT640 partiel,
+     référence historique distincte, suggestions uniquement, décision & exigences) ── */
+  (function porteLot44181(){
+    const cp = require('child_process');
+    const path = require('path');
+    const REPO = __REPO__;
+    let sortie = '', passe = false;
+    try { sortie = cp.execFileSync(process.execPath, [path.join(REPO, 'scripts', 'test_lot4_chantiers.js')], { cwd: REPO, encoding: 'utf8', timeout: 30000 }); passe = true; }
+    catch (e) { sortie = (e.stdout || '') + (e.stderr || ''); }
+    const lignes = sortie.trim().split(/\\r?\\n/);
+    const resume = (lignes[lignes.length - 1] || '').trim();
+    if (!passe) r.echecs += 1;
+    console.log((passe ? '  ok  ' : '  ECHEC ') + 'lot 4 chantiers & montages : ' + (passe ? resume.replace(/^ok +/, '') : lignes.join(' ; ')));
+  })();
+
+  /* ── v4.182.0 — LOT 5 : NAVIGATION SIMPLIFIÉE & BILANS TECHNIQUES/ÉCONOMIQUES COHÉRENTS ── */
+  (function porteLot54182(){
+    const cp = require('child_process');
+    const path = require('path');
+    const REPO = __REPO__;
+    let sortie = '', passe = false;
+    try { sortie = cp.execFileSync(process.execPath, [path.join(REPO, 'scripts', 'test_lot5_navigation_bilans.js')], { cwd: REPO, encoding: 'utf8', timeout: 30000 }); passe = true; }
+    catch (e) { sortie = (e.stdout || '') + (e.stderr || ''); }
+    const lignes = sortie.trim().split(/\\r?\\n/);
+    const resume = (lignes[lignes.length - 1] || '').trim();
+    if (!passe) r.echecs += 1;
+    console.log((passe ? '  ok  ' : '  ECHEC ') + 'lot 5 navigation & bilans : ' + (passe ? resume.replace(/^ok +/, '') : lignes.join(' ; ')));
+  })();
+
   if (typeof (__DIAG__) !== 'undefined') (__DIAG__)(A);
 
   /* v4.80 — LE VERDICT FINAL TIENT COMPTE DES GARDE-FOUS.

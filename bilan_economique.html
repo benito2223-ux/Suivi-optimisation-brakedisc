@@ -2200,6 +2200,17 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
 .hi-sc-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px;}
 .hi-essais-mini{display:flex; flex-direction:column; gap:4px; margin-top:4px; padding-left:8px; border-left:2px solid var(--border);}
 .hi-essai-mini{display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:12px;}
+.hi-montage-box{border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-alt); padding:9px 10px; margin-bottom:10px;}
+.hi-montage-head{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px;}
+.hi-montage-ref{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; padding:5px 7px; border-radius:var(--radius-sm); background:var(--surface); border:1px solid var(--border); margin-bottom:6px;}
+.hi-log-list{display:flex; flex-direction:column; gap:5px;}
+.hi-log-row{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:5px 7px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); font-size:12px;}
+.hi-log-ctrl{display:flex; align-items:center; gap:5px; flex-wrap:wrap;}
+.hi-log-select{min-height:28px; padding:2px 6px; font-size:11.5px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--ink);}
+.hi-sugg-box{border:1px dashed var(--amber); border-radius:var(--radius-sm); background:var(--surface-alt); padding:9px 10px; margin-top:10px;}
+.hi-sugg-warn{font-size:11px; color:var(--amber); margin:2px 0 8px;}
+.hi-sugg-row{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:5px 7px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); margin-bottom:5px; font-size:12px;}
+.hi-dec-box{border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-alt); padding:8px 10px; margin-bottom:10px; font-size:12px;}
 @media (max-width: 900px){
   .hi-kpis{grid-template-columns:repeat(2, minmax(0, 1fr));}
   .hi-reprise-grid, .hi-split{grid-template-columns:1fr;}
@@ -4453,12 +4464,19 @@ function normalizeOp(o){
      OP10). Sans code exploitable (nom « OP » seul), opCode vaut « ? » : la carte ne dessine
      pas de tuile fantôme, l'OP reste atteignable en navigation experte. */
   const mOpCode = String(o.nom || "").toUpperCase().match(/OP\s?0*(\d+)/);
-  return Object.assign({ id: o.id || ("o"+Math.random().toString(36).slice(2)), nom:"", ordre: 10, ficheOutil: null,
+  const out = Object.assign({ id: o.id || ("o"+Math.random().toString(36).slice(2)), nom:"", ordre: 10, ficheOutil: null,
     opCode: mOpCode ? "OP" + mOpCode[1] : "?" }, o, {
     config: Object.assign({}, defaultConfig, o.config || {}),
     scenarios: (o.scenarios || []).map(normalizeScenario),
     programmes: Array.isArray(o.programmes) ? o.programmes.map(normalizeProgramme).filter(Boolean) : []
   });
+  /* v4.181.0 (Lot 4) — champs optionnels montage courant / référence historique :
+     normalisés seulement s'ils existent, jamais ajoutés sur des données intactes. */
+  if(o && o.referenceHistoriqueId !== undefined) out.referenceHistoriqueId = String(o.referenceHistoriqueId || "");
+  if(o && o.montageCourant && typeof o.montageCourant === "object"){
+    out.montageCourant = normalizeMontageCourant(o.montageCourant);
+  }
+  return out;
 }
 function normalizeReference(r){
   // reprend aussi bien le format actuel (r.ops) que l'ancien format (config/scenarios
@@ -4525,7 +4543,7 @@ function normalizeTag(t){
 }
 const PROJET_STATUTS = { encours:"En cours", pause:"En pause", termine:"Terminé", abandonne:"Abandonné" };
 function normalizeProjet(p){
-  return Object.assign({
+  const out = Object.assign({
     id: p.id || uid("pj"),
     // "problematique" reste le nom de champ en interne (aucune donnee a migrer) : seule
     // l'etiquette visible change ("Description", v4.2) et la saisie passe en zone de texte.
@@ -4543,6 +4561,29 @@ function normalizeProjet(p){
   }, p, {
     tags: (p.tags || []).map(normalizeTag)
   });
+  /* v4.181.0 (Lot 4) — champs optionnels sur les chantiers (projets existants) :
+     conservés intacts s'ils existent, jamais injectés inutilement dans d'anciens projets. */
+  if(p && p.decisionIndustrielle && typeof p.decisionIndustrielle === "object"){
+    out.decisionIndustrielle = {
+      statut: String(p.decisionIndustrielle.statut || ""),
+      date: dateIsoJour(p.decisionIndustrielle.date),
+      auteur: String(p.decisionIndustrielle.auteur || ""),
+      note: String(p.decisionIndustrielle.note || ""),
+      reserves: String(p.decisionIndustrielle.reserves || "")
+    };
+  }
+  if(p && Array.isArray(p.exigences)){
+    out.exigences = p.exigences.filter(x => x && typeof x === "object").map(x => ({
+      id: x.id || uid("ex"),
+      libelle: String(x.libelle || ""),
+      origine: String(x.origine || ""),
+      statut: String(x.statut || "ouverte")
+    }));
+  }
+  if(p && Array.isArray(p.suggestionsIgnorees)){
+    out.suggestionsIgnorees = [...new Set(p.suggestionsIgnorees.map(x => String(x || "")).filter(Boolean))];
+  }
+  return out;
 }
 
 /* Responsables (v4.2) : personne + couleur, geres depuis Options. Independants des projets :
@@ -4900,6 +4941,413 @@ function resoudrePostesDuChantier(pjOuId, arbre, listeProjets){
   return [...parPoste.values()].map(({ _scVus, ...rest }) => rest);
 }
 
+/* ============================================================================
+   LOT 4 (v4.181.0) — CHANTIERS, MONTAGES PAR LOGEMENT & SUGGESTIONS
+   ============================================================================
+   - Support unique des Chantiers : les `projets` existants (CADRAGE §4.1).
+   - Déploiement au périmètre observé jusqu'au logement (ex. LKT640 partiellement
+     déployé sans dupliquer les essais ni effacer la référence historique).
+   - Distinction explicite Référence historique / Montage courant (CADRAGE §3/§4.4).
+   - Suggestions automatiques = suggestions uniquement, jamais confirmation ni
+     déploiement automatique (CADRAGE §2.4).
+   - Décision industrielle explicite et exigences applicables (fin du 5× universel). */
+const MONTAGE_LOGEMENT_STATUTS = {
+  non_confirme: { label: "Non confirmé", cls: "hi-pill-hors" },
+  reference: { label: "Référence historique", cls: "" },
+  en_essai: { label: "En essai", cls: "hi-pill-warn" },
+  deploye: { label: "Déployé série", cls: "hi-pill-ok" },
+  partiel_reserve: { label: "Déployé sous réserve", cls: "hi-pill-trans" },
+  retire: { label: "Retiré / non retenu", cls: "hi-pill-bad" }
+};
+const DEPLOIEMENT_ETATS = {
+  non_confirme: { label: "Montage non confirmé", cls: "hi-pill-hors" },
+  reference: { label: "Référence en place", cls: "" },
+  en_essai: { label: "En essai", cls: "hi-pill-warn" },
+  partiel: { label: "Déploiement partiel", cls: "hi-pill-trans" },
+  complet: { label: "Déployé", cls: "hi-pill-ok" }
+};
+const DECISION_INDUSTRIELLE_STATUTS = {
+  "": "Aucune décision actée",
+  en_cours: "Instruction en cours",
+  valide_partiel: "Validé partiellement (logements ciblés)",
+  valide_serie: "Validé pour passage série",
+  suspendu: "Suspendu / sous réserve",
+  abandonne: "Non retenu"
+};
+
+function cleLogementStable(outilNumero, logementNom){
+  const o = String(outilNumero || "").trim().toUpperCase().replace(/\s+/g, " ");
+  const l = String(logementNom || "").trim().toUpperCase().replace(/\s+/g, " ");
+  if(!o && !l) return "";
+  return (o || "OUTIL") + "::" + (l || "LOGEMENT");
+}
+function normalizeMontageLogement(entry){
+  const e = entry && typeof entry === "object" ? entry : {};
+  const outilNumero = String(e.outilNumero || "").trim();
+  const logementNom = String(e.logementNom || "").trim();
+  const cle = String(e.cleLogement || cleLogementStable(outilNumero, logementNom)).trim();
+  const st = (e.statut && MONTAGE_LOGEMENT_STATUTS[e.statut]) ? e.statut : "non_confirme";
+  return {
+    cleLogement: cle,
+    outilNumero,
+    logementNom,
+    statut: st,
+    scenarioId: String(e.scenarioId || ""),
+    nuance: String(e.nuance || ""),
+    ref: String(e.ref || ""),
+    mabec: String(e.mabec || ""),
+    dateObservation: dateIsoJour(e.dateObservation),
+    dateConfirmation: dateIsoJour(e.dateConfirmation),
+    confirmePar: String(e.confirmePar || ""),
+    note: String(e.note || "")
+  };
+}
+function normalizeMontageCourant(mc){
+  const m = mc && typeof mc === "object" ? mc : {};
+  const vus = new Set();
+  const logements = [];
+  (Array.isArray(m.logements) ? m.logements : []).forEach(it => {
+    const n = normalizeMontageLogement(it);
+    if(!n.cleLogement || vus.has(n.cleLogement)) return;
+    vus.add(n.cleLogement);
+    logements.push(n);
+  });
+  return {
+    dateConfirmation: dateIsoJour(m.dateConfirmation),
+    confirmePar: String(m.confirmePar || ""),
+    note: String(m.note || ""),
+    logements
+  };
+}
+
+/* Résout en lecture pure le montage courant par logement et la référence historique d'une OP.
+   Un prix inférieur ou un statut ancien ne suffit jamais à confirmer un logement déployé. */
+function resoudreMontagePoste(op){
+  const scs = (op && Array.isArray(op.scenarios)) ? op.scenarios : [];
+  const refExpliciteId = (op && op.referenceHistoriqueId) ? String(op.referenceHistoriqueId) : "";
+  const refExplicite = refExpliciteId ? (scs.find(s => s && s.id === refExpliciteId) || null) : null;
+  const baseline = scs.find(s => s && s.baseline) || null;
+  const refHist = refExplicite || baseline || null;
+
+  const mc = (op && op.montageCourant && typeof op.montageCourant === "object")
+    ? normalizeMontageCourant(op.montageCourant)
+    : { dateConfirmation: "", confirmePar: "", note: "", logements: [] };
+
+  const parCle = new Map();
+  /* 1. Entrées confirmées explicitement sur op.montageCourant */
+  mc.logements.forEach(entry => {
+    parCle.set(entry.cleLogement, Object.assign({}, entry, { confirme: entry.statut !== "non_confirme" }));
+  });
+  /* 2. Logements découverts dans la référence historique et les scénarios (non confirmés par défaut) */
+  const ordreScs = [];
+  if(refHist) ordreScs.push(refHist);
+  scs.forEach(s => { if(s && (!refHist || s.id !== refHist.id)) ordreScs.push(s); });
+  ordreScs.forEach(sc => {
+    (sc.outils || []).forEach(o => {
+      (o.logements || []).forEach(l => {
+        const cle = cleLogementStable(o.numero, l.nom);
+        if(!cle) return;
+        const exist = parCle.get(cle);
+        if(!exist){
+          parCle.set(cle, {
+            cleLogement: cle,
+            outilNumero: o.numero || "",
+            logementNom: l.nom || "",
+            statut: "non_confirme",
+            confirme: false,
+            scenarioId: "",
+            nuance: l.nuance || "",
+            ref: l.ref || "",
+            mabec: l.codeArticle || l.mabec || "",
+            dateObservation: "",
+            dateConfirmation: "",
+            confirmePar: "",
+            note: "",
+            referenceNuance: (refHist && sc.id === refHist.id) ? (l.nuance || l.ref || "") : "",
+            referenceMabec: (refHist && sc.id === refHist.id) ? (l.codeArticle || l.mabec || "") : ""
+          });
+        } else {
+          if(refHist && sc.id === refHist.id){
+            exist.referenceNuance = exist.referenceNuance || l.nuance || l.ref || "";
+            exist.referenceMabec = exist.referenceMabec || l.codeArticle || l.mabec || "";
+          }
+          if(!exist.outilNumero && o.numero) exist.outilNumero = o.numero;
+          if(!exist.logementNom && l.nom) exist.logementNom = l.nom;
+        }
+      });
+    });
+  });
+
+  const logements = [...parCle.values()];
+  let nbDeployes = 0, nbPartielReserve = 0, nbEnEssai = 0, nbReference = 0, nbNonConfirmes = 0, nbRetires = 0;
+  logements.forEach(lg => {
+    if(lg.statut === "deploye") nbDeployes++;
+    else if(lg.statut === "partiel_reserve") nbPartielReserve++;
+    else if(lg.statut === "en_essai") nbEnEssai++;
+    else if(lg.statut === "reference") nbReference++;
+    else if(lg.statut === "retire") nbRetires++;
+    else nbNonConfirmes++;
+  });
+  const nbDeployesEffectifs = nbDeployes + nbPartielReserve;
+  let etatDeploiement = "non_confirme";
+  if(logements.length === 0){
+    etatDeploiement = "non_confirme";
+  } else if(nbDeployesEffectifs > 0 && nbDeployesEffectifs < logements.length){
+    etatDeploiement = "partiel";
+  } else if(nbDeployesEffectifs > 0 && nbDeployesEffectifs === logements.length){
+    etatDeploiement = "complet";
+  } else if(nbEnEssai > 0){
+    etatDeploiement = "en_essai";
+  } else if(nbReference > 0 && nbNonConfirmes === 0){
+    etatDeploiement = "reference";
+  }
+
+  return {
+    referenceHistoriqueId: refHist ? refHist.id : "",
+    referenceHistoriqueNom: refHist ? (refHist.name || "Sans nom") : "",
+    referenceHistoriqueExplicite: !!refExplicite,
+    distinctionHistoriqueCourant: !!(refExplicite || (refHist && nbDeployesEffectifs > 0)),
+    dateConfirmation: mc.dateConfirmation || "",
+    confirmePar: mc.confirmePar || "",
+    note: mc.note || "",
+    etatDeploiement,
+    etatLibelle: (DEPLOIEMENT_ETATS[etatDeploiement] || DEPLOIEMENT_ETATS.non_confirme).label,
+    etatClasse: (DEPLOIEMENT_ETATS[etatDeploiement] || DEPLOIEMENT_ETATS.non_confirme).cls,
+    logements,
+    compteurs: {
+      total: logements.length,
+      deployes: nbDeployesEffectifs,
+      deployesSerie: nbDeployes,
+      deployesReserve: nbPartielReserve,
+      enEssai: nbEnEssai,
+      reference: nbReference,
+      nonConfirmes: nbNonConfirmes,
+      retires: nbRetires
+    }
+  };
+}
+
+function confirmerMontageLogement(op, entree){
+  if(!op || !entree) return null;
+  const mc = (op.montageCourant && typeof op.montageCourant === "object")
+    ? normalizeMontageCourant(op.montageCourant)
+    : { dateConfirmation: "", confirmePar: "", note: "", logements: [] };
+  const norm = normalizeMontageLogement(entree);
+  if(!norm.cleLogement) return null;
+  if(!norm.dateConfirmation && norm.statut !== "non_confirme"){
+    norm.dateConfirmation = new Date().toISOString().slice(0, 10);
+  }
+  const idx = mc.logements.findIndex(x => x.cleLogement === norm.cleLogement);
+  if(idx >= 0) mc.logements[idx] = Object.assign({}, mc.logements[idx], norm);
+  else mc.logements.push(norm);
+  if(norm.dateConfirmation && (!mc.dateConfirmation || norm.dateConfirmation > mc.dateConfirmation)){
+    mc.dateConfirmation = norm.dateConfirmation;
+  }
+  if(norm.confirmePar) mc.confirmePar = norm.confirmePar;
+  op.montageCourant = mc;
+  return norm;
+}
+
+function figerReferenceHistorique(op, scenarioId){
+  if(!op) return false;
+  const id = String(scenarioId || "");
+  if(!id){
+    delete op.referenceHistoriqueId;
+    return true;
+  }
+  const ok = (op.scenarios || []).some(s => s && s.id === id);
+  if(!ok) return false;
+  op.referenceHistoriqueId = id;
+  return true;
+}
+
+/* Agrège le déploiement par logement sur tous les postes distincts d'un chantier (0 double comptage). */
+function resoudreDeploiementChantier(pjOuId, options){
+  const opt = options || {};
+  const arbre = Array.isArray(opt.lignes) ? opt.lignes : lignes;
+  const listeProjets = Array.isArray(opt.projets) ? opt.projets : projets;
+  const postes = resoudrePostesDuChantier(pjOuId, arbre, listeProjets);
+  let total = 0, deployes = 0, enEssai = 0, reference = 0, nonConfirmes = 0;
+  let nbPostesPartiels = 0, nbPostesComplets = 0;
+  const parPoste = [];
+  postes.forEach(p => {
+    const m = resoudreMontagePoste(p.op);
+    total += m.compteurs.total;
+    deployes += m.compteurs.deployes;
+    enEssai += m.compteurs.enEssai;
+    reference += m.compteurs.reference;
+    nonConfirmes += m.compteurs.nonConfirmes;
+    if(m.etatDeploiement === "partiel") nbPostesPartiels++;
+    else if(m.etatDeploiement === "complet") nbPostesComplets++;
+    parPoste.push({ posteId: p.posteId, montage: m });
+  });
+  let etat = "non_confirme";
+  if(total > 0){
+    if(deployes > 0 && deployes < total) etat = "partiel";
+    else if(deployes > 0 && deployes === total) etat = "complet";
+    else if(enEssai > 0) etat = "en_essai";
+    else if(reference > 0 && nonConfirmes === 0) etat = "reference";
+  }
+  const meta = DEPLOIEMENT_ETATS[etat] || DEPLOIEMENT_ETATS.non_confirme;
+  return {
+    etat,
+    libelle: meta.label,
+    classe: meta.cls,
+    nbPostes: postes.length,
+    nbPostesPartiels,
+    nbPostesComplets,
+    compteurs: { total, deployes, enEssai, reference, nonConfirmes },
+    parPoste
+  };
+}
+
+/* Suggestions automatiques de rattachement pour un chantier — SUGGESTIONS UNIQUEMENT
+   (CADRAGE §2.4 : une correspondance outil / nuance / MABEC ne confirme ni
+   l'applicabilité technique ni le déploiement en production). */
+function suggererRattachementsChantier(pjOuId, options){
+  const opt = options || {};
+  const arbre = Array.isArray(opt.lignes) ? opt.lignes : lignes;
+  const listeProjets = Array.isArray(opt.projets) ? opt.projets : projets;
+  const pj = (pjOuId && typeof pjOuId === "object") ? pjOuId : (listeProjets || []).find(x => x && x.id === pjOuId);
+  if(!pj) return [];
+
+  const deja = new Set();
+  (pj.tags || []).forEach(t => {
+    const k = identifiantScenario(t.ligneId, t.referenceId, t.opId, t.scenarioId);
+    if(k) deja.add(k);
+  });
+  const ignores = new Set(Array.isArray(pj.suggestionsIgnorees) ? pj.suggestionsIgnorees : []);
+
+  const outilsCh = new Set(), nuancesCh = new Set(), mabecsCh = new Set(), postesCh = new Set();
+  const normTok = s => String(s || "").trim().toUpperCase();
+  const extraireEmpreinte = (sc) => {
+    const outils = new Set(), nuances = new Set(), mabecs = new Set();
+    (sc.outils || []).forEach(o => {
+      if(normTok(o.numero)) outils.add(normTok(o.numero));
+      (o.logements || []).forEach(l => {
+        if(normTok(l.nuance)) nuances.add(normTok(l.nuance));
+        if(normTok(l.codeArticle)) mabecs.add(normTok(l.codeArticle));
+        if(normTok(l.mabec)) mabecs.add(normTok(l.mabec));
+      });
+    });
+    return { outils, nuances, mabecs };
+  };
+
+  /* 1. Empreinte des scénarios déjà dans le chantier */
+  resoudrePostesDuChantier(pj, arbre, listeProjets).forEach(p => {
+    postesCh.add(p.posteId);
+    (p.scenarios || []).forEach(sc => {
+      const emp = extraireEmpreinte(sc);
+      emp.outils.forEach(x => outilsCh.add(x));
+      emp.nuances.forEach(x => nuancesCh.add(x));
+      emp.mabecs.forEach(x => mabecsCh.add(x));
+    });
+  });
+  /* Mots techniques cités dans le nom ou la problématique du chantier (ex. LKT640, SL506, T521) */
+  const texteCh = normTok((pj.nom || "") + " " + (pj.problematique || ""));
+  const tokensTexte = (texteCh.match(/[A-Z]{1,4}\d{2,5}[A-Z0-9-]*/g) || []).filter(tok => tok.length >= 4);
+
+  const out = [];
+  (arbre || []).forEach(l => {
+    if(!l || !l.id) return;
+    (l.references || []).forEach(r => {
+      if(!r || !r.id) return;
+      (r.ops || []).forEach(o => {
+        if(!o || !o.id) return;
+        const posteId = identifiantPoste(l.id, r.id, o.id);
+        (o.scenarios || []).forEach(sc => {
+          if(!sc || !sc.id) return;
+          const scKey = identifiantScenario(l.id, r.id, o.id, sc.id);
+          if(!scKey || deja.has(scKey) || ignores.has(scKey)) return;
+
+          const emp = extraireEmpreinte(sc);
+          const raisons = [];
+          let score = 0;
+
+          const mMabec = [...emp.mabecs].filter(x => mabecsCh.has(x));
+          if(mMabec.length){ raisons.push("Même MABEC " + mMabec.slice(0, 2).join(", ")); score += 3; }
+
+          const mOutil = [...emp.outils].filter(x => outilsCh.has(x));
+          if(mOutil.length){ raisons.push("Même outil " + mOutil.slice(0, 2).join(", ")); score += 2; }
+
+          const mNuance = [...emp.nuances].filter(x => nuancesCh.has(x));
+          if(mNuance.length){ raisons.push("Même nuance " + mNuance.slice(0, 2).join(", ")); score += 2; }
+
+          if(postesCh.has(posteId)){ raisons.push("Même poste " + (o.nom || o.opCode || "OP")); score += 1; }
+
+          if(tokensTexte.length){
+            const texteSc = normTok([sc.name, ...emp.outils, ...emp.nuances, ...emp.mabecs,
+              ...(sc.outils || []).flatMap(x => (x.logements || []).map(lg => lg.ref || ""))].join(" "));
+            const mTok = tokensTexte.filter(tok => texteSc.includes(tok));
+            if(mTok.length){ raisons.push("Correspondance " + mTok[0]); score += 2; }
+          }
+
+          if(raisons.length){
+            out.push({
+              type: "suggestion",
+              confirme: false,
+              scenarioKey: scKey,
+              posteId,
+              tag: { ligneId: l.id, referenceId: r.id, opId: o.id, scenarioId: sc.id },
+              ligneNom: l.nom || "Sans nom",
+              referenceNom: r.nom || "Sans nom",
+              opNom: o.nom || "Sans nom",
+              scenarioNom: sc.name || "Sans nom",
+              raisons,
+              score,
+              avertissement: "Suggestion uniquement — ne confirme ni l'applicabilité technique ni le déploiement en production."
+            });
+          }
+        });
+      });
+    });
+  });
+
+  out.sort((a, b) => b.score - a.score || a.scenarioKey.localeCompare(b.scenarioKey));
+  return out.slice(0, 12);
+}
+
+function rattacherScenarioAuChantier(chantierId, tag, listeProjets){
+  const ps = Array.isArray(listeProjets) ? listeProjets : projets;
+  const pj = (ps || []).find(x => x && x.id === chantierId);
+  if(!pj || !tag || !tag.ligneId || !tag.referenceId || !tag.opId || !tag.scenarioId) return false;
+  pj.tags = Array.isArray(pj.tags) ? pj.tags : [];
+  const exists = pj.tags.some(t =>
+    t && t.ligneId === tag.ligneId && t.referenceId === tag.referenceId && t.opId === tag.opId && t.scenarioId === tag.scenarioId
+  );
+  if(!exists) pj.tags.push(normalizeTag(tag));
+  const k = identifiantScenario(tag.ligneId, tag.referenceId, tag.opId, tag.scenarioId);
+  if(Array.isArray(pj.suggestionsIgnorees) && k){
+    pj.suggestionsIgnorees = pj.suggestionsIgnorees.filter(x => x !== k);
+  }
+  return !exists;
+}
+
+function ignorerSuggestionChantier(chantierId, scenarioKey, listeProjets){
+  const ps = Array.isArray(listeProjets) ? listeProjets : projets;
+  const pj = (ps || []).find(x => x && x.id === chantierId);
+  if(!pj || !scenarioKey) return false;
+  if(!Array.isArray(pj.suggestionsIgnorees)) pj.suggestionsIgnorees = [];
+  if(!pj.suggestionsIgnorees.includes(scenarioKey)) pj.suggestionsIgnorees.push(scenarioKey);
+  return true;
+}
+
+function definirDecisionIndustrielleChantier(chantierId, decision, listeProjets){
+  const ps = Array.isArray(listeProjets) ? listeProjets : projets;
+  const pj = (ps || []).find(x => x && x.id === chantierId);
+  if(!pj) return null;
+  const d = decision && typeof decision === "object" ? decision : {};
+  const statut = (d.statut && (d.statut in DECISION_INDUSTRIELLE_STATUTS)) ? d.statut : "";
+  pj.decisionIndustrielle = {
+    statut,
+    date: dateIsoJour(d.date) || (statut ? new Date().toISOString().slice(0, 10) : ""),
+    auteur: String(d.auteur || (typeof auteurNom === "string" ? auteurNom : "")),
+    note: String(d.note || ""),
+    reserves: String(d.reserves || "")
+  };
+  return pj.decisionIndustrielle;
+}
+
 /* Construit le modèle canonique complet Reprise → Chantiers → Postes en lecture pure. */
 function construireModeleHierarchie(options){
   const opt = options || {};
@@ -4943,6 +5391,7 @@ function construireModeleHierarchie(options){
           horsChantier: true,
           partageChantiers: false,
           nbProgrammes: Array.isArray(o.programmes) ? o.programmes.length : 0,
+          montage: resoudreMontagePoste(o),
           scenarios: [],
           compteurs: null
         };
@@ -5102,6 +5551,10 @@ function construireModeleHierarchie(options){
         nbEnCours,
         nbAttentionUniques: attSet.size
       },
+      deploiement: resoudreDeploiementChantier(pj, { lignes: arbre, projets: listeProjets }),
+      decisionIndustrielle: pj.decisionIndustrielle || null,
+      exigences: Array.isArray(pj.exigences) ? pj.exigences : [],
+      suggestions: suggererRattachementsChantier(pj, { lignes: arbre, projets: listeProjets }),
       aActiviteReprise: attSet.size > 0
     };
     chantiers.push(chNode);
@@ -7229,6 +7682,21 @@ function fusionnerLignes(locales, entrantes){
         if(!opL){ refL.ops.push(opE); bilan.ops++; return; }
         fusionnerEconomie(opL, opE.economie);
         fusionnerProgrammesOp(opL, opE);
+        /* v4.181.0 (Lot 4) — fusion de referenceHistoriqueId et montageCourant par logement */
+        if(!opL.referenceHistoriqueId && opE.referenceHistoriqueId) opL.referenceHistoriqueId = opE.referenceHistoriqueId;
+        if(opE.montageCourant && typeof opE.montageCourant === "object"){
+          if(!opL.montageCourant) opL.montageCourant = normalizeMontageCourant(opE.montageCourant);
+          else {
+            const mcL = normalizeMontageCourant(opL.montageCourant);
+            const mcE = normalizeMontageCourant(opE.montageCourant);
+            mcE.logements.forEach(lgE => {
+              const idx = mcL.logements.findIndex(x => x.cleLogement === lgE.cleLogement);
+              if(idx === -1) mcL.logements.push(lgE);
+              else if((lgE.dateConfirmation || "") > (mcL.logements[idx].dateConfirmation || "")) mcL.logements[idx] = lgE;
+            });
+            opL.montageCourant = mcL;
+          }
+        }
         (opE.scenarios || []).forEach(scE => {
           let scL = (opL.scenarios = opL.scenarios || []).find(x => x.id === scE.id);
           if(!scL){ opL.scenarios.push(scE); bilan.scenarios++; return; }
@@ -7265,6 +7733,14 @@ function fusionnerProjetsTags(locaux, entrants){
         pjL.tags.push(t); tagsAjoutes++;
       }
     });
+    if(!pjL.decisionIndustrielle && pjE.decisionIndustrielle) pjL.decisionIndustrielle = pjE.decisionIndustrielle;
+    if(Array.isArray(pjE.exigences) && pjE.exigences.length){
+      pjL.exigences = Array.isArray(pjL.exigences) ? pjL.exigences : [];
+      pjE.exigences.forEach(ex => { if(ex && !pjL.exigences.some(x => x.id === ex.id)) pjL.exigences.push(ex); });
+    }
+    if(Array.isArray(pjE.suggestionsIgnorees) && pjE.suggestionsIgnorees.length){
+      pjL.suggestionsIgnorees = [...new Set([...(pjL.suggestionsIgnorees || []), ...pjE.suggestionsIgnorees])];
+    }
   });
   return { projetsAjoutes, tagsAjoutes };
 }
@@ -8653,24 +9129,113 @@ function dureeVieScenario(sc){
   return isNaN(v) ? null : v;
 }
 
-function verdictHTML(sc){
-  const base = baselineScenario();
+/* ============================================================================
+   LOT 5 (v4.182.0) — BILAN TECHNIQUE ET ÉCONOMIQUE COHÉRENT
+   ============================================================================
+   Une seule source de vérité pour les bilans d'un scénario :
+   - Le volet TECHNIQUE (essais documentés, tenue bornée, gain de temps de coupe
+     pur, statut hors-course) est reconnu indépendamment du chiffrage économique.
+   - Le volet ÉCONOMIQUE (coût/pièce, gain annuel outillage) accompagne le bilan
+     sans jamais conditionner la reconnaissance d'un résultat technique.
+   - Le protocole 5× n'est plus imposé comme preuve universelle obligatoire. */
+function bilanTechniqueEtEconomique(sc, options){
+  const opt = options || {};
+  const op = opt.op || (typeof getActiveOp === "function" ? getActiveOp() : null);
+  const cfg = opt.config || config;
+  const scsOp = (op && Array.isArray(op.scenarios)) ? op.scenarios : (data || []);
+  const refHistId = op && op.referenceHistoriqueId ? op.referenceHistoriqueId : "";
+  const base = opt.base
+    || (refHistId ? scsOp.find(s => s && s.id === refHistId) : null)
+    || (typeof baselineScenario === "function" ? baselineScenario() : null);
+
   const stats = scenarioStats(sc);
+  const echec = scenarioEchec(sc);
+  const essaisList = (sc.essais || []).map(e => essaiStats(sc, e));
+  const essaisConformes = essaisList.filter(s => s.status === "ok").length;
+  const essaisPartiels = essaisList.filter(s => s.status === "partiel").length;
+  const essaisACompleter = essaisList.filter(s => s.status === "a_completer").length;
+  const essaisAClarifier = essaisList.filter(s => !!s.ambigue).length;
+  const essaisEnCours = essaisList.filter(s => s.status === "pending").length;
+  const essaisHorsSeuil = essaisList.filter(s => s.status === "bad" || s.status === "arrete").length;
+
+  const vieSc = dureeVieScenario(sc);
+  const vieBase = base ? dureeVieScenario(base) : null;
+  const ratioVie = (vieSc !== null && vieBase && vieBase > 0) ? (vieSc / vieBase) : null;
+
+  /* Temps de coupe pur (secondes/pièce) — reconnu même sans prix renseigné */
+  const stCoupeSc = (typeof cycleDetailStatus === "function") ? cycleDetailStatus(sc, cfg) : null;
+  const stCoupeBase = (base && typeof cycleDetailStatus === "function") ? cycleDetailStatus(base, cfg) : null;
+  const tempsCoupeScSec = (stCoupeSc && stCoupeSc.complete) ? stCoupeSc.secs : null;
+  const tempsCoupeRefSec = (stCoupeBase && stCoupeBase.complete) ? stCoupeBase.secs : null;
+  const gainTempsCoupeSec = (tempsCoupeScSec !== null && tempsCoupeRefSec !== null)
+    ? (tempsCoupeRefSec - tempsCoupeScSec)
+    : null;
+
+  let resultatTechnique = "a_documenter";
+  if(echec){
+    resultatTechnique = "hors_course";
+  } else if(essaisConformes > 0 || (gainTempsCoupeSec !== null && gainTempsCoupeSec > 0.05 && essaisHorsSeuil === 0)){
+    resultatTechnique = "positif";
+  } else if(essaisPartiels > 0){
+    resultatTechnique = "partiel";
+  } else if(essaisEnCours > 0 || essaisACompleter > 0){
+    resultatTechnique = "en_cours";
+  }
+
+  /* Volet économique en accompagnement (même source de vérité : coutsDetail / bilanAnnuel) */
   const cost = scenarioCost(sc), baseCost = base ? scenarioCost(base) : null;
-
-  // duree de vie = charniere du logement de reference (pieces par arete)
-  const vieSc = dureeVieScenario(sc), vieBase = base ? dureeVieScenario(base) : null;
-
-  // des que plusieurs postes de cout sont actifs, c'est le cout complet qui fait foi :
-  // annoncer -93 % sur les seules plaquettes quand le temps machine double serait faux
-  const couts = coutsDetail(sc);
-  const coutsBase = base ? coutsDetail(base) : null;
+  const couts = coutsDetail(sc, cfg);
+  const coutsBase = base ? coutsDetail(base, cfg) : null;
   const complet = couts.multiPoste;
-  /* v4.45 — le % de coût se calcule sur le périmètre commun scénario/référence */
   const periVerdict = base ? perimetreCompare(couts, coutsBase) : null;
   const refCout = (periVerdict && periVerdict.communs.length) ? periVerdict.sc : (complet ? couts.total : cost);
   const refBase = (periVerdict && periVerdict.communs.length) ? periVerdict.base : (complet ? (coutsBase ? coutsBase.total : null) : baseCost);
   const horsMachine = !!(periVerdict && periVerdict.exclus.includes("temps machine"));
+  const dCost = (refCout !== null && refBase) ? ((refCout - refBase) / refBase) * 100 : null;
+  const annuel = bilanAnnuel(sc, cfg, opt.ligne || null, opt.ref || null, base);
+
+  return {
+    baseId: base ? base.id : "",
+    baseNom: base ? (base.name || "Référence") : "",
+    technique: {
+      resultat: resultatTechnique,
+      essaisTotal: (sc.essais || []).length,
+      essaisConformes,
+      essaisPartiels,
+      essaisACompleter,
+      essaisAClarifier,
+      essaisEnCours,
+      essaisHorsSeuil,
+      validated: stats.validated,
+      horsCourse: !!echec,
+      motifsHorsCourse: echec || [],
+      dureeVieSc: vieSc,
+      dureeVieRef: vieBase,
+      ratioVie,
+      tempsCoupeScSec,
+      tempsCoupeRefSec,
+      gainTempsCoupeSec,
+      horsProtocole5xUniversel: true
+    },
+    economique: {
+      disponible: dCost !== null,
+      coutPiece: refCout,
+      coutPieceRef: refBase,
+      deltaCoutPct: dCost,
+      gainAnnuelOutillage: (annuel && annuel.gainAnnuel !== undefined) ? annuel.gainAnnuel : null,
+      complet,
+      horsMachine
+    },
+    montage: op ? resoudreMontagePoste(op) : null
+  };
+}
+
+function verdictHTML(sc){
+  const base = baselineScenario();
+  const stats = scenarioStats(sc);
+  const bilan = bilanTechniqueEtEconomique(sc, { base });
+  const tech = bilan.technique;
+  const eco = bilan.economique;
   const annuel = bilanAnnuel(sc);
   /* v4.111 — la composition du gain, nommée : l'incident du 26/10 (un
      « +16,8 k€/an » qui incluait silencieusement la suppression du T543 D1,
@@ -8682,7 +9247,7 @@ function verdictHTML(sc){
   /* v4.101 — le tampon FAILED d'abord : un scénario hors course n'est ni "ok" ni
      "pending", même si ses chiffres de coût restent affichés (transparence). Les
      motifs d'échec sont dits en toutes lettres dans le sous-titre. */
-  const echec = scenarioEchec(sc);
+  const echec = tech.horsCourse ? tech.motifsHorsCourse : null;
 
   if(sc.baseline){
     classe = "ref";
@@ -8690,29 +9255,53 @@ function verdictHTML(sc){
     titre = "Base 100 — tous les autres scénarios se comparent à celui-ci.";
     sousTitre = "";
   } else {
-    const dCost = (refCout !== null && refBase) ? ((refCout - refBase) / refBase) * 100 : null;
-    const rVie  = (vieSc !== null && vieBase) ? vieSc / vieBase : null;
+    const dCost = eco.deltaCoutPct;
+    const rVie  = tech.ratioVie;
     const gain = dCost !== null && dCost < 0;
 
-    classe = echec ? "bad" : stats.validated ? "ok" : (stats.badCount > 0 ? "bad" : "pending");
+    classe = echec ? "bad" : (stats.validated || tech.resultat === "positif") ? "ok" : (stats.badCount > 0 ? "bad" : "pending");
     eyebrow = echec ? "⛔ HORS COURSE"
-            : stats.validated ? "Bilan validé" : "Verdict d'essai";
+            : stats.validated ? "Bilan validé"
+            : tech.resultat === "positif" ? "Résultat technique documenté"
+            : "Verdict d'essai";
     if(dCost === null){
-      titre = "Renseignez prix, arêtes et charnière";
-      sousTitre = "Le gain se calcule dès que les plaquettes sont décrites.";
+      /* v4.182.0 (Lot 5) — l'économie accompagne sans jamais conditionner la reconnaissance
+         d'un résultat technique (gain de temps de coupe pur, essais conformes, tenue partielle). */
+      if(tech.gainTempsCoupeSec !== null && tech.gainTempsCoupeSec > 0.05){
+        titre = "−" + fmt(tech.gainTempsCoupeSec, 1) + " s/pièce de coupe pure";
+        const boutsT = [];
+        if(tech.essaisConformes > 0) boutsT.push(tech.essaisConformes + " essai" + (tech.essaisConformes > 1 ? "s" : "") + " conforme" + (tech.essaisConformes > 1 ? "s" : "") + " documenté" + (tech.essaisConformes > 1 ? "s" : ""));
+        else if(tech.essaisTotal > 0) boutsT.push(tech.essaisTotal + " essai" + (tech.essaisTotal > 1 ? "s" : "") + " documenté" + (tech.essaisTotal > 1 ? "s" : ""));
+        boutsT.push("chiffrage économique optionnel");
+        if(echec) boutsT.push("exclu des gains projetés : " + echec.join(" · "));
+        sousTitre = boutsT.join(" · ") + (base ? " — vs " + escapeAttr(base.name) : "");
+      } else if(tech.essaisConformes > 0 || tech.essaisPartiels > 0){
+        titre = tech.essaisConformes > 0
+          ? tech.essaisConformes + " essai" + (tech.essaisConformes > 1 ? "s" : "") + " conforme" + (tech.essaisConformes > 1 ? "s" : "") + " documenté" + (tech.essaisConformes > 1 ? "s" : "")
+          : tech.essaisPartiels + " essai" + (tech.essaisPartiels > 1 ? "s" : "") + " en tenue partielle";
+        sousTitre = "Résultat technique reconnu · chiffrage économique optionnel (prix, arêtes et charnière)."
+          + (echec ? " · " + echec.join(" · ") : "");
+      } else {
+        titre = "Renseignez prix, arêtes et charnière";
+        sousTitre = "Le gain économique se calcule dès que les plaquettes sont décrites — les essais et temps de coupe restent reconnus indépendamment.";
+      }
     } else {
-      titre = (gain ? "−" : "+") + fmt(Math.abs(dCost),1) + " % de coût par pièce" + (horsMachine ? " (hors temps machine)" : complet ? " (tout compris)" : " outil");
+      titre = (gain ? "−" : "+") + fmt(Math.abs(dCost),1) + " % de coût par pièce" + (eco.horsMachine ? " (hors temps machine)" : eco.complet ? " (tout compris)" : " outil");
       const bouts = [];
       if(annuel && annuel.gainAnnuel !== undefined){
         bouts.push((annuel.gainAnnuel >= 0 ? "" : "perte de ") + fmtEuroCourt(Math.abs(annuel.gainAnnuel)) + "/an");
       }
+      if(tech.gainTempsCoupeSec !== null && Math.abs(tech.gainTempsCoupeSec) > 0.05){
+        bouts.push((tech.gainTempsCoupeSec > 0 ? "−" : "+") + fmt(Math.abs(tech.gainTempsCoupeSec), 1) + " s coupe pure");
+      }
       if(rVie !== null && rVie !== 1) bouts.push(fmt(rVie,1).replace(",0","") + "× la durée de vie d'arête");
       bouts.push(stats.validated
-        ? "validé sur " + stats.validCount + " essai" + (stats.validCount>1?"s":"")
+        ? stats.validCount + " essai" + (stats.validCount>1?"s":"") + " conforme" + (stats.validCount>1?"s":"") + " (objectif atteint)"
         : stats.badCount > 0
-          ? stats.badCount + " essai" + (stats.badCount>1?"s":"") + " non conforme" + (stats.badCount>1?"s":"")
-          : "validation en cours (" + stats.validCount + "/" + (sc.validationThreshold||"—") + ")");
-      if(horsMachine) bouts.push("comparaison hors temps machine — la référence n'a pas de cycle chiffrable");
+          ? stats.badCount + " essai" + (stats.badCount>1?"s":"") + " hors seuil"
+          : stats.validCount + " essai" + (stats.validCount>1?"s":"") + " conforme" + (stats.validCount>1?"s":"") + " documenté" + (stats.validCount>1?"s":"")
+            + (sc.validationThreshold ? " (repère : " + sc.validationThreshold + ")" : ""));
+      if(eco.horsMachine) bouts.push("comparaison hors temps machine — la référence n'a pas de cycle chiffrable");
       if(echec) bouts.push("exclu des gains projetés : " + echec.join(" · "));
       sousTitre = bouts.join(" · ") + " — vs " + escapeAttr(base.name);
     }
@@ -10931,6 +11520,35 @@ function dispersionEquipeHTML(){
   `;
 }
 
+function bilanGlobalCoherentHTML(options){
+  try {
+    const mod = construireModeleHierarchie(options || {});
+    const postes = mod.postes || [];
+    let logTotal = 0, logDeployes = 0, postesPartiels = 0, postesComplets = 0;
+    postes.forEach(po => {
+      const mg = po.montage;
+      if(!mg || !mg.compteurs) return;
+      logTotal += mg.compteurs.total || 0;
+      logDeployes += mg.compteurs.deployes || 0;
+      if(mg.etatDeploiement === "partiel") postesPartiels++;
+      else if(mg.etatDeploiement === "complet") postesComplets++;
+    });
+    const c = mod.compteurs || {};
+    const horsLigne = (typeof navigator !== "undefined" && navigator.onLine === false);
+    return `<div class="pcb-banner" id="bilanGlobalCoherent" style="margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+      <span class="pcb-l">Bilan technique &amp; déploiement</span>
+      <span class="pcb-encours">${c.totalPostes || 0} poste${(c.totalPostes || 0) > 1 ? "s" : ""} · ${logDeployes}/${logTotal} logement${logTotal > 1 ? "s" : ""} déployé${logDeployes > 1 ? "s" : ""}${postesPartiels ? " (" + postesPartiels + " partiel" + (postesPartiels > 1 ? "s" : "") + ")" : ""}${postesComplets ? " · " + postesComplets + " complet" + (postesComplets > 1 ? "s" : "") : ""}</span>
+      <span class="pcb-encours">${c.totalEssais || 0} essai${(c.totalEssais || 0) > 1 ? "s" : ""}${c.essaisACompleter ? " · " + c.essaisACompleter + " à compléter" : ""}${c.essaisAClarifier ? " · " + c.essaisAClarifier + " à clarifier" : ""}</span>
+      ${horsLigne ? `<span class="hi-pill hi-pill-warn">Hors ligne · données locales</span>` : ""}
+      <span style="margin-left:auto; display:inline-flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="ghost small" data-syn-hi="reprise">Reprise</button>
+        <button type="button" class="ghost small" data-syn-hi="chantiers">Chantiers</button>
+        <button type="button" class="ghost small" data-syn-hi="postes">Postes</button>
+      </span>
+    </div>`;
+  } catch(e){ return ""; }
+}
+
 function syntheseHTML(){
   /* v4.115.0 — le résumé campagne en tête de Synthèse : l'autre point d'entrée
      de la timeline. Une ligne, un bouton — le détail vit dans le panneau. */
@@ -10945,12 +11563,18 @@ function syntheseHTML(){
       <button class="ghost" id="campagneOuvrirBtn" style="margin-left:auto;">Voir la timeline</button>
     </div>`;
   } catch(e) { campagne = ""; }
-  return campagne + feuilleRouteHTML() + syntheseTableHTML() + cascadeGainHTML() + dispersionEquipeHTML() + multiChartHTML();
+  return bilanGlobalCoherentHTML() + campagne + feuilleRouteHTML() + syntheseTableHTML() + cascadeGainHTML() + dispersionEquipeHTML() + multiChartHTML();
 }
 function renderSynthese(){
   const wrap = document.getElementById("syntheseWrap");
   if(!wrap || wrap.hidden) return; // masque -> pas de calcul, evite de ralentir la saisie
   wrap.innerHTML = syntheseHTML();
+  wrap.querySelectorAll("[data-syn-hi]").forEach(b => {
+    b.addEventListener("click", () => {
+      const niv = b.getAttribute("data-syn-hi") || "reprise";
+      if(typeof ouvrirHierarchie === "function") ouvrirHierarchie(niv);
+    });
+  });
 }
 
 /* ---- tabs / comparative strip ---- */
@@ -18267,6 +18891,14 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.182.0", date:"08/12/2026", points:[
+    "<b>Bilans techniques et économiques cohérents (Lot 5).</b> Un résultat technique (essais conformes documentés, gain de temps de coupe pur) est désormais reconnu même sans chiffrage de prix ; l'économie accompagne le bilan sans bloquer le verdict, et le protocole 5× n'est plus imposé comme preuve universelle.",
+    "<b>Navigation simplifiée et fonctionnement hors ligne vérifié.</b> La Synthèse affiche le bilan technique et le déploiement par logement avec accès direct en un clic vers Reprise, Chantiers et Postes ; la vue Reprise renvoie directement vers Synthèse &amp; bilans et signale l'état hors ligne."
+  ]},
+  { version:"4.181.0", date:"08/12/2026", points:[
+    "<b>Chantiers et montages par logement (Lot 4).</b> Chaque poste distingue désormais sa <b>référence historique</b> (figée sans effacer la comparaison) de son <b>montage courant confirmé au logement</b> — permettant de suivre un déploiement partiel (ex. un logement déployé série, l'autre en référence) sans dupliquer les essais.",
+    "<b>Suggestions de rattachement et décision industrielle.</b> Les chantiers proposent automatiquement des scénarios voisins par outil, nuance ou MABEC — toujours signalés comme <i>suggestions uniquement</i> à rattacher ou ignorer en un clic — et portent la décision industrielle explicite et ses réserves."
+  ]},
   { version:"4.180.1", date:"07/12/2026", points:[
     "<b>Marposs vise le bon essai.</b> Coller ou importer les colonnes ne lit plus la zone d'un autre essai. Les dates, heures, tolérances et le vidage restent sur l'extraction choisie.",
     "<b>Le jour se préremplit à l'import</b> s'il est vide et reste modifiable. La saisie de la date et des heures ne coupe plus le clavier.",
@@ -19352,7 +19984,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.180.1";
+const TOOL_VERSION = "4.182.0";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -26831,6 +27463,9 @@ function hierarchieChantiersHTML(modele, etat){
       ${ch.problematique ? `<div class="hi-row-sub">${escapeAttr(ch.problematique)}</div>` : ""}
       <div class="hi-row-meta">
         <span>${cc.nbPostes || 0} poste${(cc.nbPostes || 0) > 1 ? "s" : ""} · ${cc.nbScenarios || 0} scén. · ${cc.nbEssais || 0} essai${(cc.nbEssais || 0) > 1 ? "s" : ""}</span>
+        ${ch.deploiement && ch.deploiement.compteurs && ch.deploiement.compteurs.total > 0
+          ? `<span class="hi-pill ${escapeAttr(ch.deploiement.classe || "")}">${escapeAttr(ch.deploiement.libelle)}${ch.deploiement.compteurs.deployes > 0 ? " · " + ch.deploiement.compteurs.deployes + "/" + ch.deploiement.compteurs.total + " log." : ""}</span>`
+          : ""}
         ${ch.transversal ? `<span class="hi-pill hi-pill-trans">Transversal</span>` : ""}
         ${cc.nbAttentionUniques ? `<span class="hi-pill hi-pill-warn">${cc.nbAttentionUniques} à suivre</span>` : ""}
       </div>
@@ -26864,13 +27499,57 @@ function hierarchieChantiersHTML(modele, etat){
         <div class="hi-box-head">
           <h4 class="hi-box-title">${escapeAttr(po.label)}</h4>
           <div class="hi-row-actions">
+            ${po.montage && po.montage.compteurs && po.montage.compteurs.total > 0
+              ? `<span class="hi-pill ${escapeAttr(po.montage.etatClasse || "")}">${escapeAttr(po.montage.etatLibelle)} (${po.montage.compteurs.deployes}/${po.montage.compteurs.total} log.)</span>`
+              : ""}
             <button type="button" class="ghost small" data-hi-go="postes" data-hi-id="${escapeAttr(po.posteId)}">Voir le poste</button>
             <button type="button" class="ghost small" data-hi-open-poste="${escapeAttr(po.posteId)}">Ouvrir OP</button>
           </div>
         </div>
+        ${po.montage && po.montage.referenceHistoriqueNom ? `<div class="hi-row-meta" style="margin-bottom:5px;"><span>Réf. historique : <strong>${escapeAttr(po.montage.referenceHistoriqueNom)}</strong>${po.montage.referenceHistoriqueExplicite ? " (figée)" : " (★ par défaut)"}</span></div>` : ""}
         ${scsHTML}
       </div>`;
     }).join("") : `<p class="hi-empty">Aucun poste rattaché à ce chantier.</p>`;
+
+    const dep = sel.deploiement || null;
+    const dec = sel.decisionIndustrielle || {};
+    const decLabel = DECISION_INDUSTRIELLE_STATUTS[dec.statut || ""] || DECISION_INDUSTRIELLE_STATUTS[""];
+    const exigs = Array.isArray(sel.exigences) ? sel.exigences : [];
+    const decHTML = `<div class="hi-dec-box">
+      <div class="hi-montage-head">
+        <strong>Décision industrielle &amp; déploiement</strong>
+        <div class="hi-log-ctrl">
+          ${dep && dep.compteurs && dep.compteurs.total > 0
+            ? `<span class="hi-pill ${escapeAttr(dep.classe || "")}">${escapeAttr(dep.libelle)} · ${dep.compteurs.deployes}/${dep.compteurs.total} logement${dep.compteurs.total > 1 ? "s" : ""}</span>`
+            : `<span class="hi-pill hi-pill-hors">Aucun logement confirmé</span>`}
+          ${!lectureSeule ? `<select class="hi-log-select" data-hi-decision-statut="${escapeAttr(sel.chantierId)}" aria-label="Décision industrielle du chantier">
+            ${Object.entries(DECISION_INDUSTRIELLE_STATUTS).map(([k, lbl]) => `<option value="${escapeAttr(k)}" ${(dec.statut || "") === k ? "selected" : ""}>${escapeAttr(lbl)}</option>`).join("")}
+          </select>` : `<span class="hi-pill">${escapeAttr(decLabel)}</span>`}
+        </div>
+      </div>
+      ${dec.reserves ? `<div class="hi-row-sub">Réserves : ${escapeAttr(dec.reserves)}</div>` : ""}
+      ${dec.date ? `<div class="hi-row-meta"><span>Actée le ${escapeAttr(dec.date)}${dec.auteur ? " par " + escapeAttr(dec.auteur) : ""}</span></div>` : ""}
+      ${exigs.length ? `<div class="hi-row-meta" style="margin-top:4px;"><span>Exigences :</span>${exigs.map(ex => `<span class="hi-pill">${escapeAttr(ex.libelle)}${ex.origine ? " (" + escapeAttr(ex.origine) + ")" : ""}</span>`).join("")}</div>` : ""}
+    </div>`;
+
+    const suggs = Array.isArray(sel.suggestions) ? sel.suggestions : [];
+    const suggHTML = suggs.length ? `<div class="hi-sugg-box">
+      <div class="hi-montage-head">
+        <strong>Suggestions de rattachement (${suggs.length})</strong>
+        <span class="hi-pill hi-pill-warn">Suggestions uniquement</span>
+      </div>
+      <p class="hi-sugg-warn">Une correspondance d&rsquo;outil, de nuance ou de MABEC ne confirme ni l&rsquo;applicabilité technique ni le déploiement en production.</p>
+      ${suggs.slice(0, 6).map(sg => `<div class="hi-sugg-row">
+        <div>
+          <div class="hi-row-title">${escapeAttr(sg.ligneNom)} › ${escapeAttr(sg.referenceNom)} › ${escapeAttr(sg.opNom)} · ${escapeAttr(sg.scenarioNom)}</div>
+          <div class="hi-row-meta">${sg.raisons.map(r => `<span class="hi-pill">${escapeAttr(r)}</span>`).join("")}</div>
+        </div>
+        ${!lectureSeule ? `<div class="hi-row-actions">
+          <button type="button" class="ghost small" data-hi-rattacher="${escapeAttr(sel.chantierId)}" data-hi-tag-l="${escapeAttr(sg.tag.ligneId)}" data-hi-tag-r="${escapeAttr(sg.tag.referenceId)}" data-hi-tag-o="${escapeAttr(sg.tag.opId)}" data-hi-tag-s="${escapeAttr(sg.tag.scenarioId)}">Rattacher</button>
+          <button type="button" class="ghost small" data-hi-ignorer-sugg="${escapeAttr(sel.chantierId)}" data-hi-sugg-key="${escapeAttr(sg.scenarioKey)}">Ignorer</button>
+        </div>` : ""}
+      </div>`).join("")}
+    </div>` : "";
 
     detailHTML = `
       <div class="hi-detail-head">
@@ -26890,7 +27569,9 @@ function hierarchieChantiersHTML(modele, etat){
         </div>
       </div>
       ${sel.problematique ? `<p class="hi-row-sub" style="margin:0 0 10px;">${escapeAttr(sel.problematique)}</p>` : ""}
-      ${postesHTML}`;
+      ${decHTML}
+      ${postesHTML}
+      ${suggHTML}`;
   }
 
   return `<div class="hi-split">
@@ -26928,6 +27609,9 @@ function hierarchiePostesHTML(modele, etat){
       </div>
       <div class="hi-row-meta">
         <span>${cc.nbScenarios || 0} scén. · ${cc.nbEssais || 0} essai${(cc.nbEssais || 0) > 1 ? "s" : ""}</span>
+        ${po.montage && po.montage.compteurs && po.montage.compteurs.total > 0 && po.montage.etatDeploiement !== "non_confirme"
+          ? `<span class="hi-pill ${escapeAttr(po.montage.etatClasse || "")}">${escapeAttr(po.montage.etatLibelle)}${po.montage.compteurs.deployes > 0 ? " " + po.montage.compteurs.deployes + "/" + po.montage.compteurs.total : ""}</span>`
+          : ""}
         ${po.nbProgrammes ? `<span class="hi-pill">${po.nbProgrammes} CN</span>` : ""}
         ${cc.nbAttentionUniques ? `<span class="hi-pill hi-pill-warn">${cc.nbAttentionUniques} à suivre</span>` : ""}
         ${po.horsChantier ? `<span class="hi-pill hi-pill-hors">Hors chantier</span>` : `<span class="hi-pill">${po.chantierIds.length} chantier${po.chantierIds.length > 1 ? "s" : ""}</span>`}
@@ -26958,6 +27642,42 @@ function hierarchiePostesHTML(modele, etat){
       </div>`;
     }).join("") : `<p class="hi-empty">Aucun scénario sur ce poste.</p>`;
 
+    const mg = sel.montage || null;
+    const montageHTML = mg ? `<div class="hi-montage-box">
+      <div class="hi-montage-head">
+        <strong>Montage courant &amp; référence historique</strong>
+        <span class="hi-pill ${escapeAttr(mg.etatClasse || "")}">${escapeAttr(mg.etatLibelle)}${mg.compteurs.total ? " · " + mg.compteurs.deployes + "/" + mg.compteurs.total + " log." : ""}</span>
+      </div>
+      <div class="hi-montage-ref">
+        <span>Référence historique :</span>
+        ${!lectureSeule && (sel.scenarios || []).length ? `<select class="hi-log-select" data-hi-ref-hist="${escapeAttr(sel.posteId)}" aria-label="Référence historique de ce poste">
+          <option value="">Suivre le scénario ★ (${escapeAttr(mg.referenceHistoriqueNom || "aucun")})</option>
+          ${(sel.scenarios || []).map(sc => `<option value="${escapeAttr(sc.scenarioId)}" ${mg.referenceHistoriqueExplicite && mg.referenceHistoriqueId === sc.scenarioId ? "selected" : ""}>${escapeAttr(sc.nom)}${sc.baseline ? " ★" : ""}</option>`).join("")}
+        </select>` : `<strong>${escapeAttr(mg.referenceHistoriqueNom || "Non renseignée")}</strong>`}
+        ${mg.referenceHistoriqueExplicite ? `<span class="hi-pill hi-pill-trans">Comparaison historique figée</span>` : ""}
+      </div>
+      ${mg.logements.length ? `<div class="hi-log-list">${mg.logements.map(lg => {
+        const stM = MONTAGE_LOGEMENT_STATUTS[lg.statut] || MONTAGE_LOGEMENT_STATUTS.non_confirme;
+        return `<div class="hi-log-row">
+          <div>
+            <strong>${escapeAttr([lg.outilNumero, lg.logementNom].filter(Boolean).join(" · ") || lg.cleLogement)}</strong>
+            <div class="hi-row-meta">
+              ${lg.nuance ? `<span>Nuance : ${escapeAttr(lg.nuance)}</span>` : ""}
+              ${lg.mabec ? `<span>MABEC : ${escapeAttr(lg.mabec)}</span>` : ""}
+              ${lg.referenceNuance && lg.referenceNuance !== lg.nuance ? `<span>Réf. hist. : ${escapeAttr(lg.referenceNuance)}</span>` : ""}
+              ${lg.dateConfirmation ? `<span>Confirmé le ${escapeAttr(lg.dateConfirmation)}</span>` : ""}
+            </div>
+          </div>
+          <div class="hi-log-ctrl">
+            <span class="hi-pill ${escapeAttr(stM.cls)}">${escapeAttr(stM.label)}</span>
+            ${!lectureSeule ? `<select class="hi-log-select" data-hi-log-statut="${escapeAttr(sel.posteId)}" data-hi-log-cle="${escapeAttr(lg.cleLogement)}" data-hi-log-o="${escapeAttr(lg.outilNumero)}" data-hi-log-n="${escapeAttr(lg.logementNom)}" aria-label="Statut de déploiement du logement ${escapeAttr(lg.logementNom || lg.cleLogement)}">
+              ${Object.entries(MONTAGE_LOGEMENT_STATUTS).map(([k, m]) => `<option value="${escapeAttr(k)}" ${lg.statut === k ? "selected" : ""}>${escapeAttr(m.label)}</option>`).join("")}
+            </select>` : ""}
+          </div>
+        </div>`;
+      }).join("")}</div>` : `<p class="hi-empty">Aucun logement décrit sur ce poste.</p>`}
+    </div>` : "";
+
     detailHTML = `
       <div class="hi-detail-head">
         <div>
@@ -26973,6 +27693,7 @@ function hierarchiePostesHTML(modele, etat){
           <button type="button" class="primary small" data-hi-open-poste="${escapeAttr(sel.posteId)}">Ouvrir le poste</button>
         </div>
       </div>
+      ${montageHTML}
       ${scsHTML}`;
   }
 
@@ -27048,6 +27769,8 @@ function hierarchieHTML(modele, etat){
         <h3 class="hi-title">Reprise · Chantiers · Postes</h3>
       </div>
       <div class="hi-head-actions">
+        ${(typeof navigator !== "undefined" && navigator.onLine === false) ? `<span class="hi-pill hi-pill-warn">Hors ligne</span>` : ""}
+        <button type="button" class="ghost small" id="hiSyntheseBtn" title="Ouvrir la synthèse technique et économique">Synthèse &amp; bilans</button>
         <button type="button" class="ghost small" id="hiSearchBtn" title="Recherche technique transversale (Ctrl+K)">Rechercher (Ctrl+K)</button>
         <button type="button" class="ghost small" id="hiCloseTop">Fermer</button>
       </div>
@@ -27128,6 +27851,12 @@ function renderHierarchie(options){
   if(bCloseTop) bCloseTop.addEventListener("click", fermer);
   const bSearch = document.getElementById("hiSearchBtn");
   if(bSearch) bSearch.addEventListener("click", () => { if(typeof ouvrirRecherche === "function") ouvrirRecherche(); });
+  const bSyn = document.getElementById("hiSyntheseBtn");
+  if(bSyn) bSyn.addEventListener("click", () => {
+    fermerPanneaux();
+    const sBtn = document.getElementById("syntheseBtn");
+    if(sBtn) sBtn.click();
+  });
 
   wrap.querySelectorAll("[data-hi-niveau]").forEach(btn => {
     btn.addEventListener("click", () => naviguerVersNiveauHierarchie(btn.getAttribute("data-hi-niveau"), null));
@@ -27207,6 +27936,69 @@ function renderHierarchie(options){
     if(typeof ouvrirCreerProjet === "function") ouvrirCreerProjet();
     else { const el = document.getElementById("projetCreatePanel"); if(el) ouvrirPanneau("projetCreatePanel"); }
   });
+
+  /* v4.181.0 (Lot 4) — Actions chantier & montage par logement (désactivées en lecture seule) */
+  if(!lectureSeule){
+    wrap.querySelectorAll("[data-hi-rattacher]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const cid = btn.getAttribute("data-hi-rattacher");
+        const tag = {
+          ligneId: btn.getAttribute("data-hi-tag-l"),
+          referenceId: btn.getAttribute("data-hi-tag-r"),
+          opId: btn.getAttribute("data-hi-tag-o"),
+          scenarioId: btn.getAttribute("data-hi-tag-s")
+        };
+        if(rattacherScenarioAuChantier(cid, tag)){
+          saveData();
+          renderHierarchie();
+        }
+      });
+    });
+    wrap.querySelectorAll("[data-hi-ignorer-sugg]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const cid = btn.getAttribute("data-hi-ignorer-sugg");
+        const sk = btn.getAttribute("data-hi-sugg-key");
+        if(ignorerSuggestionChantier(cid, sk)){
+          saveData();
+          renderHierarchie();
+        }
+      });
+    });
+    wrap.querySelectorAll("[data-hi-decision-statut]").forEach(selEl => {
+      selEl.addEventListener("change", () => {
+        const cid = selEl.getAttribute("data-hi-decision-statut");
+        definirDecisionIndustrielleChantier(cid, { statut: selEl.value });
+        saveData();
+        renderHierarchie();
+      });
+    });
+    wrap.querySelectorAll("[data-hi-ref-hist]").forEach(selEl => {
+      selEl.addEventListener("change", () => {
+        const pid = selEl.getAttribute("data-hi-ref-hist");
+        const res = resoudrePosteParId(pid);
+        if(res && figerReferenceHistorique(res.op, selEl.value)){
+          saveData();
+          renderHierarchie();
+        }
+      });
+    });
+    wrap.querySelectorAll("[data-hi-log-statut]").forEach(selEl => {
+      selEl.addEventListener("change", () => {
+        const pid = selEl.getAttribute("data-hi-log-statut");
+        const res = resoudrePosteParId(pid);
+        if(!res) return;
+        confirmerMontageLogement(res.op, {
+          cleLogement: selEl.getAttribute("data-hi-log-cle"),
+          outilNumero: selEl.getAttribute("data-hi-log-o") || "",
+          logementNom: selEl.getAttribute("data-hi-log-n") || "",
+          statut: selEl.value,
+          confirmePar: (typeof auteurNom === "string" ? auteurNom : "")
+        });
+        saveData();
+        renderHierarchie();
+      });
+    });
+  }
 
   const inp = document.getElementById("hiFilterInput");
   if(inp){
