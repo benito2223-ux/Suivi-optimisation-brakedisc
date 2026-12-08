@@ -7834,3 +7834,20 @@ PROD 4.174.2 depuis 58c0c93 (base reconstruite MD5 773f528cd98180da4a97ffcb3809d
 
 Faits extérieurs : GO Benjamin explicite pour publier sur les deux domaines et pousser GitHub ; publication préparée, vérifications réseau consignées dans `Hermes Version/CORRECTIF_MATIS_2026-12-07.md` après l'acte.
 
+
+---
+
+## Tour Hermes — 08/12/2026 · Skin « Noël 2026 » · PROD 4.174.3
+
+**Phrase de Benjamin** : « on peut customiser la version prod avec un skin "Christmas" — couleurs vert et rouge de noel, et logo qui apparait au chargement 3 secondes et icone PWA identique (si c'est trop risqué on zappe) ». Clin d'œil assumé, **zéro changement fonctionnel, zéro donnée, zéro cloud**.
+
+**Ce qui a été fait** :
+- bleu de charte → vert sapin `#176B38` (monolithe `:root` clair + **`spk-app.css`** — c'est lui qui gagne la cascade, découvert par lecture calculée au DOM après un premier build au bleu persistant) ; déclinaisons vertes en mode nuit (`--blue/--blue-dark/--blue-bg/--fill/--head/--spk-signal*`) ; rouges de charte intacts. Contraste **identique au bleu remplacé : 6,57:1 sur blanc** — la porte de contraste du harnais passe au même ratio.
+- écran de chargement `#spkBoot` : emblème hivernal Stellantis Sept-Fons (170 px, fond bleu nuit dégradé) + vœux aux équipes, **3 s minimum** — animation CSS ET filet JS (classe `spk-noel-sortie` dès data-pret + 3 s, puis `display:none` inconditionnel à +1,5 s). Le filet existait pour les horloges CSS gelées ; il a d'abord fait tomber 3 portes « css impression » (la porte lit tout ce qui précède le PREMIER `<script>` — le filet a été déplacé après le CSS d'impression, discipline document-structure respectée).
+- icônes PWA 192/512/maskable régénérées depuis `icons/Emblème hivernal Stellantis Sept-Fons.png` (quantifiées 256 couleurs : 17/85/59 Ko), SW `v10-noel`, theme-color vert (monolithe + index + manifest). Ancre `remplacer()` du build réalignée (elle attendait `#1a1a1a` que le source ne contient plus — le build échouait AVANT mes changes).
+
+**Vérifications** : harnais `VERDICT : tout est vert` (1096 tests | 0 échec, 6 contrastes, 11 identités — porte « bleu d'action » recalée vers `#176B38` avec commentaire « rétablir en janvier ») ; déploiement PROD vérifié par curl : HTTP 200, `TOOL_VERSION` servie 4.174.3, **md5 servi = dist `d2270af5a59bb584f259ed3b3716fc4a`**, 5/5 sensibles en 404, manifest/icons/SW 200 ; **DEV re-vérifiée inchangée** (4.183.0, md5 `0f092977ef571a24e70f1a46a92fed49`). Aucun push, aucune écriture Supabase, worktree cu non touché.
+
+**Note inter-agents** : le tour DEV 4.183.0 (Boîte à Fernand v1a) a été publié en parallèle sur l'autre domaine — les deux déploiements sont indépendants, md5 croisés relevés avant/après.
+
+**Décision en attente** : retirer le skin en janvier (tout est balisé `SKIN NOËL 2026`, la porte du harnais attend `#176B38` — remettre `#1B5EA6` aux deux endroits + SW cache bump).

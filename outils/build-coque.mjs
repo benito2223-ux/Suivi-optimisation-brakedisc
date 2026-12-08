@@ -107,8 +107,8 @@ function remplacer(avant, apres, label) {
    1. Le thème du navigateur suit le bleu de la charte (v4.145.2 : plus de graphite).
    -------------------------------------------------------------------------- */
 remplacer(
-  '<meta name="theme-color" content="#1a1a1a">',
   '<meta name="theme-color" content="#1B5EA6">',
+  '<meta name="theme-color" content="#176B38">',  /* SKIN NOËL 2026 (était #1B5EA6 ; l'ancre est le thème charte déjà présent dans le source) */
   'theme-color du navigateur'
 );
 

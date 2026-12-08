@@ -425,7 +425,7 @@ try {
 
     /* 1. la palette de l'identité visuelle (v3.15, restaurée en 4.80) */
 
-    porte("le bleu d'action", tok['--blue'], '#1B5EA6');
+    porte("le bleu d'action", tok['--blue'], '#176B38');  /* SKIN NOËL 2026 — rétablir '#1B5EA6' en janvier */
 
     porte('le rouge de la charte', tok['--red'], '#E2001A');
 

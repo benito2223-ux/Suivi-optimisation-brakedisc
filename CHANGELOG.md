@@ -5,6 +5,10 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.174.3] — 2026-12-08 · Skin « Noël 2026 » · clin d'œil
+
+Habillage festif demandé par Benjamin pour quelques semaines (à retirer en janvier) : le bleu de charte devient vert sapin `#176B38` (thème clair) et ses déclinaisons vertes en mode nuit — contraste identique au bleu remplacé (6,57:1 sur blanc, harnais au même ratio). L'écran de chargement (`#spkBoot`) affiche l'**emblème hivernal Stellantis Sept-Fons** pendant **3 secondes minimum** au chargement, avec vœux aux équipes. Icônes PWA (192/512/maskable) remplacées par l'emblème hivernal, cache service worker passé en `v10-noel`, `theme-color` vert. Zéro changement fonctionnel, zéro donnée, zéro cloud.
+
 ## [4.174.2] — 2026-12-07 · Correctifs Matis Marposs et Plus
 
 Collage, CSV, dépôt, champs et vidage ciblés par essai puis extraction, compatibles avec les anciens identifiants locaux `mj1`. Jour prérempli si vide, choix manuel respecté par les calculs, saisie date/heure sans reconstruction intermédiaire et focus restitué dans le bon essai. État de session indépendant pour Plus et Marposs. CSV réel : 3 759 relevés déjà lisibles, parseur inchangé. Base PROD reconstruite à l'identique avant correction (MD5 `773f528cd98180da4a97ffcb3809dc22`), sans promotion de la refonte DEV.

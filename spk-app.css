@@ -28,9 +28,9 @@
   :root {
     color-scheme: light;
 
-    --spk-signal: #1B5EA6;   /* brand guide : le bleu est l'identité */
-    --spk-signal-strong: #154D8A;
-    --spk-signal-soft: #E8F0FB;
+    --spk-signal: #176B38;   /* SKIN NOËL 2026 (était #1B5EA6) */
+    --spk-signal-strong: #124F28;  /* SKIN NOËL 2026 */
+    --spk-signal-soft: #E9F6EE;  /* SKIN NOËL 2026 */
 
     --bg: #e8eaed;   /* le gris neutre de l'app (brand guide : fond clair, noir en texte seulement) */
     --spk-title-bg: rgba(232, 234, 237, .94);
@@ -41,9 +41,9 @@
     --ink-soft: #4a5560;
     --ink-faint: #5a6470;
 
-    --blue: #1B5EA6;   /* LE bleu de la marque — tous les accents de l'app y reviennent */
-    --blue-dark: #154D8A;
-    --blue-bg: #E8F0FB;
+    --blue: #176B38;   /* SKIN NOËL 2026 — vert sapin (était #1B5EA6, contraste identique 6,57:1 sur blanc) */
+    --blue-dark: #124F28;  /* SKIN NOËL 2026 */
+    --blue-bg: #E9F6EE;  /* SKIN NOËL 2026 */
 
     --green: #1a7a3f;
     --green-bg: #edf7f1;
@@ -56,12 +56,12 @@
     --teal-strong: #1f4868;
     --on-accent: #ffffff;
 
-    --head: #1B5EA6;   /* le bandeau de tête : le bleu de la marque, texte blanc */
+    --head: #176B38;   /* SKIN NOËL 2026 — bandeau vert sapin, texte blanc (était bleu) */
     --head-ink: #ffffff;
     --head-ink-soft: rgba(255, 255, 255, 0.78);
     --head-line: rgba(255, 255, 255, 0.28);
 
-    --fill: #1B5EA6;   /* les blocs KPI : bleu de la marque, chiffres blancs */
+    --fill: #176B38;   /* SKIN NOËL 2026 — blocs KPI verts (était bleu) */
     --fill-ink: #ffffff;
     --fill-ink-soft: rgba(255, 255, 255, 0.8);
     --fill-line: rgba(255, 255, 255, 0.28);
@@ -96,7 +96,7 @@
       --ink: #f0ece3;
       --ink-soft: #c3bdb1;
       --ink-faint: #948e83;
-      --blue: #8AB8DD;   /* nuit : un bleu lisible sur fond sombre (plus d'orange) */
+      --blue: #7fd6a0;   /* SKIN NOËL 2026 — vert clair lisible sur fond sombre (était bleu nuit) */
       --blue-dark: #B9D6ED;
       --blue-bg: #16283c;
       --green: #6fbf93;
