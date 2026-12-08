@@ -18939,8 +18939,11 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.183.1", date:"08/12/2026", points:[
+    "<b>La Boîte à Fernand parle le métier.</b> La « réf. outil » remplace le mot « porteur », qui ne disait rien aux équipes : la référence affichée est l'article de l'outil complet chez le constructeur (ex. Z 000 530 725)."
+  ]},
   { version:"4.183.0", date:"08/12/2026", points:[
-    "<b>La Boîte à Fernand — les nomenclatures outil ↔ pièces détachées.</b> Un nouvel onglet dans le panneau Catalogue : par machine (EMAG, HESSAPP, PCI…), la liste des outils, leurs porteurs, leurs logements et leurs composants, avec le plan à attacher en un geste.",
+    "<b>La Boîte à Fernand — les nomenclatures outil ↔ pièces détachées.</b> Un nouvel onglet dans le panneau Catalogue : par machine (EMAG, HESSAPP, PCI…), la liste des outils avec leur réf. outil EMAG, leurs logements et leurs composants, avec le plan à attacher en un geste.",
     "<b>Une recherche dans les trois sens.</b> On tape un MABEC, une référence fournisseur (avec ou sans espaces : Z 000 546 266, Z000546 266, Z000546266 trouvent le même article) ou un outil : la fiche sort avec « montée sur… » cliquable. Disponible aussi depuis la recherche Ctrl+K et depuis les tuiles machines de la Carte atelier.",
     "<b>Matis garde la main.</b> La saisie MABEC et la validation se font en un clic ; toute entrée naît « à vérifier » (orange) et la validation la passe « validée » (vert) avec date et auteur tracés. Les nomenclatures voyagent avec l'export, l'import et la synchro cloud ; les listes ERP s'importent en CSV."
   ]},
@@ -20037,7 +20040,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.183.0";
+const TOOL_VERSION = "4.183.1";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -24456,10 +24459,10 @@ function boiteOutilHTML(o){
   return `<div class="nom-outil" data-boite-outil="${escapeAttr(o.id)}">
     <div class="nom-outil-tete">
       <span class="nom-outil-nom">${escapeAttr(o.outil || "Outil sans nom")}</span>
-      <span class="nom-vide">${escapeAttr(o.machine || "")}${o.refPorteur ? " · porteur " + escapeAttr(o.refPorteur) : ""}</span>
+      <span class="nom-vide">${escapeAttr(o.machine || "")}${o.refPorteur ? " · réf. outil " + escapeAttr(o.refPorteur) : ""}</span>
       ${boiteBadgeStatut(o.statut)}
       <span style="flex:1"></span>
-      <label class="ghost small" style="cursor:pointer;" title="Attacher le plan du porteur (fallback outil) — pièce jointe dédupliquée, jamais de binaire dans la nomenclature">📎 Attacher un plan<input type="file" accept="application/pdf,image/*" data-boite-planfile="${escapeAttr(o.id)}" hidden></label>
+      <label class="ghost small" style="cursor:pointer;" title="Attacher le plan de l'outil — la réf. outil EMAG, pièce jointe dédupliquée, jamais de binaire dans la nomenclature">📎 Attacher un plan<input type="file" accept="application/pdf,image/*" data-boite-planfile="${escapeAttr(o.id)}" hidden></label>
       ${planRef ? `<button type="button" class="ghost small" data-boite-plan="${escapeAttr(o.id)}" title="Ouvrir le plan attaché (§pj§, résolu depuis la base locale ou le cloud)">Voir le plan</button>` : ""}
       ${o.statut !== "validee" ? `<button type="button" class="ghost small" data-boite-valider-outil="${escapeAttr(o.id)}" title="Valider cet outil : statut validée, date et auteur tracés">✓ Valider</button>` : ""}
     </div>
@@ -24502,12 +24505,12 @@ function boiteResultatsHTML(){
   if(!q) return "";
   const arts = nomenclatureRechercherArticle(q);
   const outils = nomenclatureRechercherOutil(q);
-  if(!arts.length && !outils.length) return `<p class="nom-vide" style="margin:8px 0;">Aucun article ni outil ne matche « ${escapeAttr(q)} » — ref fournisseur, MABEC, alias, libellé ou outil/porteur.</p>`;
+  if(!arts.length && !outils.length) return `<p class="nom-vide" style="margin:8px 0;">Aucun article ni outil ne matche « ${escapeAttr(q)} » — ref fournisseur, MABEC, alias, libellé, outil ou réf. outil.</p>`;
   return arts.map(boiteArticleFicheHTML).join("") + outils.map(o =>
     `<div class="nom-outil" data-boite-result-outil="${escapeAttr(o.id)}">
        <div class="nom-outil-tete">
          <span class="nom-outil-nom">${escapeAttr(o.outil || "Outil sans nom")}</span>
-         <span class="nom-vide">${escapeAttr(o.machine || "")}${o.refPorteur ? " · porteur " + escapeAttr(o.refPorteur) : ""}</span>
+         <span class="nom-vide">${escapeAttr(o.machine || "")}${o.refPorteur ? " · réf. outil " + escapeAttr(o.refPorteur) : ""}</span>
          ${boiteBadgeStatut(o.statut)}
          <span style="flex:1"></span>
          <button type="button" class="ghost small" data-boite-aller-outil="${escapeAttr(o.id)}">Ouvrir la fiche →</button>
@@ -24532,13 +24535,13 @@ function boiteCorpsHTML(){
   const datalistMabec = `<datalist id="boiteMabec">${catalogue.map(a => `<option value="${escapeAttr(a.mabec)}">`).join("")}</datalist>`;
   return `
     <div class="simul-actions" style="align-items:center;">
-      <input class="cell" id="boiteRecherche" style="flex:1 1 240px; min-width:0;" placeholder="Recherche : ref fournisseur, MABEC, alias, libellé, outil ou porteur — ex. Z 000 546 266, T511" value="${escapeAttr(boiteRecherche)}" aria-label="Recherche nomenclature">
+      <input class="cell" id="boiteRecherche" style="flex:1 1 240px; min-width:0;" placeholder="Recherche : ref fournisseur, MABEC, alias, libellé, outil ou réf. outil EMAG — ex. Z 000 546 266, T511" value="${escapeAttr(boiteRecherche)}" aria-label="Recherche nomenclature">
       <label class="ghost small" for="boiteFichierJSON" style="cursor:pointer;">⤴ Importer un JSON (seed)…</label>
       <input type="file" id="boiteFichierJSON" accept=".json,application/json" hidden>
       <label class="ghost small" for="boiteFichierCSV" style="cursor:pointer;">⤴ Importer un CSV…</label>
       <input type="file" id="boiteFichierCSV" accept=".csv,.txt" hidden>
     </div>
-    <p class="panel-hint">Nomenclature outil ↔ pièces détachées : la saisie MABEC et la validation appartiennent à Matis ; toute entrée naît <b>à vérifier</b> (orange), la validation 1 clic la passe <b>validée</b> (vert, date + auteur tracés). Les plans s'attachent manuellement au porteur (jamais de binaire dans la nomenclature).</p>
+    <p class="panel-hint">Nomenclature outil ↔ pièces détachées : la saisie MABEC et la validation appartiennent à Matis ; toute entrée naît <b>à vérifier</b> (orange), la validation 1 clic la passe <b>validée</b> (vert, date + auteur tracés). Les plans s'attachent manuellement sur la réf. outil (jamais de binaire dans la nomenclature).</p>
     ${filtreMachineHTML}
     <div id="boiteStatut" class="panel-hint" role="status" aria-live="polite" style="min-height:1.4em;"></div>
     <div id="boiteResultats">${boiteResultatsHTML()}</div>
@@ -24650,7 +24653,7 @@ function boiteBrancher(wrap){
     if(!f) return;
     boiteAttacherPlan(i.getAttribute("data-boite-planfile"), f).then(res => {
       if(!res.ok){ dire("Plan refusé : " + res.motif); return; }
-      dire("✓ Plan attaché au porteur (" + res.ref.slice(0, 12) + "…), dédupliqué.");
+      dire("✓ Plan attaché à la réf. outil (" + res.ref.slice(0, 12) + "…), dédupliqué.");
       renderCatalogue();
     }).catch(e => dire("Plan non enregistré : " + (e && e.message ? e.message : "erreur")));
   }));

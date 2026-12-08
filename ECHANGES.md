@@ -8012,3 +8012,11 @@ Idée à examiner : comparer, pour une même arête et un même logement, distan
 
 Correction : ma précédente alerte sur le total des corps PCI OP40 à 0,006536 € était fausse, j'avais omis W18. La revue a confirmé 0,008716 €/pièce et 0,028105 € pour les trois opérations, sous hypothèse 250 000 pièces. Voir `archives Ceramtec/Analyse_PCI_268_cost_per_part.md`.
 
+
+---
+
+## Tour Hermes — 08/12/2026 (2) · Vocabulaire métier · DEV 4.183.1
+
+Benjamin, sur la Boîte à Fernand : « porteur — pourquoi ce mot qui ne veut rien dire dans nos métiers ? ». Décision en direct : **« réf. outil »** — la ref affichée est l'article de l'outil complet chez le constructeur (ex. `Z 000 530 725`). Sept affichages corrigés (en-têtes de fiche ×2, bouton « Attacher un plan », placeholder de recherche, hint du panneau, confirmation d'attachement, fenêtre Nouveautés). Champs internes `refPorteur`/`porteurAlias` inchangés (zéro migration) — **règle à retenir : le vocabulaire de l'outil est le vocabulaire de l'atelier, jamais un jargon d'implémentation.**
+
+Tests : harnais tout vert (1203 | 0 ×2 après recalage du pin version de `scripts/test_lot5_navigation_bilans.js`), déploiement DEV vérifié au curl (HTTP 200, md5 servi = dist `e687c4d85f1d80912113343aacb8792e`, 3/3 sensibles 404), PROD Noël 4.174.3 re-vérifiée inchangée (`d2270af5…`). Verrou pris/libéré en commits séparés.

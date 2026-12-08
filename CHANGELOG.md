@@ -5,6 +5,10 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.183.1] — 2026-12-08 · Vocabulaire métier : « réf. outil » remplace « porteur »
+
+Décision Benjamin : le mot « porteur » ne disait rien aux équipes. Tous les affichages visibles de la Boîte à Fernand parlent désormais de **« réf. outil »** (l'article de l'outil complet chez le constructeur — ex. `Z 000 530 725`) : en-tête des fiches, placeholder de recherche, hint du panneau, confirmation d'attachement de plan, fenêtre Nouveautés. Champs internes (`refPorteur`, `porteurAlias`) inchangés — zéro migration, zéro donnée touchée.
+
 ## [4.183.0] — 2026-12-08 · La Boîte à Fernand — onglet nomenclatures & recherche bidirectionnelle
 
 Nouvelle fonctionnalité (v1a frugale, GO conditionnel Timon), décidée par Benjamin le 08/12/2026 et livrée en **DEV uniquement** (`suivi-optimisation-projet.surge.sh`). Extension de l'existant : onglet du `#cataloguePanel` + palette Ctrl+K + tuiles Carte Atelier — **aucune nouvelle surface**.

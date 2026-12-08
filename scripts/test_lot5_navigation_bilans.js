@@ -182,8 +182,8 @@ t('service-worker.js a un CACHE bumpé v10 et cache HTML + spk-app.css + spk-she
   /const CACHE\s*=\s*"spk-suivi-shell-v10-refonte"/.test(sw) && sw.includes('./bilan_economique.html') && sw.includes('./spk-app.css') && sw.includes('./spk-shell.js'));
 
 /* 5. Confidentialité SPK & TOOL_VERSION */
-t('TOOL_VERSION est 4.183.0 et NOUVEAUTES porte 4.182.0 et 4.183.0',
-  vm.runInContext(`TOOL_VERSION === '4.183.0' && NOUVEAUTES.some(n => n.version === '4.183.0') && NOUVEAUTES.some(n => n.version === '4.182.0')`, ctx));
+t('TOOL_VERSION est 4.183.1 et NOUVEAUTES porte 4.183.0 et 4.183.1',
+  vm.runInContext(`TOOL_VERSION === '4.183.1' && NOUVEAUTES.some(n => n.version === '4.183.1') && NOUVEAUTES.some(n => n.version === '4.183.0')`, ctx));
 
 console.log('\nlot5 : ' + ok + ' vérifications passées, ' + echecs + ' échec(s)');
 process.exit(echecs ? 1 : 0);

@@ -1,5 +1,11 @@
 # Résultats d'essais — Sept Fons (historique consolidé)
 
+## 08/12/2026 — Revue documentaire des archives (aucun nouvel essai)
+
+- **EMAG / 304×28 / OP20 / essais 29–30/09/2020, WZ-126** : SL506 T521, VBH 0,708–0,774 mm à 150 pièces. Mesure d'usure à un seuil de contrôle, pas une durée de vie complète. Aucun effet propre de l'âge après coulée démontré. Comparaison 2026 à lot, broche et conditions appariés ; gain T521 5,67 s théorique à chronométrer et valider 5×.
+- **PCI 4 / 268×12 / OP10+20+40 / étude 2022 et export 09/11/2026** : export recalculé 0,16852222 €/pièce hors corps ; OP30 comprise 0,23802667. Périmètres différents, consommation physique T6203 et double logement OP40 à confirmer. Correction de l'analyse : somme des corps OP40 = 0,008716, conforme à W36 ; 0,006536 omettait W18. Total corps trois OP environ 0,028105 €/pièce, hypothèse 250 000 pièces.
+- **Réserve active PCI OP40** : S500 tr/min et Vc500 m/min se contredisent dans les notes ; vérifier G96/G97 et diamètre avant réemploi. Recopie et vibration restent des hypothèses. Sources : `archives Ceramtec/Analyse_PCI_268_cost_per_part.md`, `archives Ceramtec/WZ-126/Analyse.md` et log du skill ceramic-cutting-references, entrée 08/12.
+
 **Objet.** La mémoire unique des essais terrain Sept Fons, en un fichier.
 Elle sert à trois choses :
 

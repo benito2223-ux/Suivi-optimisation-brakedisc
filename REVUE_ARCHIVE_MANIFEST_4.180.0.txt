@@ -1,0 +1,33 @@
+ARCHIVE DE REVUE — Suivi optimisation
+
+Version : 4.180.0
+Branche : refonte-reprise-chantiers
+Commit : d75b517892a94ea448b861b781a18538808bb1d2
+Depot local : C:\Users\Admin\Desktop\Stellantis_SeptFons
+DEV : https://suivi-optimisation-projet.surge.sh
+PROD de reference : 4.174.1, non modifiee
+
+CONTENU
+- Sources principales : bilan_economique.html, spk-app.css, spk-shell.js, checkup.html
+- Fichiers de lancement/build : dist/, outils/build-coque.mjs, build_harness.py
+- Microscope hors-ligne : microscope/
+- Tests : scripts/test_lot0_restauration.js, scripts/test_lot1_essais.js, scripts/test_lot3_hierarchie.js, scripts/test_lot3_ecran.js, scripts/test_checkup.js
+- Documentation : README.md, CHANGELOG.md, ECHANGES.md, VERROU.md
+- Documents de revue : RECAP_REFONTE_REPRISE_4.180.0.md, EMAIL_MATIS_TEST_DEV_4.180.0.md
+
+VERIFICATIONS
+- Lot 0 : 21/21
+- Lot 1 : 141/141
+- Checkup : 33/33
+- Lot 3 hierarchie : 33/33
+- Lot 3 ecran : 35/35
+- Harnais complet : 1185 tests, 0 echec, deux passages consecutifs
+- Compatibilite JSON : aller-retour export/import conserve les compteurs, invariants, pieces jointes et textes de programmes testes
+
+MODIFICATIONS NON COMMITTEES AU MOMENT DE LA CREATION
+- M EMAIL_MATIS_2026-12-01_comparaison_356_EMAG1_EMAG2.md
+- Fichiers non lies a la revue : .deploy_checkup/, fichiers Excel/XLSM, Programmes/, archives/, PDF QR, logos, scripts/email_recap_envoi.py
+- Les deux documents de revue et ce manifeste sont ajoutes a l'archive mais restent non committes.
+
+REGLE DE REVUE
+Cette archive est une copie de travail pour contre-expertise. Aucun push Git, aucune ecriture Supabase et aucune publication PROD ne sont inclus.
