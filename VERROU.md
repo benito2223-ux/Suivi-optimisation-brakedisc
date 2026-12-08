@@ -1,10 +1,10 @@
 > **08/12/2026 — Sources livrées :** PROD `hotfix-matis-4.174.2` (4.174.2, inchangée), DEV `refonte-reprise-chantiers` (**4.182.0** — Lots 4 et 5 livrés et vérifiés).
 
-| **Auteur** | *(libre)* |
-| **Pris le** | — |
-| **Écrit dans** | — |
-| **Version visée** | — |
-| **Sujet** | Verrou libéré le 08/12/2026 (SeptFons-Dev) : Lots 4 (`4.181.0`) et 5 (`4.182.0`) implémentés, testés (1185 tests | 0 échec ×2 + Lot 4 16/16 + Lot 5 11/11 + navigateur 8/8 desktop/tablette/mobile/hors-ligne) et déployés en DEV (`suivi-optimisation-projet.surge.sh`, MD5 `30CDA36038E5…`, 12/12 HTTP 200, 6/6 sensibles 404). PROD intacte (`4.174.2`), 0 écriture Supabase. |
+| **Auteur** | **Hermes (Boîte à Fernand v1a)** |
+| **Pris le** | 08/12/2026 (fin de journée) |
+| **Écrit dans** | `bilan_economique.html`, `build_harness.py`, `CHANGELOG.md`, `ECHANGES.md`, `VERROU.md` |
+| **Version visée** | 4.183.0 |
+| **Sujet** | Onglet « Boîte à Fernand » dans le panneau catalogue : nomenclature outil ↔ pièces détachées, recherche bidirectionnelle MABEC ↔ ref fournisseur ↔ outil, saisie MABEC, validation 1 clic, import JSON/CSV (seed ~8 outils), Ctrl+K, Carte Atelier. Tête du verrou confrontée au journal : cohérente (libéré le 08/12 après Lots 4/5, DEV 4.182.0 md5 30CDA36038E5…, PROD 4.174.2 md5 b1930376…). PROD relevée à la prise de verrou : 4.174.2. |
 
 **03/12/2026 — Verrou libéré après le Lot 3 — recette et intégration DEV (4.180.0), build local `dist/` prêt (`md5 133b1539…`, 22/22 fichiers, `version.json` = `4.180.0`). 1185 tests | 0 échec ×2 + Lot 0 21/21 + Lot 1 141/141 + Lot 3 modèle 33/33 + Lot 3 écran & protections 35/35 + Checkup 33/33 + parcours DOM réels sur `dist/` (0 erreur console, 0 débordement). Aucun déploiement, aucun push, aucune écriture Supabase, PROD intouchée.**
 
