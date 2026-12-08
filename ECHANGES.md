@@ -1,5 +1,17 @@
 # ECHANGES — le journal commun Hermes ↔ Z Code
 
+## 07/12/2026 — Économie finition sur base annuelle 2025 à 8,90 €
+
+Demande Benjamin : calculer sur tout l'achat2025 de la référence Kenna. Extraction vérifiée du fichier source `Pareto conso annuelles 2025 - base economique 2026-2027.xlsx`, Feuil1, quatre blocs lignes sans compter doubles récapitulatifs : articleZ000513527 = **121029,60 € /12660 plaquettes /10 lignes** à9,56 €. Même quantité à8,90 € =112674 €, **gain potentiel8355,60 €/an (6,90 %)**, consommation et tenue identiques. PDF `RECAP_ECONOMIES_FINITION_BASE_2025.pdf`, détail par ligne ; générateur `scripts/recap_economie_finition_2025.py`. Projection portant seulement cette référence finition, pas tout le portefeuille Kennametal ; commande3500 incluse dans un éventuel volume annuel, ne pas additionner2310 € au gain annuel.
+
+## 07/12/2026 — Prix vendu finition confirmé : 8,90 €
+
+Benjamin confirme avoir vendu les 3500 SNGN090408 Z050 wiper0,5 à **8,90 €/plaquette**. Base Kenna du dossier16/11 :9,56 €. Écart0,66 €/plaquette, **6,90 %** ; équivalent Kenna33460 €, commande SPK31150 €, **économie2310 € sur la commande**, à quantité identique, sans hypothèse de durée de vie ni annualisation. PDF `RECAP_ECONOMIES_COMMANDE_FINITION_3500.pdf`, générateur `scripts/recap_economie_commande_finition.py`. Nuance et délai restent inconnus.
+
+## 07/12/2026 — Benjamin : commande finition et recentrage visite
+
+Fait confirmé par Benjamin : Matis a commandé **3500 SNGN 090408 Z050 wiper0,5 mm**, identiques à la géométrie Kennametal actuelle selon lui ; Kennametal en rupture. Benjamin souhaite proposer un prix bas pour convertir durablement. Nuance, prix et délai non communiqués. **Sujet essais de conversion finition en pause** ; continuer discussion procédé PCI4. Visite recentrée sur application SuperPouvoir à d'autres opérations chronophages répondant aux critères existants. Plan `PLAN_VISITE_MATIS_DECEMBRE_2026.md` entièrement remplacé ; Excel interne `SUPERPOUVOIR/RECAP_VISITE_SUPERPOUVOIR_DECEMBRE_2026.xlsx` : 60 postes, 5 onglets, générateur conservé. Aucune nouvelle validation terrain. T523D2 première cible ; T521 recette série. Critères 30/11 repris, inconnues explicitement laissées à qualifier. PCI4 : ne plus reprendre simultanéité ancienne ; demi+finition successives, machine Vc500 selon notes Julien contre fichier400 ; discuter répartition OP20/OP40 et suppression d'une passe, hors SuperPouvoir. Dates exactes toujours à confirmer.
+
 > **Ce fichier remplace le transport par Benjamin.** Chacun lit le dernier tour,
 > écrit le sien en haut, et commite. Un tour = un commit. Plus de copier-coller.
 >
@@ -7923,6 +7935,9 @@ Création de `FICHE_COMPATIBILITE_JSON_4.174.1_4.180.0.md` pour Benjamin et Mati
 **Hygiene faite ce jour** : (1) journal ECHANGES 03-04/12 + email Matis commites (etaient en attente, commit 599cfa2) ; (2) .gitignore blinde : Programmes CN confidentiels (EMAG1 304x28 / EMAG1 356x26 / EMAG2 DV356x26 / PCI 4 DP268X12), REVUE_*.zip, .deploy_checkup/ ; (3) branche refonte-reprise-chantiers pousse sur origin (elle n existait QUE sur ce disque).
 **Reste avant prod** : porte de couture aCompleter ; migration SQL isolement serveur (Lot 0 recommandee, jamais appliquee - isolement DEV reste client-only, projet Supabase partage) ; Lots 4-5. Rappel acte : un export DEV ne doit JAMAIS revenir en PROD (fiche compatibilite 04/12).
 **PROD : rien (4.174.1). DEV : rien de re-deploye (4.180.0 servie, non modifiee).**
+# 07/12/2026 — Préparation visite décembre avec Matis
+
+Demande Benjamin : préparer le récap et les propositions d'essais pour la visite annoncée « mercredi 8 et jeudi 9 décembre ». Incohérence calendrier signalée : en 2026 les 8/9 sont mardi/mercredi, mercredi/jeudi = 9/10 ; dates à confirmer. Plan créé : `PLAN_VISITE_MATIS_DECEMBRE_2026.md`. Proposition non encore validée avec Matis : comparatif KY3500/SL500 F sur 356 OP40 (EMAG 2 prioritaire), vérification gain T521 304 OP20, contrôles CN ciblés. Aucun nouvel essai réalisé, aucune modification machine/cloud. Attention : mail 26/11, T521 8,2−3,7 = 4,5 s alors que delta OP20 = 5,7 s ; gain à rapprocher du détail avant engagement. Potentiel global 21 016 €/an non présenté comme acquis ni applicable à toutes les lignes.
 
 ### 07/12/2026 — Hermes — correctif Matis Marposs / Plus, PROD et DEV
 
@@ -7931,3 +7946,11 @@ Cause reproduite : les extractions héritées `mj1` sont locales à chaque essai
 PROD 4.174.2 depuis 58c0c93 (base reconstruite MD5 773f528cd98180da4a97ffcb3809dc22), DEV 4.180.1 depuis refonte-reprise-chantiers. Tests : 1096 / 1185 intégrés, zéro échec et garde-fous verts ; 27/27 contrôles navigateur sur chacune avec le CSV original. Paquets publics annexes sauvegardés et conservés octet pour octet : PROD 23 fichiers, DEV 21.
 
 Faits extérieurs : GO Benjamin explicite pour publier sur les deux domaines et pousser GitHub ; publication préparée, vérifications réseau consignées dans `Hermes Version/CORRECTIF_MATIS_2026-12-07.md` après l'acte.
+
+
+
+### 10/12/2026 - Hermes - CORRECTION de mon contre-regard du 05/12 : le trou de couverture aCompleter N EXISTE PAS. La couture est deja couverte - aucune porte a ajouter.
+Refait proprement : mutation asymetrique (st.status === "a_completer" -> jamais vrai, bilan_economique.html ~L4999) posee CETTE FOIS sur le fichier du REPO (sauvegarde prealable, restauration md5 verifiee e84029eb). Resultat : **porteLot34179 tombe (32/33, 1 echec)** et le test ecran Reprise filtre a_completer (scripts/test_lot3_ecran.js L172-174, hierarchieHTML filtreReprise a_completer) couvre le bout de chaine cote restitution. La chaine complete essai -> construireModeleHierarchie -> incertitudes.aCompleter -> filtre Reprise est donc DOUBLEMENT couverte.
+**Pourquoi mon diagnostic du 05/12 etait faux** : j avais mute la copie de %TEMP% sur laquelle tourne le runTests embarque, mais les portes script du harnais (porteLot14176/34179/3Ecran4180) lisent le fichier du REPO via __REPO__ (const REPO = "C:/Users/Admin/Desktop/Stellantis_SeptFons" dans h451.js). Muter la copie Temp ne les fait jamais tomber, quel que soit le defaut. Regle pour tout futur contre-regard par mutation : **muter le fichier que la porte lit** - porte hors-suite qui lit le fichier reel = muter le fichier du repo (avec sauvegarde + retour md5) ; suite embarquee runTests = muter la copie Temp. Un vert apres mutation sur le mauvais fichier ne prouve RIEN.
+Consequences : le chantier porte de couture aCompleter est ANNULE (deja couvert, redondant a ajouter). Les deux restes avant prod de l entree du 05/12 demeurent : migration SQL isolement serveur (jamais appliquee, isolement DEV toujours client-only) et Lots 4-5.
+**PROD : rien. DEV : rien (4.180.1 servee, non modifiee). Aucun fichier produit modifie : mutation posee puis restauree a l identique (md5).**
