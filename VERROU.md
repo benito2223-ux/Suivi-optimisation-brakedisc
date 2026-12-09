@@ -1,10 +1,10 @@
 > **07/12/2026 — Sources livrées :** PROD `hotfix-matis-4.174.2` (4.174.2), DEV `refonte-reprise-chantiers` (4.180.1). Hotfix séparés, pas de promotion de la refonte. Voir `Hermes Version/CORRECTIF_MATIS_2026-12-07.md`.
 
-| **Auteur** | *(libre)* |
-| **Pris le** | — |
-| **Écrit dans** | — |
-| **Version visée** | — |
-| **Sujet** | Verrou libéré le 07/12/2026 : correctif Matis publié et vérifié sur PROD et DEV, 27/27 contrôles navigateur sur chaque URL ; aucun changement de données/cloud. |
+| **Auteur** | Hermes (logo boot x2) |
+| **Pris le** | 10/12/2026 |
+| **Écrit dans** | ECHANGES.md 10/12 |
+| **Version visée** | 4.174.4 |
+| **Sujet** | Verrou pris le 10/12/2026 : agrandissement x2 du logo de chargement (170 -> 340 px), v4.174.4. |
 
 ---
 
