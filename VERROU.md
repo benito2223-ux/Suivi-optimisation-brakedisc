@@ -1,10 +1,10 @@
 > **07/12/2026 — Sources livrées :** PROD `hotfix-matis-4.174.2` (4.174.2), DEV `refonte-reprise-chantiers` (4.180.1). Hotfix séparés, pas de promotion de la refonte. Voir `Hermes Version/CORRECTIF_MATIS_2026-12-07.md`.
 
-| **Auteur** | Hermes (logo boot x2) |
-| **Pris le** | 10/12/2026 |
-| **Écrit dans** | ECHANGES.md 10/12 |
-| **Version visée** | 4.174.4 |
-| **Sujet** | Verrou pris le 10/12/2026 : agrandissement x2 du logo de chargement (170 -> 340 px), v4.174.4. |
+| **Auteur** | *(libre)* |
+| **Pris le** | — |
+| **Écrit dans** | — |
+| **Version visée** | — |
+| **Sujet** | Verrou libéré le 10/12/2026 : PROD 4.174.4 publiée et vérifiée (md5 e4b00d81b2bd, harnais 1096/0 ×2, logo 340 px mesuré en ligne, annexes Checkup réparées et re-servies). |
 
 ---
 
