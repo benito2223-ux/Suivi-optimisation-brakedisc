@@ -2195,7 +2195,7 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
    moment où la coque pose `data-pret`. Aucun changement fonctionnel : c'est un
    habillage du #spkBoot existant (v4.127), la sortie reste déclenchée par la coque. */
 #spkBoot{background:linear-gradient(160deg,#0e2f63 0%,#071b3a 70%,#05142b 100%);}
-#spkBoot .spk-boot-l{width:170px; height:170px; border-radius:18px; box-shadow:0 10px 40px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.25) inset;}
+#spkBoot .spk-boot-l{width:min(340px,80vw); height:min(340px,80vw); border-radius:36px; box-shadow:0 16px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.25) inset;}
 #spkBoot .spk-boot-t{color:#ffffff; text-shadow:0 2px 10px rgba(0,0,0,.5);}
 #spkBoot .spk-boot-b{border-color:#123c25; border-top-color:#E2001A;}
 #spkBoot .spk-boot-noel{font-family:var(--font-disp,'Open Sans Condensed',Arial,sans-serif); font-weight:600; font-size:15px; color:#cfe3d8; letter-spacing:.02em;}
@@ -2208,7 +2208,7 @@ html[data-pret] #spkBoot{display:flex; animation:spkboot-noel-sortie .45s ease 3
    (fenêtre masquée, économie d'énergie). Mêmes 3 s minimum + data-pret. */
 html.spk-noel-sortie #spkBoot{opacity:0; visibility:hidden; transition:opacity .45s ease, visibility 0s .45s;}
 </style>
-<div id="spkBoot" aria-hidden="true"><!-- v4.127 : écran de chargement — retiré par la coque une fois le rail posé --><img class="spk-boot-l" alt="" width="170" height="170" src="icons/icon-512.png"><div class="spk-boot-t">Suivi d'optimisation</div><div class="spk-boot-noel">🎄 Joyeuses fêtes — Stellantis Sept-Fons ❄</div><div class="spk-boot-b"></div></div>
+<div id="spkBoot" aria-hidden="true"><!-- v4.127 : écran de chargement — retiré par la coque une fois le rail posé --><img class="spk-boot-l" alt="" width="340" height="340" src="icons/icon-512.png"><div class="spk-boot-t">Suivi d'optimisation</div><div class="spk-boot-noel">🎄 Joyeuses fêtes — Stellantis Sept-Fons ❄</div><div class="spk-boot-b"></div></div>
 <div class="wrap" role="main">
   <div class="hd" role="banner">
     <div class="hd-left">
@@ -16963,6 +16963,10 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.174.4", date:"10/12/2026", points:[
+    "<b>L'emblème de chargement double de taille</b> : l'emblème hivernal Stellantis Sept-Fons s'affiche maintenant en grand (340 px) à l'ouverture de l'outil — toujours net, toujours 3 secondes de fêtes, puis exactement comme avant.",
+    "<b>L'outil Checkup et la page QR codes redeviennent accessibles</b> : le déploiement d'hier les avait fait disparaître du site. C'est réparé — le menu Outils › Checkup et les QR codes d'atelier fonctionnent à nouveau."
+  ]},
   { version:"4.174.3", date:"08/12/2026", points:[
     "<b>🎄 Habillage de Noël</b> : l'outil passe au vert sapin (les rouges de la charte restent), l'écran de chargement affiche l'emblème hivernal Stellantis Sept-Fons et l'icône de l'application le porte aussi. Clin d'œil de fin d'année aux équipes — rien ne change dans les données ni les calculs.",
     "<b>Trois secondes de fêtes</b> au chargement, puis l'outil s'ouvre exactement comme avant. L'habillage sera retiré en janvier."
@@ -18034,7 +18038,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.174.3";
+const TOOL_VERSION = "4.174.4";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */

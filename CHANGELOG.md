@@ -5,6 +5,10 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.174.4] — 2026-12-10 · Logo de chargement doublé · fignolage
+
+L'emblème hivernal de l'écran de chargement (`#spkBoot`) passe de 170 px à **340 px** (image native 512 px, rendu net), coins arrondis proportionnels (36 px) et ombre agrandie. Garde `min(340px, 80vw)` : sur un écran étroit, l'image ne déborde jamais. Zéro changement fonctionnel, zéro donnée, zéro cloud.
+
 ## [4.174.3] — 2026-12-08 · Skin « Noël 2026 » · clin d'œil
 
 Habillage festif demandé par Benjamin pour quelques semaines (à retirer en janvier) : le bleu de charte devient vert sapin `#176B38` (thème clair) et ses déclinaisons vertes en mode nuit — contraste identique au bleu remplacé (6,57:1 sur blanc, harnais au même ratio). L'écran de chargement (`#spkBoot`) affiche l'**emblème hivernal Stellantis Sept-Fons** pendant **3 secondes minimum** au chargement, avec vœux aux équipes. Icônes PWA (192/512/maskable) remplacées par l'emblème hivernal, cache service worker passé en `v10-noel`, `theme-color` vert. Zéro changement fonctionnel, zéro donnée, zéro cloud.
