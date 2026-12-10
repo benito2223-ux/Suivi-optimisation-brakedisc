@@ -1,5 +1,13 @@
 # ECHANGES — le journal commun Hermes ↔ Z Code
 
+## 12/12/2026 — Programmes CN mis à jour dans l'outil (dump Fred 10-12-26) + CORRECTION d'analyse T5211 — Hermes
+
+- **Mise à jour exécutée et vérifiée** : 11 programmes MODIFIÉS déposés en **v2** (EMAG1-304 ×6, EMAG1-356 ×2, EMAG2 ×3 — v1 refermée au 10-12, jamais écrasée) + **3 programmes EMAG 3 / 330 injectés** (L110/L120/L140 sur les OPs `o-EMAG3-330X28RPEK0` existantes). Tree rev 125→126, auteur tracé, transaction unique avec gardes rev. Scripts : `pg_inject2.mjs` (+`_exec/_verif/_close_v1`, `pg_inspect`). Le SQL généré (`pg_inject2.sql`) contient le texte des programmes → **gitignored**.
+- **L130 du 330 non injecté** : 3 variantes (L130, L130_CERA, L130_CERAS) et pas d'OP30 dans l'arbre → à trancher avec Fred.
+- **CORRECTION d'analyse (important)** : le T5211 **travaille bien la gorge** en prod EMAG 2 — prouvé par prélèvement de 2 disques (après T525 / après T5211, la surface change). Mon analyse « jamais le fond Ø204 » ne valait que pour **l'archive disque** ; le programme **RAM** contient les blocs réels. Leçon consignée dans le skill (archive ≠ RAM : jamais conclure sans confirmation). Le cartouche « FOND GORGE FINITION » est vrai. Les poils du fond suivent l'usure du **T5211 D2** ; la qualité médiocre du fond = paramètres de sa passe fond → nouveau sujet (lever : F, Vc, arête D1).
+- **EMAG 1 / 356 confirmé par Fred** : une seule passe T525 fait ébauche + finition (bol ET gorge). Chaîne maître vérifiée : JOB → CH1/CH2 → L120_11/L120_22, arête D2 du T5211 jamais appelée, Montronix désactivée, bol ébauche Z-14,76.
+- **Docs mises à jour** : annexe Fred (`Analyse gorge T525/2_pour_Fred…html` — encadrés correction) et plan de visite (sections B/C réécrites, EMAG 1 / 356 ajouté).
+
 ## 08/12/2026 — La Boîte à Fernand v1a (v4.183.0) livrée et déployée en DEV (`refonte-reprise-chantiers`) — Hermes
 
 **Demande** : `Hermes Version/DEMANDE_V1A_BOITE_A_FERNAND_A_ZCODE.md` (décisions D1–D10 verrouillées, GO conditionnel Timon — v1a frugale), seed `SEED_NOMENCLATURE_BOITE_A_FERNAND_v1.json`. Pour la présentation à Matis du 09/12.
@@ -8020,3 +8028,41 @@ Correction : ma précédente alerte sur le total des corps PCI OP40 à 0,006536 
 Benjamin, sur la Boîte à Fernand : « porteur — pourquoi ce mot qui ne veut rien dire dans nos métiers ? ». Décision en direct : **« réf. outil »** — la ref affichée est l'article de l'outil complet chez le constructeur (ex. `Z 000 530 725`). Sept affichages corrigés (en-têtes de fiche ×2, bouton « Attacher un plan », placeholder de recherche, hint du panneau, confirmation d'attachement, fenêtre Nouveautés). Champs internes `refPorteur`/`porteurAlias` inchangés (zéro migration) — **règle à retenir : le vocabulaire de l'outil est le vocabulaire de l'atelier, jamais un jargon d'implémentation.**
 
 Tests : harnais tout vert (1203 | 0 ×2 après recalage du pin version de `scripts/test_lot5_navigation_bilans.js`), déploiement DEV vérifié au curl (HTTP 200, md5 servi = dist `e687c4d85f1d80912113343aacb8792e`, 3/3 sensibles 404), PROD Noël 4.174.3 re-vérifiée inchangée (`d2270af5…`). Verrou pris/libéré en commits séparés.
+
+---
+
+### 09/12/2026 — Retour Benjamin sur le récap visite Sept Fons (pour demain) + vérification CN PCI 4 OP40
+- **EMAG 1** : tourne actuellement sur le **304** (pas le 356).
+- **PCI 4 / 268×12 OP40 — vérification programme CN (`O2687 - OP40`, T07 : 2 outils travaillant en simultané, pas une pince)** :
+  - Arrivée OP20 : épaisseur **13,00 mm**.
+  - Passe 1 (demi-finition, `Z-0.50 Y12.50`) : ramène l'épaisseur à **12,50 mm** (enlèvement total **0,50 mm**).
+  - Passe 2 (finition, `Z-0.16 Y12.`, pente à `Z-0.20` à X162 = 0,04 mm) : ramène l'épaisseur à **12,00 mm** (enlèvement total **0,50 mm**), réparti en **0,34 mm** sur la face Z (`-0,50 → -0,16`) et **0,16 mm** sur la face opposée (`0,50 − 0,34`). (Annule la lecture erronée « demi ≈ 0,66 + finition 0,34 » du 26/11.)
+  - Faits validés par Julien & Matis : essai passe unique 0,5 mm = **17 % de rebuts battement pur** sur 200 disques (rejeté, ne pas refaire). Essai 2 (demi-passe ext seule) = ~3 % battement (nombre de pièces non noté, à relever demain). Piste plaquettes positives (réduire les efforts de coupe) = gardée pour plus tard.
+  - Nouvelles pistes / décisions (09/12 matin) : (1) hypothèse Benjamin : le décalage d'ap haut/bas (`0,34 / 0,16` prouvé en finition ; demi-finition `0,50` total mais répartition haut/bas non prouvée par le CN seul) stabilise le disque en Z — vérifier si l'essai 1 était symétrique ; (2) **test « 10 disques numérotés »** avant/après OP40 ajouté au plan pour trancher recopie OP20 vs défaut créé par OP40 ; (3) plan d'action demain : Action 1 avance demi-passe `0,4 → 0,55` (~3 s), Action 2 demi-passe bande ext seule (~5–6 s, ~7–8 s avec f 0,55), Action 3 passe unique décalée `0,34 / 0,16` seulement si essai 1 symétrique.
+  - Plan de visite propre rangé dans `C:\Users\Admin\Desktop\SeptFons-Visites\PLAN_VISITE_2026-12-10.md` (PCI 4 + hiérarchie candidats SuperPouvoir par ligne/OP).
+- **Point 3 du récap visite** : déjà fait et fonctionne (d'après Benjamin).
+- **OP40 EMAG 2 (356)** : outils pistes simultanés confirmés, temps de coupe OP40 = **36,5 s** (sujet clos, ne plus reposer la question).
+
+---
+
+### 09/12/2026 (soir) — Retour visite Sept Fons (Benjamin) : PCI 4 Marposs, EMAG 2 DV356 OP20 (SuperPouvoir), CPP 2027 & politique commerciale
+- **PCI 4 / DP268×12 OP40 (finition pistes, avec Julien)** :
+  - La **demi-passe de demi-finition** a donné de bons retours sur les essais récents et tournait en **production ce jour** aux conditions standard (`f 0,4`).
+  - **Temps de cycle cible atteint par Julien** même aux conditions actuelles.
+  - **Rebut initial affiché** : **30 / 240 disques** (12,5 %).
+  - **Grosse découverte Marposs (lignes PCI 4 & 5)** : les disques chauds parasitent la station de mesure Marposs (a priori le vérin qui lève les disques vers la tête de mesure). Une fois les 30 disques **repassés à froid**, seuls **8 disques** sont réellement rebutés (**3,3 %** : **6 battement** = 2,5 % et **2 épaisseur piste** = 0,8 %).
+- **EMAG 2 / DV356×26 OP20 — essai productivité / début SuperPouvoir lancé ce jour (tourne avec l'équipe de nuit, résultats demain)** :
+  - **T521** : passé à **Vc 1500** (alignement sur EMAG 1).
+  - **T525** (RCGX, ébauche Ø bol ext + gorge fond) : passé à **Vc 800 / f 0,4**, charnière réelle gardée à **100** (en prod actuelle : grosse entaille mais sans casse).
+  - **T5211 D1** (finition) : charnière **100**, constat programme machine = **Vc 850 réellement programmée** (vs Vc 800 dans le fichier CN local).
+  - **Point à 60 pièces (reste 40 avant fin de charnière)** : finition `T5211 D1` en usure normale ; ébauche `T525` avec une entaille **cohérente avec celle des paramètres prod beaucoup plus bas**.
+- **Outil Suivi — ergonomie menu Synthèse / simulation CPP 2027 (avec Matis)** :
+  - Comparaison avec l'Excel 2027 de Matis (prix et charnières pas à jour).
+  - Limite constatée : le menu Synthèse affiche seulement le **CPP Prod**, sans possibilité simple de **moduler / mixer des scénarios** (simuler un changement de prix plaquette, une charnière, ou combiner des scénarios d'OP pour voir l'impact CPP global et par OP).
+  - **Arbitrages Benjamin (09/12 soir)** : v1 = **disque complet uniquement** (OP10+20+30+40, mixeur de scénarios par OP + édition à la volée prix/arêtes/charnière + tri « Où est l'argent ? ») ; **volume annuel 2027 modifiable** + objectif CPP ; **option non obligatoire temps de coupe/cycle** ; **sauvegarde des simulations nommées** (isolation totale Prod) ; **rapport HTML imprimable PDF** propre pour Matis et Benjamin. Spec fonctionnelle posée dans `SPEC_SIMULATEUR_PROSPECTIVE_CPP.md`.
+  - **Correctif métier DEV `v4.184.1` (09/12 soir, précision Benjamin)** : les opérations de perçage (**OP30** sur toutes les lignes, **OP25** sur **HESSAPP**, ou toute OP perçage/fraisurage/forets) n'entrent pas dans le CPP → exclues du simulateur de prospective CPP et de son rapport PDF (mention transparente « hors perçage » affichée ; conservées pour les temps de coupe dans le suivi). `test_simulateur_cpp.js` **16/16**, harnais complet tout vert, déployé sur **DEV** (`suivi-optimisation-projet.surge.sh`), PROD intouchée.
+  - **Copie Supabase `prod` → `dev` (09/12 soir, ordre Benjamin)** : 186 shards `prod` (168 actifs) recopiés vers `dev` avec `seq` neuf (`max_seq 3084`), en préservant `k:nomenclature` et `k:simulationsCpp` sur `dev` (`188` total / `170` actifs). `prod` vérifiée 100 % inchangée (`186` / `168` / `max_seq 2658`).
+  - **Passage en PROD `v4.184.2` + DEV `v4.184.2` (09/12 soir, ordre Benjamin « OUI VAS Y et passe dev en prod en gardant ceinture et bretelles »)** : objectif CPP vidé par défaut dans le simulateur (ne préremplit plus l'ancien `cibleCPP` qui incluait OP30). **Ceinture et bretelles** : (1) sauvegarde complète Supabase PROD `C:\Users\Admin\SeptFons_Backups_local\supabase_pre_prod_41842_2026-12-09.json.gz` (186 shards, 37 textes, 105 checkup_ref) ; (2) archive rollback PROD `4.174.4` dans `outils/retour_arriere/4.174.4_2026-12-09/` (15 fichiers, MD5 `E4B00D81…`, Checkup `2026-11-25.3`). **Déploiement vérifié** : DEV (`suivi-optimisation-projet.surge.sh`) et PROD (`suivi-optimisation-septfons.surge.sh`) tous deux en **`4.184.2`**, MD5 `9AB7033B062ECB8C1D8E39766EA0E72E` identique octet pour octet au `dist/`, Checkup PROD préservé (`2026-11-25.3`), sensibles `404`. Tests : `test_simulateur_cpp.js` 16/16 + harnais complet tout vert.
+- **Commercial / politique (avant vente)** :
+  - **Plaquettes de finition** (actuellement poste officiel Kennametal dans tout l'atelier) : suivi et validé, **une seconde commande Sept Fons** est attendue.
+  - **LKT640** : toujours en attente de codification atelier, mais la **généralisation sur toutes les lignes Y COMPRIS PCI** (première pour CeramTec SPK sur la ligne PCI) est en cours de validation.

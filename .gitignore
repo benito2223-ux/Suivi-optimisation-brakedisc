@@ -18,3 +18,10 @@ Programmes/PCI 4 - DP268X12/
 # Archives de revue et staging de deploiement : locaux
 REVUE_*.zip
 .deploy_checkup/
+
+# Dump machine EMAG 10-12-26 (programmes CN confidentiels) : jamais versionne
+Programmes/EMAG Programmes 10-12-26/
+Programmes/EMAG3 - 330x28/
+
+# SQL genere par pg_inject2 (contient le texte des programmes CN — confidentiel, jamais versionne)
+scripts/pg_inject2.sql
