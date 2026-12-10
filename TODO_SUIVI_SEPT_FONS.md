@@ -1,7 +1,11 @@
 # À faire — outil Suivi Sept Fons
 
-Dernière mise à jour : 8 décembre 2026  
+Dernière mise à jour : 9 décembre 2026  
 Liste de travail à compléter au fil de nos discussions. Une case cochée signifie réalisé et vérifié, pas seulement proposé.
+
+## Idée — « Programme par scénario » : suivre programme + versions depuis chaque scénario (discutée le 9/12, spec prête, non codée)
+
+Demande Benjamin (9/12) : pouvoir ajouter un programme par scénario pour suivre les détails de chaque scénario et avoir un historique. Constat au code : la donnée existe déjà — programmes CN accrochés à l'OP avec **versions datées en machine** (`op.programmes`, `pgVersionEnMachineADate`) et essais qui citent un programme (`essai.programme` / gauche/droit EMAG 1, lien résolu rendu dans la fiche essai). Ce qui manque = la **vue scénario**. Spec auto-contenue : `SPEC_PROGRAMME_PAR_SCENARIO.md` — greffe (bloc « Programmes & versions » dans la fiche scénario, agrégation automatique depuis les essais, chronologie versions × essais, référence seule sans copie du texte CN), 5 portes harnais P1–P5, périmètre v1 exclu (désignation manuelle, journal de modifications, copie CN). Décisions assumées par l'agent (questions posées, sans réponse avant expiration) — inversables d'un mot. ⚠️ Monolithe modifié non commité (Simulateur CPP 4.184.2 en vol) : attendre le commit avant tout patch. Version visée 4.185.0. Reste : Benjamin valide la spec → tour d'implémentation.
 
 ## Idée — « La Boîte à Fernand » : moteur de recherche nomenclatures MABEC ↔ outil (discutée le 8/12, cadrée, non codée)
 
