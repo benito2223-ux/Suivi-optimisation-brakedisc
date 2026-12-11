@@ -1031,6 +1031,39 @@ tr.cat-prov td.mono, tr.cat-prov .cell.ref, .cell.mabec-prov{color:var(--amber);
 /* le bouton Retour flotte en haut à droite des panneaux : sur étroit, les onglets
    passent à la ligne avant sa zone (aucun chevauchement) */
 @media (max-width:700px){ .cat-onglets{ padding-right:104px; } }
+/* v4.184.0 — Simulateur de prospective CPP (disque complet) */
+.sim-cpp-wrap{display:flex; flex-direction:column; gap:14px;}
+.sim-cpp-bar{display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 12px; padding:12px 14px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);}
+.sim-cpp-champ{display:flex; flex-direction:column; gap:3px; min-width:130px; flex:1 1 150px;}
+.sim-cpp-champ label{font-size:11px; font-weight:600; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em;}
+.sim-cpp-champ input, .sim-cpp-champ select{width:100%; box-sizing:border-box; border:1px solid var(--border); border-radius:var(--radius-sm); padding:6px 8px; background:var(--surface, #fff); font-size:13px; color:var(--ink);}
+.sim-cpp-kpis{display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;}
+.sim-cpp-kpi{padding:11px 13px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm);}
+.sim-cpp-kpi-lbl{font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px;}
+.sim-cpp-kpi-val{font-size:20px; font-weight:700; color:var(--ink); line-height:1.15;}
+.sim-cpp-kpi-sub{font-size:12px; color:var(--ink-soft); margin-top:4px;}
+.sim-cpp-kpi.is-gain{border-color:color-mix(in srgb, #177038 45%, transparent); background:color-mix(in srgb, #177038 6%, var(--surface));}
+.sim-cpp-kpi.is-gain .sim-cpp-kpi-val{color:#177038;}
+.sim-cpp-kpi.is-hausse{border-color:color-mix(in srgb, var(--red, #b91c1c) 45%, transparent); background:color-mix(in srgb, var(--red, #b91c1c) 6%, var(--surface));}
+.sim-cpp-kpi.is-hausse .sim-cpp-kpi-val{color:var(--red, #b91c1c);}
+.sim-cpp-jauge{height:6px; background:var(--surface-alt); border-radius:4px; overflow:hidden; margin-top:6px;}
+.sim-cpp-jauge-fill{height:100%; background:#177038; border-radius:4px;}
+.sim-cpp-actions{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+.sim-cpp-card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px; overflow-x:auto;}
+.sim-cpp-card h3{margin:0 0 10px; font-size:14px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;}
+.sim-cpp-table{width:100%; border-collapse:collapse; font-size:13px;}
+.sim-cpp-table th, .sim-cpp-table td{padding:7px 8px; border-bottom:1px solid var(--border); text-align:left; vertical-align:middle;}
+.sim-cpp-table th{font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft); background:var(--surface-alt);}
+.sim-cpp-table td.num, .sim-cpp-table th.num{text-align:right; font-variant-numeric:tabular-nums;}
+.sim-cpp-table tr.sim-row-tot td{font-weight:700; background:var(--surface-alt); border-top:2px solid var(--border);}
+.sim-cpp-table tr.sim-row-mod{background:color-mix(in srgb, var(--blue) 7%, var(--surface));}
+.sim-cpp-table input.sim-in{width:78px; padding:4px 6px; border:1px solid var(--border); border-radius:var(--radius-sm); text-align:right; font-size:13px; background:var(--surface, #fff); color:var(--ink);}
+.sim-cpp-table select.sim-sel{max-width:230px; padding:5px 7px; border:1px solid var(--border); border-radius:var(--radius-sm); font-size:12.5px; background:var(--surface, #fff); color:var(--ink);}
+.sim-badge-mod{display:inline-block; padding:1px 7px; border-radius:9px; font-size:11px; font-weight:600; background:color-mix(in srgb, var(--blue) 14%, transparent); color:var(--blue-dark, var(--blue));}
+.sim-pos{color:#177038; font-weight:600;}
+.sim-neg{color:var(--red, #b91c1c); font-weight:600;}
+.sim-orig{display:block; font-size:11px; color:var(--ink-faint); text-align:right;}
+.sim-check-lbl{display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--ink); cursor:pointer; user-select:none; padding:4px 0;}
 /* Tour 135 — vue plaquette globale */
 .extrapole-lev input{width:110px;}
 [data-extrapole] .simul-table td, [data-extrapole] .simul-table th{font-size:12px; padding:4px 6px;}
@@ -5821,6 +5854,7 @@ function migrerArbre(source){
            catalogue: Array.isArray(source.catalogue) ? source.catalogue.map(normalizeArticleCat) : [],
            plan: Array.isArray(source.plan) ? source.plan.map(normalizePlanEntry) : [],
            nomenclature: source.nomenclature ? normaliserNomenclature(source.nomenclature) : null,
+           simulationsCpp: Array.isArray(source.simulationsCpp) ? normaliserSimulationsCpp(source.simulationsCpp) : null,
            livraisons: Array.isArray(source.livraisons) ? source.livraisons.map(normalizeLivraison) : [],
            /* v4.101.1 — la consommation réelle et les réglages du Plan voyagent avec l'import */
            conso2025: normalizeConso2025(source.conso2025),
@@ -6066,6 +6100,9 @@ let livraisons = [];
    AVANT loadAll() (rituel anti-TDZ : loadAll avale ses exceptions dans un try/catch
    silencieux — une déclaration après l'appel serait un état perdu sans bruit). */
 let nomenclature = { articles: [], outils: [] };
+/* v4.184.0 — SIMULATEUR PROSPECTIVE CPP : plans prospectifs nommés (disque complet),
+   100 % isolés de `lignes`/`scenarios`/`catalogue`. Déclaré AVANT loadAll() (anti-TDZ). */
+let simulationsCpp = [];
 /* v4.106 — la date de référence du dossier de visite (« depuis la dernière fois
    qu'on s'est vus », décision Hermes Q4) : posée par Benjamin, PRÉREMPLIE à la
    dernière livraison, jamais obligatoire. Voyage avec le suivi (payload, import :
@@ -6494,6 +6531,7 @@ function loadAll(){
         livraisons = migre.livraisons || [];
         catalogue = (parsed.catalogue || []).map(normalizeArticleCat);
         nomenclature = normaliserNomenclature(parsed.nomenclature);   /* v4.183 : sans la clé, structure vide (rétrocompatible) */
+        simulationsCpp = normaliserSimulationsCpp(parsed.simulationsCpp);   /* v4.184 : rétrocompatible si absent */
         plan = (parsed.plan || []).map(normalizePlanEntry);
         conso2025 = normalizeConso2025(parsed.conso2025);   /* v4.92 : la base économique annuelle voyage avec le suivi */
         derniereVisite = String(parsed.derniereVisite || "") || null;   /* v4.106 */
@@ -6648,7 +6686,7 @@ function payloadSuivi(){
   // ouverture (« pourquoi ne reste-t-il pas en mémoire ? »). Les noms de fichiers et la
   // date de lecture voyagent aussi : la provenance reste lisible (§3.5).
   return JSON.stringify({ format:8, lignes, projets, activeProjetId, responsables, backlog, revision, specsUsine, synchroNote, activeLigneId, activeReferenceId, activeOpId, activeScenarioId: activeId, livraisons, catalogue, plan, conso2025,
-    consoReelle, planSource, consoSemaines, planReglages, derniereVisite, nomenclature });
+    consoReelle, planSource, consoSemaines, planReglages, derniereVisite, nomenclature, simulationsCpp });
 }
 
 /* Ce qui pese vraiment, nomme, pour que l'utilisateur puisse agir plutot que subir. */
@@ -6988,6 +7026,7 @@ async function construirePayloadExport(){
     consoSemaines: consoSemaines,
     planReglages: planReglages,
     nomenclature: nomenclature,   /* v4.183 : la Boîte à Fernand voyage avec l'export (shard k:) */
+    simulationsCpp: simulationsCpp,   /* v4.184 : simulations prospectives CPP (shard k:) */
     synchroNote: synchroNote,
     derniereVisite: derniereVisite,
     // onglet ouvert chez l'exportateur : permet a l'import de retomber directement
@@ -7848,6 +7887,7 @@ function preparerImportDepuis(parsed){
            catalogue: migreImport ? (migreImport.catalogue || []) : [],
            plan: migreImport ? (migreImport.plan || []).map(normalizePlanEntry) : [],
            nomenclature: migreImport ? (migreImport.nomenclature || null) : null,
+           simulationsCpp: migreImport ? (migreImport.simulationsCpp || null) : null,
            livraisons: migreImport ? (migreImport.livraisons || []) : [],
            conso2025: migreImport ? (migreImport.conso2025 || null) : null,
            consoReelle: migreImport ? (migreImport.consoReelle || null) : null,
@@ -7992,6 +8032,9 @@ function appliquerImport(mode){
     if(importEnAttente.nomenclature){
       nomenclatureFusionner(nomenclature, nomenclatureForceVerifier(normaliserNomenclature(importEnAttente.nomenclature)));
     }
+    if(importEnAttente.simulationsCpp){
+      simulationsCpp = fusionnerSimulationsCpp(simulationsCpp, importEnAttente.simulationsCpp);
+    }
     /* v4.92 — la base annuelle : un fichier de consommation est UN ensemble cohérent,
        pas une fusion par article (mélanger deux fichiers créerait des postes doublement
        comptés). L'entrant gagne s'il en porte une ; sinon la locale reste. */
@@ -8055,6 +8098,9 @@ function appliquerImport(mode){
        (un ancien fichier sans la clé ne doit pas effacer la Boîte à Fernand). */
     if(importEnAttente.nomenclature || parsed.nomenclature){
       nomenclature = nomenclatureForceVerifier(normaliserNomenclature(importEnAttente.nomenclature || parsed.nomenclature));
+    }
+    if(importEnAttente.simulationsCpp || parsed.simulationsCpp){
+      simulationsCpp = normaliserSimulationsCpp(importEnAttente.simulationsCpp || parsed.simulationsCpp);
     }
     plan = (importEnAttente.plan || parsed.plan || []).map(normalizePlanEntry);
     /* v4.104 — une base de consommation ne peut plus être EFFACÉE par un fichier
@@ -11593,7 +11639,690 @@ function bilanGlobalCoherentHTML(options){
   } catch(e){ return ""; }
 }
 
+/* ============================================================================
+   v4.184.0 — SIMULATEUR DE PROSPECTIVE CPP (disque complet OP10-OP40)
+   100 % isolé des données production : ne stocke que les choix par OP et les
+   surcharges (prix / arêtes / charnière), jamais de copie des scénarios.
+   ============================================================================ */
+function normaliserSimulationCpp(raw){
+  if(!raw || typeof raw !== "object") return null;
+  const id = String(raw.id || "").trim() || ("sim-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7));
+  const choixOp = {};
+  if(raw.choixOp && typeof raw.choixOp === "object"){
+    Object.keys(raw.choixOp).forEach(k => {
+      if(raw.choixOp[k]) choixOp[String(k)] = String(raw.choixOp[k]);
+    });
+  }
+  const surcharges = {};
+  if(raw.surcharges && typeof raw.surcharges === "object"){
+    Object.keys(raw.surcharges).forEach(k => {
+      const v = raw.surcharges[k];
+      if(!v || typeof v !== "object") return;
+      const out = {};
+      if(v.prix !== undefined && v.prix !== null && String(v.prix).trim() !== "") out.prix = String(v.prix).trim();
+      if(v.aretes !== undefined && v.aretes !== null && String(v.aretes).trim() !== "") out.aretes = String(v.aretes).trim();
+      if(v.charniere !== undefined && v.charniere !== null && String(v.charniere).trim() !== "") out.charniere = String(v.charniere).trim();
+      if(Object.keys(out).length) surcharges[String(k)] = out;
+    });
+  }
+  return {
+    id,
+    nom: String(raw.nom || "Simulation CPP").trim() || "Simulation CPP",
+    ligneId: String(raw.ligneId || ""),
+    referenceId: String(raw.referenceId || ""),
+    dateMaj: String(raw.dateMaj || new Date().toISOString()),
+    volumeSimule: raw.volumeSimule !== undefined && raw.volumeSimule !== null ? String(raw.volumeSimule) : "",
+    objectifCpp: raw.objectifCpp !== undefined && raw.objectifCpp !== null ? String(raw.objectifCpp) : "",
+    inclureTemps: !!raw.inclureTemps,
+    note: String(raw.note || ""),
+    choixOp,
+    surcharges
+  };
+}
+function normaliserSimulationsCpp(arr){
+  if(!Array.isArray(arr)) return [];
+  const vus = new Set();
+  const out = [];
+  for(const item of arr){
+    const n = normaliserSimulationCpp(item);
+    if(n && !vus.has(n.id)){ vus.add(n.id); out.push(n); }
+  }
+  return out;
+}
+function fusionnerSimulationsCpp(locales, entrantes){
+  const parId = {};
+  normaliserSimulationsCpp(locales).forEach(s => { parId[s.id] = s; });
+  normaliserSimulationsCpp(entrantes).forEach(s => {
+    const exist = parId[s.id];
+    if(!exist || String(s.dateMaj || "") >= String(exist.dateMaj || "")) parId[s.id] = s;
+  });
+  return Object.values(parId).sort((a, b) => String(b.dateMaj || "").localeCompare(String(a.dateMaj || "")));
+}
+function simCppCleLogement(opId, outil, logement, idxO, idxL){
+  const lid = (logement && logement.id) ? String(logement.id) : ((outil && outil.numero ? String(outil.numero) : ("o" + idxO)) + "_" + (logement && logement.nom ? String(logement.nom) : ("l" + idxL)));
+  return String(opId || "op") + "::" + lid;
+}
+function simCppEstOpPercage(op, ligneNom){
+  if(!op) return false;
+  const nom = String(op.nom || op.name || "");
+  const code = String(op.code || "").toUpperCase();
+  if(/per[cç]age|fraisurage/i.test(nom)) return true;
+  const estHessapp = /hessapp/i.test(String(ligneNom || ""));
+  if(estHessapp){
+    if(/\bOP\s*25\b/i.test(nom) || code === "OP25") return true;
+  } else {
+    if(/\bOP\s*30\b/i.test(nom) || code === "OP30") return true;
+  }
+  const sc = (op.scenarios || []).find(x => x.baseline) || (op.scenarios || [])[0];
+  if(sc && Array.isArray(sc.outils) && sc.outils.length){
+    const tousForets = sc.outils.every(o => /foret|per[cç]age|fraisur/i.test(String(o.description || o.nom || "")));
+    if(tousForets) return true;
+  }
+  return false;
+}
+function calculerSimulationCpp(ref, sim, ligneNom){
+  const s = normaliserSimulationCpp(sim || {}) || { choixOp:{}, surcharges:{}, volumeSimule:"", objectifCpp:"", inclureTemps:false };
+  if(!ref || !Array.isArray(ref.ops)){
+    return { ops:[], opsExcluesPercage:[], tousLogements:[], leviers:[], cppProdTotal:null, cppSimTotal:null, deltaCpp:null, deltaPct:null, volume:null, gainAnnuel:null, objectifCpp:null, ecartObjectif:null, pctObjectif:null, tempsProdTotal:null, tempsSimTotal:null, deltaTempsTotal:null, nbModifs:0 };
+  }
+  const volProd = volumeAnnuel(ref);
+  const volSim = parseNombre(s.volumeSimule, { gt: 0 });
+  const volume = volSim !== null ? volSim : volProd;
+  const objectifCpp = parseNombre(s.objectifCpp, { gt: 0 });
+  const opsRes = [];
+  const opsExcluesPercage = [];
+  const tousLogements = [];
+  const leviers = [];
+  let sumProd = 0, hasProd = false;
+  let sumSim = 0, hasSim = false;
+  let sumTProd = 0, allTProd = true;
+  let sumTSim = 0, allTSim = true;
+  let nbModifsTotal = 0;
+
+  ref.ops.forEach(op => {
+    if(simCppEstOpPercage(op, ligneNom)){
+      opsExcluesPercage.push(op.nom || op.name || "OP");
+      return;
+    }
+    const scenarios = op.scenarios || [];
+    const scProd = scenarios.find(x => x.baseline) || scenarios[0] || null;
+    const choixId = s.choixOp[op.id];
+    const scChoisi = (choixId ? scenarios.find(x => x.id === choixId) : null) || scProd;
+    const scenarioChange = !!(scProd && scChoisi && scProd.id !== scChoisi.id);
+    const cppProdOp = scProd ? scenarioCost(scProd) : null;
+    if(cppProdOp !== null){ sumProd += cppProdOp; hasProd = true; }
+
+    const mapProdLogs = {};
+    if(scProd){
+      (scProd.outils || []).forEach((o, iO) => {
+        (o.logements || []).forEach((l, iL) => {
+          mapProdLogs[simCppCleLogement(op.id, o, l, iO, iL)] = l;
+        });
+      });
+    }
+
+    let cppSimOp = 0, hasSimOp = false, nbModifsOp = 0;
+    const logsOp = [];
+    if(scChoisi){
+      (scChoisi.outils || []).forEach((o, iO) => {
+        (o.logements || []).forEach((l, iL) => {
+          const cle = simCppCleLogement(op.id, o, l, iO, iL);
+          const ov = s.surcharges[cle] || null;
+          const prixBase = l.prix !== undefined && l.prix !== null ? String(l.prix) : "";
+          const aretesBase = l.aretes !== undefined && l.aretes !== null ? String(l.aretes) : "";
+          const charnBase = l.charniere !== undefined && l.charniere !== null ? String(l.charniere) : "";
+          const prixEff = (ov && ov.prix !== undefined) ? ov.prix : prixBase;
+          const aretesEff = (ov && ov.aretes !== undefined) ? ov.aretes : aretesBase;
+          const charnEff = (ov && ov.charniere !== undefined) ? ov.charniere : charnBase;
+          const modifie = !!(ov && (
+            (ov.prix !== undefined && String(ov.prix) !== prixBase) ||
+            (ov.aretes !== undefined && String(ov.aretes) !== aretesBase) ||
+            (ov.charniere !== undefined && String(ov.charniere) !== charnBase)
+          ));
+          if(modifie){ nbModifsOp++; nbModifsTotal++; }
+          const cppBase = posCost(l);
+          const cppSim = posCost({ prix: prixEff, aretes: aretesEff, charniere: charnEff });
+          const logProdRef = mapProdLogs[cle] || null;
+          const cppProdLog = logProdRef ? posCost(logProdRef) : cppBase;
+          if(cppSim !== null){ cppSimOp += cppSim; hasSimOp = true; }
+          const deltaLog = (cppSim !== null && cppBase !== null) ? (cppSim - cppBase) : null;
+          const coutAnnuelSim = (volume && cppSim !== null) ? cppSim * volume : null;
+          const gainAnnuelLog = (volume && deltaLog !== null) ? -deltaLog * volume : null;
+          const item = {
+            cle,
+            opId: op.id,
+            opNom: op.nom || op.name || "OP",
+            outilNum: o.numero || o.nom || ("Outil " + (iO + 1)),
+            logNom: l.nom || ("Log. " + (iL + 1)),
+            plaquette: l.reference || l.nuance || l.iso || "",
+            mabec: l.mabec || "",
+            prixBase, aretesBase, charnBase,
+            prixEff, aretesEff, charnEff,
+            modifie,
+            cppProd: cppProdLog,
+            cppBase,
+            cppSim,
+            deltaLog,
+            coutAnnuelSim,
+            gainAnnuelLog
+          };
+          logsOp.push(item);
+          tousLogements.push(item);
+          if(modifie){
+            const details = [];
+            if(String(prixEff) !== prixBase) details.push("Prix " + (prixBase || "—") + " → " + prixEff + " €");
+            if(String(aretesEff) !== aretesBase) details.push("Arêtes " + (aretesBase || "—") + " → " + aretesEff);
+            if(String(charnEff) !== charnBase) details.push("Charnière " + (charnBase || "—") + " → " + charnEff);
+            leviers.push({
+              type: "logement",
+              opNom: item.opNom,
+              poste: item.outilNum + " · " + item.logNom + (item.plaquette ? " (" + item.plaquette + ")" : ""),
+              detail: details.join(" · "),
+              deltaCpp: deltaLog,
+              gainAnnuel: gainAnnuelLog
+            });
+          }
+        });
+      });
+    }
+    const cppSimOpFinal = hasSimOp ? cppSimOp : null;
+    if(cppSimOpFinal !== null){ sumSim += cppSimOpFinal; hasSim = true; }
+    if(scenarioChange){
+      const cppChoisiBase = scenarioCost(scChoisi);
+      const dSc = (cppChoisiBase !== null && cppProdOp !== null) ? (cppChoisiBase - cppProdOp) : null;
+      leviers.push({
+        type: "scenario",
+        opNom: op.nom || op.name || "OP",
+        poste: "Scénario OP",
+        detail: (scProd ? scProd.name : "Prod") + " → " + (scChoisi ? scChoisi.name : "—"),
+        deltaCpp: dSc,
+        gainAnnuel: (volume && dSc !== null) ? -dSc * volume : null
+      });
+    }
+
+    const stProd = scProd ? cycleDetailStatus(scProd, op.config) : null;
+    const stSim = scChoisi ? cycleDetailStatus(scChoisi, op.config) : null;
+    const tProd = (stProd && stProd.complete) ? stProd.secs : null;
+    const tSim = (stSim && stSim.complete) ? stSim.secs : null;
+    if(tProd !== null) sumTProd += tProd; else allTProd = false;
+    if(tSim !== null) sumTSim += tSim; else allTSim = false;
+
+    const deltaOp = (cppSimOpFinal !== null && cppProdOp !== null) ? (cppSimOpFinal - cppProdOp) : null;
+    opsRes.push({
+      opId: op.id,
+      opNom: op.nom || op.name || "OP",
+      scenarios,
+      scProd,
+      scChoisi,
+      scenarioChange,
+      nbModifs: nbModifsOp,
+      cppProd: cppProdOp,
+      cppSim: cppSimOpFinal,
+      deltaCpp: deltaOp,
+      deltaPct: (deltaOp !== null && cppProdOp) ? (deltaOp / cppProdOp) * 100 : null,
+      gainAnnuel: (volume && deltaOp !== null) ? -deltaOp * volume : null,
+      tProd,
+      tSim,
+      deltaTemps: (tProd !== null && tSim !== null) ? (tSim - tProd) : null,
+      logements: logsOp
+    });
+  });
+
+  const cppProdTotal = hasProd ? sumProd : null;
+  const cppSimTotal = hasSim ? sumSim : null;
+  const deltaCpp = (cppSimTotal !== null && cppProdTotal !== null) ? (cppSimTotal - cppProdTotal) : null;
+  const deltaPct = (deltaCpp !== null && cppProdTotal) ? (deltaCpp / cppProdTotal) * 100 : null;
+  const gainAnnuel = (volume && deltaCpp !== null) ? -deltaCpp * volume : null;
+  let ecartObjectif = null, pctObjectif = null;
+  if(objectifCpp !== null && cppSimTotal !== null){
+    ecartObjectif = cppSimTotal - objectifCpp;
+    if(cppProdTotal !== null && cppProdTotal > objectifCpp){
+      pctObjectif = Math.round(((cppProdTotal - cppSimTotal) / (cppProdTotal - objectifCpp)) * 100);
+    } else if(cppSimTotal <= objectifCpp){
+      pctObjectif = 100;
+    } else {
+      pctObjectif = 0;
+    }
+  }
+  const tempsProdTotal = (opsRes.length && allTProd) ? sumTProd : null;
+  const tempsSimTotal = (opsRes.length && allTSim) ? sumTSim : null;
+  const deltaTempsTotal = (tempsProdTotal !== null && tempsSimTotal !== null) ? (tempsSimTotal - tempsProdTotal) : null;
+
+  tousLogements.sort((a, b) => (b.coutAnnuelSim ?? (b.cppSim ?? -1)) - (a.coutAnnuelSim ?? (a.cppSim ?? -1)));
+  leviers.sort((a, b) => (b.gainAnnuel ?? -(b.deltaCpp ?? 0)) - (a.gainAnnuel ?? -(a.deltaCpp ?? 0)));
+
+  return {
+    ops: opsRes, opsExcluesPercage, tousLogements, leviers,
+    cppProdTotal, cppSimTotal, deltaCpp, deltaPct,
+    volume, volProd, gainAnnuel,
+    objectifCpp, ecartObjectif, pctObjectif,
+    tempsProdTotal, tempsSimTotal, deltaTempsTotal,
+    nbModifs: nbModifsTotal
+  };
+}
+
+function genererRapportSimulationCppHTML(ref, sim, ligneNom){
+  const s = normaliserSimulationCpp(sim || {}) || {};
+  const calc = calculerSimulationCpp(ref, s, ligneNom);
+  const dateStr = new Date().toLocaleDateString("fr-FR");
+  const titre = escapeAttr(s.nom || "Simulation prospective CPP");
+  const refLabel = escapeAttr((ligneNom ? ligneNom + " — " : "") + (ref ? (ref.nom || ref.name || "") : ""));
+  const volTxt = calc.volume ? (fmt(calc.volume, 0) + " pièces/an") : "Non renseigné";
+  const cppProdTxt = calc.cppProdTotal !== null ? (fmt(calc.cppProdTotal, 4) + " €") : "—";
+  const cppSimTxt = calc.cppSimTotal !== null ? (fmt(calc.cppSimTotal, 4) + " €") : "—";
+  const deltaTxt = calc.deltaCpp !== null ? ((calc.deltaCpp > 0 ? "+" : "") + fmt(calc.deltaCpp, 4) + " € (" + (calc.deltaPct > 0 ? "+" : "") + fmt(calc.deltaPct, 1) + " %)") : "—";
+  const gainTxt = calc.gainAnnuel !== null ? ((calc.gainAnnuel >= 0 ? "+" : "−") + fmtEuroCourt(Math.abs(calc.gainAnnuel)) + " / an") : "—";
+  let objTxt = "Non défini";
+  if(calc.objectifCpp !== null){
+    objTxt = fmt(calc.objectifCpp, 4) + " €/p";
+    if(calc.ecartObjectif !== null){
+      objTxt += calc.ecartObjectif <= 0
+        ? " (atteint, marge " + fmt(Math.abs(calc.ecartObjectif), 4) + " €)"
+        : " (reste " + fmt(calc.ecartObjectif, 4) + " € à trouver)";
+    }
+  }
+  const incT = !!s.inclureTemps;
+  const rowsOp = calc.ops.map(o => {
+    const dCls = o.deltaCpp !== null ? (o.deltaCpp <= 0 ? "pos" : "neg") : "";
+    const tCols = incT
+      ? `<td class="num">${o.tProd !== null ? fmt(o.tProd, 1) + " s" : "—"}</td><td class="num">${o.tSim !== null ? fmt(o.tSim, 1) + " s" : "—"}</td><td class="num ${o.deltaTemps !== null ? (o.deltaTemps <= 0 ? "pos" : "neg") : ""}">${o.deltaTemps !== null ? ((o.deltaTemps > 0 ? "+" : "") + fmt(o.deltaTemps, 1) + " s") : "—"}</td>`
+      : "";
+    return `<tr><td><b>${escapeAttr(o.opNom)}</b></td><td>${escapeAttr(o.scChoisi ? o.scChoisi.name : "—")}${o.nbModifs ? " (" + o.nbModifs + " ajust.)" : ""}</td><td class="num">${o.cppProd !== null ? fmt(o.cppProd, 4) + " €" : "—"}</td><td class="num">${o.cppSim !== null ? fmt(o.cppSim, 4) + " €" : "—"}</td><td class="num ${dCls}">${o.deltaCpp !== null ? ((o.deltaCpp > 0 ? "+" : "") + fmt(o.deltaCpp, 4) + " €") : "—"}</td><td class="num ${dCls}">${o.gainAnnuel !== null ? ((o.gainAnnuel >= 0 ? "+" : "−") + fmtEuroCourt(Math.abs(o.gainAnnuel))) : "—"}</td>${tCols}</tr>`;
+  }).join("");
+  const totTCols = incT
+    ? `<td class="num">${calc.tempsProdTotal !== null ? fmt(calc.tempsProdTotal, 1) + " s" : "—"}</td><td class="num">${calc.tempsSimTotal !== null ? fmt(calc.tempsSimTotal, 1) + " s" : "—"}</td><td class="num ${calc.deltaTempsTotal !== null ? (calc.deltaTempsTotal <= 0 ? "pos" : "neg") : ""}">${calc.deltaTempsTotal !== null ? ((calc.deltaTempsTotal > 0 ? "+" : "") + fmt(calc.deltaTempsTotal, 1) + " s") : "—"}</td>`
+    : "";
+  const rowsLev = calc.leviers.length
+    ? calc.leviers.map(lv => {
+        const cls = lv.deltaCpp !== null ? (lv.deltaCpp <= 0 ? "pos" : "neg") : "";
+        return `<tr><td>${escapeAttr(lv.opNom)}</td><td>${escapeAttr(lv.poste)}</td><td>${escapeAttr(lv.detail)}</td><td class="num ${cls}">${lv.deltaCpp !== null ? ((lv.deltaCpp > 0 ? "+" : "") + fmt(lv.deltaCpp, 4) + " €") : "—"}</td><td class="num ${cls}">${lv.gainAnnuel !== null ? ((lv.gainAnnuel >= 0 ? "+" : "−") + fmtEuroCourt(Math.abs(lv.gainAnnuel)) + "/an") : "—"}</td></tr>`;
+      }).join("")
+    : `<tr><td colspan="5" style="text-align:center; color:#64748b;">Aucun écart par rapport à la référence production.</td></tr>`;
+  const noteBloc = s.note ? `<p class="note"><b>Commentaire :</b> ${escapeAttr(s.note)}</p>` : "";
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${titre} — ${refLabel}</title><style>
+body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif; color:#0f172a; margin:0; padding:24px; background:#f8fafc; font-size:13px; line-height:1.45;}
+.page{max-width:860px; margin:0 auto; background:#fff; padding:28px 32px; border:1px solid #e2e8f0; border-radius:8px;}
+.top{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; border-bottom:2px solid #1e3a5f; padding-bottom:12px; margin-bottom:18px;}
+h1{margin:0 0 4px; font-size:20px; color:#1e3a5f;}
+.meta{font-size:12px; color:#475569;}
+.btn-print{background:#1e3a5f; color:#fff; border:none; border-radius:6px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer;}
+.kpis{display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:18px;}
+.kpi{border:1px solid #cbd5e1; border-radius:6px; padding:10px 12px; background:#f8fafc;}
+.kpi .l{font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:#64748b; margin-bottom:3px;}
+.kpi .v{font-size:17px; font-weight:700; color:#0f172a;}
+.kpi .s{font-size:11.5px; color:#475569; margin-top:2px;}
+.kpi.gain{border-color:#86efac; background:#f0fdf4;}
+.kpi.gain .v{color:#15803d;}
+h2{font-size:14px; color:#1e3a5f; margin:18px 0 8px; text-transform:uppercase; letter-spacing:.04em;}
+table{width:100%; border-collapse:collapse; margin-bottom:14px; font-size:12.5px;}
+th, td{padding:7px 8px; border-bottom:1px solid #e2e8f0; text-align:left;}
+th{background:#f1f5f9; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:#475569;}
+td.num, th.num{text-align:right; font-variant-numeric:tabular-nums;}
+tr.tot td{font-weight:700; background:#f1f5f9; border-top:2px solid #94a3b8;}
+.pos{color:#15803d; font-weight:600;}
+.neg{color:#b91c1c; font-weight:600;}
+.note{background:#f8fafc; border-left:3px solid #1e3a5f; padding:8px 12px; margin:0 0 14px; font-size:12.5px;}
+.foot{margin-top:20px; padding-top:10px; border-top:1px solid #e2e8f0; font-size:11px; color:#64748b; display:flex; justify-content:space-between;}
+@media print{body{background:#fff; padding:0;} .page{border:none; padding:0; max-width:none;} .btn-print{display:none;}}
+</style></head><body><div class="page">
+<div class="top"><div><h1>${titre}</h1><div class="meta"><b>${refLabel}</b> · Volume retenu : ${escapeAttr(volTxt)} · Date : ${escapeAttr(dateStr)}</div></div><button class="btn-print" onclick="window.print()">Imprimer / PDF</button></div>
+${noteBloc}
+<div class="kpis">
+  <div class="kpi"><div class="l">CPP Production</div><div class="v">${cppProdTxt}</div><div class="s">Référence actuelle</div></div>
+  <div class="kpi ${calc.deltaCpp !== null && calc.deltaCpp < 0 ? "gain" : ""}"><div class="l">CPP Simulé</div><div class="v">${cppSimTxt}</div><div class="s">${deltaTxt}</div></div>
+  <div class="kpi ${calc.gainAnnuel !== null && calc.gainAnnuel > 0 ? "gain" : ""}"><div class="l">Impact annuel</div><div class="v">${gainTxt}</div><div class="s">Base ${escapeAttr(volTxt)}</div></div>
+  <div class="kpi"><div class="l">Objectif CPP</div><div class="v">${calc.objectifCpp !== null ? fmt(calc.objectifCpp, 4) + " €" : "—"}</div><div class="s">${escapeAttr(objTxt)}</div></div>
+</div>
+<h2>Synthèse par opération</h2>
+<table><thead><tr><th>OP</th><th>Scénario retenu</th><th class="num">CPP Prod</th><th class="num">CPP Simulé</th><th class="num">Écart €/p</th><th class="num">Impact €/an</th>${incT ? '<th class="num">Coupe Prod</th><th class="num">Coupe Sim.</th><th class="num">Δ Temps</th>' : ""}</tr></thead><tbody>${rowsOp}<tr class="tot"><td colspan="2">Total disque</td><td class="num">${cppProdTxt}</td><td class="num">${cppSimTxt}</td><td class="num ${calc.deltaCpp !== null ? (calc.deltaCpp <= 0 ? "pos" : "neg") : ""}">${calc.deltaCpp !== null ? ((calc.deltaCpp > 0 ? "+" : "") + fmt(calc.deltaCpp, 4) + " €") : "—"}</td><td class="num ${calc.gainAnnuel !== null ? (calc.gainAnnuel >= 0 ? "pos" : "neg") : ""}">${gainTxt}</td>${totTCols}</tr></tbody></table>
+<h2>Leviers activés (écarts vs production)</h2>
+<table><thead><tr><th>OP</th><th>Poste / Logement</th><th>Modification simulée</th><th class="num">Écart €/p</th><th class="num">Impact €/an</th></tr></thead><tbody>${rowsLev}</tbody></table>
+<div class="foot"><span>Simulation prospective — ne modifie pas les références production${calc.opsExcluesPercage && calc.opsExcluesPercage.length ? " · Hors perçage (" + escapeAttr(calc.opsExcluesPercage.join(", ")) + ")" : ""}</span><span>Généré le ${escapeAttr(dateStr)}</span></div>
+</div></body></html>`;
+}
+
+const simCppState = {
+  onglet: "comparatif",
+  ligneId: null,
+  referenceId: null,
+  simIdEnCours: null,
+  brouillon: null,
+  vueLogements: "op",
+  opDepliees: {}
+};
+
+function simCppRefCourante(){
+  const l = (lignes || []).find(x => x.id === (simCppState.ligneId || activeLigneId)) || (lignes || [])[0] || null;
+  if(!l) return { ligne: null, ref: null };
+  const r = (l.references || []).find(x => x.id === (simCppState.referenceId || activeReferenceId)) || (l.references || [])[0] || null;
+  simCppState.ligneId = l.id;
+  simCppState.referenceId = r ? r.id : null;
+  return { ligne: l, ref: r };
+}
+function simCppAssurerBrouillon(){
+  const { ligne, ref } = simCppRefCourante();
+  if(!ref) return null;
+  if(!simCppState.brouillon || simCppState.brouillon.referenceId !== ref.id){
+    const volProd = volumeAnnuel(ref);
+    simCppState.simIdEnCours = null;
+    simCppState.brouillon = normaliserSimulationCpp({
+      id: "sim-" + Date.now(),
+      nom: "Simulation 2027 — " + (ref.nom || ref.name || "Disque"),
+      ligneId: ligne.id,
+      referenceId: ref.id,
+      volumeSimule: volProd ? String(volProd) : "",
+      objectifCpp: "",
+      inclureTemps: false,
+      note: "",
+      choixOp: {},
+      surcharges: {}
+    });
+    simCppState.opDepliees = {};
+    if(ref.ops && ref.ops[0]) simCppState.opDepliees[ref.ops[0].id] = true;
+  }
+  return simCppState.brouillon;
+}
+function simCppHTML(){
+  const { ligne, ref } = simCppRefCourante();
+  if(!ref){
+    return `<div class="synthese-block"><h3>Prospective CPP</h3><p class="chart-empty">Aucune référence de disque disponible.</p></div>`;
+  }
+  const sim = simCppAssurerBrouillon();
+  const ligneNom = ligne ? (ligne.nom || ligne.name || "") : "";
+  const calc = calculerSimulationCpp(ref, sim, ligneNom);
+  const simsDisque = (simulationsCpp || []).filter(x => x.referenceId === ref.id);
+
+  const optsRefs = [];
+  (lignes || []).forEach(l => {
+    (l.references || []).forEach(r => {
+      const val = l.id + "||" + r.id;
+      const sel = (l.id === ligne.id && r.id === ref.id) ? " selected" : "";
+      optsRefs.push(`<option value="${escapeAttr(val)}"${sel}>${escapeAttr((l.nom || l.name || "Ligne") + " › " + (r.nom || r.name || "Disque"))}</option>`);
+    });
+  });
+  const optsSims = [`<option value="">+ Nouvelle simulation (brouillon)</option>`].concat(
+    simsDisque.map(x => `<option value="${escapeAttr(x.id)}"${simCppState.simIdEnCours === x.id ? " selected" : ""}>${escapeAttr(x.nom)}</option>`)
+  ).join("");
+
+  const kpiSimCls = calc.deltaCpp !== null ? (calc.deltaCpp < 0 ? " is-gain" : (calc.deltaCpp > 0 ? " is-hausse" : "")) : "";
+  const kpiGainCls = calc.gainAnnuel !== null ? (calc.gainAnnuel > 0 ? " is-gain" : (calc.gainAnnuel < 0 ? " is-hausse" : "")) : "";
+  const pctJauge = calc.pctObjectif !== null ? Math.max(0, Math.min(100, calc.pctObjectif)) : 0;
+  let objSub = "Saisir un objectif en €/pièce";
+  if(calc.objectifCpp !== null && calc.ecartObjectif !== null){
+    objSub = calc.ecartObjectif <= 0
+      ? "Objectif atteint (marge " + fmt(Math.abs(calc.ecartObjectif), 4) + " €/p)"
+      : (calc.pctObjectif !== null ? calc.pctObjectif + " % atteint · reste " : "Reste ") + fmt(calc.ecartObjectif, 4) + " €/p";
+  }
+  const tempsBanner = (sim.inclureTemps && calc.deltaTempsTotal !== null)
+    ? `<div class="sim-cpp-kpi ${calc.deltaTempsTotal <= 0 ? "is-gain" : "is-hausse"}"><div class="sim-cpp-kpi-lbl">Temps de coupe disque</div><div class="sim-cpp-kpi-val">${fmt(calc.tempsSimTotal, 1)} s</div><div class="sim-cpp-kpi-sub">Prod ${fmt(calc.tempsProdTotal, 1)} s · ${calc.deltaTempsTotal > 0 ? "+" : ""}${fmt(calc.deltaTempsTotal, 1)} s/p</div></div>`
+    : "";
+
+  const incT = !!sim.inclureTemps;
+  const rowsOp = calc.ops.map(o => {
+    const dep = !!simCppState.opDepliees[o.opId];
+    const optsSc = o.scenarios.map(sc => {
+      const sel = (o.scChoisi && sc.id === o.scChoisi.id) ? " selected" : "";
+      const tag = sc.baseline ? " (Prod)" : "";
+      return `<option value="${escapeAttr(sc.id)}"${sel}>${escapeAttr((sc.name || "Scénario") + tag)}</option>`;
+    }).join("");
+    const dCls = o.deltaCpp !== null ? (o.deltaCpp <= 0 ? "sim-pos" : "sim-neg") : "";
+    const tCols = incT
+      ? `<td class="num">${o.tProd !== null ? fmt(o.tProd, 1) + " s" : "—"}</td><td class="num">${o.tSim !== null ? fmt(o.tSim, 1) + " s" : "—"}</td><td class="num ${o.deltaTemps !== null ? (o.deltaTemps <= 0 ? "sim-pos" : "sim-neg") : ""}">${o.deltaTemps !== null ? ((o.deltaTemps > 0 ? "+" : "") + fmt(o.deltaTemps, 1) + " s") : "—"}</td>`
+      : "";
+    return `<tr class="${o.scenarioChange || o.nbModifs ? "sim-row-mod" : ""}">
+      <td><button type="button" class="ghost small" data-sim-toggle-op="${escapeAttr(o.opId)}">${dep ? "▾" : "▸"} ${escapeAttr(o.opNom)}</button>${o.nbModifs ? ` <span class="sim-badge-mod">${o.nbModifs} modif${o.nbModifs > 1 ? "s" : ""}</span>` : ""}</td>
+      <td class="num">${o.cppProd !== null ? fmt(o.cppProd, 4) + " €" : "—"}</td>
+      <td><select class="sim-sel" data-sim-choix-op="${escapeAttr(o.opId)}">${optsSc}</select></td>
+      <td class="num"><b>${o.cppSim !== null ? fmt(o.cppSim, 4) + " €" : "—"}</b></td>
+      <td class="num ${dCls}">${o.deltaCpp !== null ? ((o.deltaCpp > 0 ? "+" : "") + fmt(o.deltaCpp, 4) + " €") : "—"}</td>
+      <td class="num ${dCls}">${o.gainAnnuel !== null ? ((o.gainAnnuel >= 0 ? "+" : "−") + fmtEuroCourt(Math.abs(o.gainAnnuel))) : "—"}</td>
+      ${tCols}
+    </tr>`;
+  }).join("");
+
+  const totTCols = incT
+    ? `<td class="num">${calc.tempsProdTotal !== null ? fmt(calc.tempsProdTotal, 1) + " s" : "—"}</td><td class="num">${calc.tempsSimTotal !== null ? fmt(calc.tempsSimTotal, 1) + " s" : "—"}</td><td class="num ${calc.deltaTempsTotal !== null ? (calc.deltaTempsTotal <= 0 ? "sim-pos" : "sim-neg") : ""}">${calc.deltaTempsTotal !== null ? ((calc.deltaTempsTotal > 0 ? "+" : "") + fmt(calc.deltaTempsTotal, 1) + " s") : "—"}</td>`
+    : "";
+
+  const logsVisibles = simCppState.vueLogements === "pareto"
+    ? calc.tousLogements
+    : calc.ops.filter(o => simCppState.opDepliees[o.opId]).flatMap(o => o.logements);
+
+  const rowsLogs = logsVisibles.length
+    ? logsVisibles.map(lg => {
+        const dCls = lg.deltaLog !== null ? (lg.deltaLog <= 0 ? "sim-pos" : "sim-neg") : "";
+        return `<tr class="${lg.modifie ? "sim-row-mod" : ""}">
+          <td><b>${escapeAttr(lg.opNom)}</b> · ${escapeAttr(lg.outilNum)} / ${escapeAttr(lg.logNom)}${lg.plaquette ? `<div style="font-size:11.5px; color:var(--ink-soft);">${escapeAttr(lg.plaquette)}</div>` : ""}</td>
+          <td class="num"><input type="text" inputmode="decimal" class="sim-in" data-sim-ov="prix" data-sim-cle="${escapeAttr(lg.cle)}" value="${escapeAttr(lg.prixEff)}"><span class="sim-orig">réf ${escapeAttr(lg.prixBase || "—")}</span></td>
+          <td class="num"><input type="text" inputmode="decimal" class="sim-in" style="width:56px;" data-sim-ov="aretes" data-sim-cle="${escapeAttr(lg.cle)}" value="${escapeAttr(lg.aretesEff)}"><span class="sim-orig">réf ${escapeAttr(lg.aretesBase || "—")}</span></td>
+          <td class="num"><input type="text" inputmode="decimal" class="sim-in" data-sim-ov="charniere" data-sim-cle="${escapeAttr(lg.cle)}" value="${escapeAttr(lg.charnEff)}"><span class="sim-orig">réf ${escapeAttr(lg.charnBase || "—")}</span></td>
+          <td class="num">${lg.cppBase !== null ? fmt(lg.cppBase, 4) + " €" : "—"}</td>
+          <td class="num"><b>${lg.cppSim !== null ? fmt(lg.cppSim, 4) + " €" : "—"}</b></td>
+          <td class="num ${dCls}">${lg.coutAnnuelSim !== null ? fmtEuroCourt(lg.coutAnnuelSim) : "—"}</td>
+          <td class="num">${lg.modifie ? `<button type="button" class="ghost small" data-sim-reset-log="${escapeAttr(lg.cle)}" title="Revenir à la valeur du scénario">↺</button>` : ""}</td>
+        </tr>`;
+      }).join("")
+    : `<tr><td colspan="8" style="text-align:center; color:var(--ink-soft); padding:14px;">Cliquez sur une OP ci-dessus pour déplier ses logements, ou passez en vue « Où est l'argent ? ».</td></tr>`;
+
+  const btnsSave = !lectureSeule
+    ? `<button type="button" class="primary" id="simCppSaveBtn">Enregistrer</button><button type="button" class="ghost" id="simCppDupBtn">Dupliquer</button>${simCppState.simIdEnCours ? `<button type="button" class="ghost" id="simCppDelBtn" style="color:var(--red,#b91c1c);">Supprimer</button>` : ""}`
+    : "";
+
+  return `<div class="sim-cpp-wrap" id="simCppRoot">
+    <div class="sim-cpp-bar">
+      <div class="sim-cpp-champ" style="flex:1.4 1 200px;"><label for="simCppRefSel">Ligne / Disque</label><select id="simCppRefSel">${optsRefs.join("")}</select></div>
+      <div class="sim-cpp-champ" style="flex:1.4 1 200px;"><label for="simCppSavedSel">Simulation enregistrée (${simsDisque.length})</label><select id="simCppSavedSel">${optsSims}</select></div>
+      <div class="sim-cpp-champ" style="flex:1.4 1 200px;"><label for="simCppNomIn">Nom du plan</label><input type="text" id="simCppNomIn" value="${escapeAttr(sim.nom)}" placeholder="ex. Budget 2027 - Matis"></div>
+      <div class="sim-cpp-champ" style="flex:0.8 1 120px;"><label for="simCppVolIn">Volume 2027 (p/an)</label><input type="text" inputmode="decimal" id="simCppVolIn" value="${escapeAttr(sim.volumeSimule)}" placeholder="${calc.volProd ? escapeAttr(String(calc.volProd)) : "ex. 135000"}"></div>
+      <div class="sim-cpp-champ" style="flex:0.8 1 115px;"><label for="simCppObjIn">Objectif CPP (€/p)</label><input type="text" inputmode="decimal" id="simCppObjIn" value="${escapeAttr(sim.objectifCpp)}" placeholder="ex. 0,155"></div>
+      <div class="sim-cpp-champ" style="flex:1.5 1 220px;"><label for="simCppNoteIn">Note (reprise dans le PDF)</label><input type="text" id="simCppNoteIn" value="${escapeAttr(sim.note)}" placeholder="ex. Hypothèse baisse prix finition + LKT640"></div>
+    </div>
+
+    <div class="sim-cpp-kpis">
+      <div class="sim-cpp-kpi"><div class="sim-cpp-kpi-lbl">CPP Production</div><div class="sim-cpp-kpi-val">${calc.cppProdTotal !== null ? fmt(calc.cppProdTotal, 4) + " €" : "—"}</div><div class="sim-cpp-kpi-sub">Disque complet (${calc.ops.length} OP${calc.opsExcluesPercage && calc.opsExcluesPercage.length ? " · hors perçage " + escapeAttr(calc.opsExcluesPercage.join(", ")) : ""})</div></div>
+      <div class="sim-cpp-kpi${kpiSimCls}"><div class="sim-cpp-kpi-lbl">CPP Simulé</div><div class="sim-cpp-kpi-val">${calc.cppSimTotal !== null ? fmt(calc.cppSimTotal, 4) + " €" : "—"}</div><div class="sim-cpp-kpi-sub">${calc.deltaCpp !== null ? ((calc.deltaCpp > 0 ? "+" : "") + fmt(calc.deltaCpp, 4) + " €/p · " + (calc.deltaPct > 0 ? "+" : "") + fmt(calc.deltaPct, 1) + " %") : "Aucun écart"}</div></div>
+      <div class="sim-cpp-kpi${kpiGainCls}"><div class="sim-cpp-kpi-lbl">Impact annuel</div><div class="sim-cpp-kpi-val">${calc.gainAnnuel !== null ? ((calc.gainAnnuel >= 0 ? "+" : "−") + fmtEuroCourt(Math.abs(calc.gainAnnuel))) : "—"}</div><div class="sim-cpp-kpi-sub">${calc.volume ? "Base " + fmt(calc.volume, 0) + " pièces/an" : "Renseigner un volume annuel"}</div></div>
+      <div class="sim-cpp-kpi"><div class="sim-cpp-kpi-lbl">Objectif CPP 2027</div><div class="sim-cpp-kpi-val">${calc.objectifCpp !== null ? fmt(calc.objectifCpp, 4) + " €" : "—"}</div><div class="sim-cpp-kpi-sub">${escapeAttr(objSub)}</div>${calc.objectifCpp !== null ? `<div class="sim-cpp-jauge"><div class="sim-cpp-jauge-fill" style="width:${pctJauge}%;"></div></div>` : ""}</div>
+      ${tempsBanner}
+    </div>
+
+    <div class="sim-cpp-actions">
+      ${btnsSave}
+      <button type="button" class="ghost" id="simCppResetBtn">Réinitialiser</button>
+      <button type="button" class="ghost" id="simCppPdfBtn">Rapport HTML / PDF</button>
+      <label class="sim-check-lbl" style="margin-left:auto;"><input type="checkbox" id="simCppTempsChk"${sim.inclureTemps ? " checked" : ""}> Inclure temps de coupe / cycle (optionnel)</label>
+    </div>
+
+    <div class="sim-cpp-card">
+      <h3><span>1. Mixeur par opération (disque complet)</span><span style="font-size:12px; font-weight:400; color:var(--ink-soft);">Choisissez un scénario par OP · cliquez sur l'OP pour ajuster ses logements</span></h3>
+      <table class="sim-cpp-table">
+        <thead><tr><th>OP</th><th class="num">CPP Prod</th><th>Scénario simulé</th><th class="num">CPP Simulé</th><th class="num">Écart €/p</th><th class="num">Impact €/an</th>${incT ? '<th class="num">Coupe Prod</th><th class="num">Coupe Sim.</th><th class="num">Δ Temps</th>' : ""}</tr></thead>
+        <tbody>${rowsOp}
+          <tr class="sim-row-tot"><td>Total disque</td><td class="num">${calc.cppProdTotal !== null ? fmt(calc.cppProdTotal, 4) + " €" : "—"}</td><td>${calc.nbModifs ? `<span class="sim-badge-mod">${calc.nbModifs} logement${calc.nbModifs > 1 ? "s" : ""} ajusté${calc.nbModifs > 1 ? "s" : ""}</span>` : ""}</td><td class="num">${calc.cppSimTotal !== null ? fmt(calc.cppSimTotal, 4) + " €" : "—"}</td><td class="num ${calc.deltaCpp !== null ? (calc.deltaCpp <= 0 ? "sim-pos" : "sim-neg") : ""}">${calc.deltaCpp !== null ? ((calc.deltaCpp > 0 ? "+" : "") + fmt(calc.deltaCpp, 4) + " €") : "—"}</td><td class="num ${calc.gainAnnuel !== null ? (calc.gainAnnuel >= 0 ? "sim-pos" : "sim-neg") : ""}">${calc.gainAnnuel !== null ? ((calc.gainAnnuel >= 0 ? "+" : "−") + fmtEuroCourt(Math.abs(calc.gainAnnuel))) : "—"}</td>${totTCols}</tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sim-cpp-card">
+      <h3><span>2. Bac à sable logements — « Et si… ? » (sans toucher à la Prod)</span>
+        <span style="display:inline-flex; gap:6px;">
+          <button type="button" class="cat-onglet${simCppState.vueLogements === "op" ? " actif" : ""}" data-sim-vue="op">Par OP dépliée</button>
+          <button type="button" class="cat-onglet${simCppState.vueLogements === "pareto" ? " actif" : ""}" data-sim-vue="pareto">Où est l'argent ? (tri €/an)</button>
+        </span>
+      </h3>
+      <table class="sim-cpp-table">
+        <thead><tr><th>Poste / Logement</th><th class="num">Prix (€)</th><th class="num">Arêtes</th><th class="num">Charnière</th><th class="num">CPP Scén.</th><th class="num">CPP Sim.</th><th class="num">Coût €/an</th><th></th></tr></thead>
+        <tbody>${rowsLogs}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function ouvrirRapportSimulationCpp(){
+  const { ligne, ref } = simCppRefCourante();
+  if(!ref) return;
+  const sim = simCppAssurerBrouillon();
+  const html = genererRapportSimulationCppHTML(ref, sim, ligne ? (ligne.nom || ligne.name || "") : "");
+  const w = window.open("", "_blank");
+  if(w){
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+  } else {
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    window.open(url, "_blank");
+  }
+}
+
+function simCppAttacherEvenements(wrap){
+  const root = wrap.querySelector("#simCppRoot");
+  if(!root) return;
+  const sim = simCppAssurerBrouillon();
+  if(!sim) return;
+
+  const refSel = root.querySelector("#simCppRefSel");
+  if(refSel) refSel.addEventListener("change", () => {
+    const parts = String(refSel.value || "").split("||");
+    if(parts.length === 2){
+      simCppState.ligneId = parts[0];
+      simCppState.referenceId = parts[1];
+      simCppState.brouillon = null;
+      simCppState.simIdEnCours = null;
+      renderSynthese();
+    }
+  });
+
+  const savedSel = root.querySelector("#simCppSavedSel");
+  if(savedSel) savedSel.addEventListener("change", () => {
+    const sid = savedSel.value;
+    if(!sid){
+      simCppState.simIdEnCours = null;
+      simCppState.brouillon = null;
+    } else {
+      const found = (simulationsCpp || []).find(x => x.id === sid);
+      if(found){
+        simCppState.simIdEnCours = found.id;
+        simCppState.brouillon = normaliserSimulationCpp(JSON.parse(JSON.stringify(found)));
+      }
+    }
+    renderSynthese();
+  });
+
+  const nomIn = root.querySelector("#simCppNomIn");
+  if(nomIn) nomIn.addEventListener("change", () => { sim.nom = nomIn.value.trim() || "Simulation CPP"; });
+  const volIn = root.querySelector("#simCppVolIn");
+  if(volIn) volIn.addEventListener("change", () => { sim.volumeSimule = volIn.value.trim(); renderSynthese(); });
+  const objIn = root.querySelector("#simCppObjIn");
+  if(objIn) objIn.addEventListener("change", () => { sim.objectifCpp = objIn.value.trim(); renderSynthese(); });
+  const noteIn = root.querySelector("#simCppNoteIn");
+  if(noteIn) noteIn.addEventListener("change", () => { sim.note = noteIn.value; });
+  const tempsChk = root.querySelector("#simCppTempsChk");
+  if(tempsChk) tempsChk.addEventListener("change", () => { sim.inclureTemps = !!tempsChk.checked; renderSynthese(); });
+
+  root.querySelectorAll("[data-sim-toggle-op]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const oid = btn.getAttribute("data-sim-toggle-op");
+      simCppState.opDepliees[oid] = !simCppState.opDepliees[oid];
+      simCppState.vueLogements = "op";
+      renderSynthese();
+    });
+  });
+
+  root.querySelectorAll("[data-sim-choix-op]").forEach(sel => {
+    sel.addEventListener("change", () => {
+      const oid = sel.getAttribute("data-sim-choix-op");
+      sim.choixOp[oid] = sel.value;
+      renderSynthese();
+    });
+  });
+
+  root.querySelectorAll("[data-sim-vue]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      simCppState.vueLogements = btn.getAttribute("data-sim-vue") || "op";
+      renderSynthese();
+    });
+  });
+
+  root.querySelectorAll("[data-sim-ov]").forEach(inp => {
+    inp.addEventListener("change", () => {
+      const champ = inp.getAttribute("data-sim-ov");
+      const cle = inp.getAttribute("data-sim-cle");
+      const val = inp.value.trim();
+      if(!sim.surcharges[cle]) sim.surcharges[cle] = {};
+      if(val === "") delete sim.surcharges[cle][champ];
+      else sim.surcharges[cle][champ] = val;
+      if(!Object.keys(sim.surcharges[cle]).length) delete sim.surcharges[cle];
+      renderSynthese();
+    });
+  });
+
+  root.querySelectorAll("[data-sim-reset-log]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const cle = btn.getAttribute("data-sim-reset-log");
+      delete sim.surcharges[cle];
+      renderSynthese();
+    });
+  });
+
+  const saveBtn = root.querySelector("#simCppSaveBtn");
+  if(saveBtn) saveBtn.addEventListener("click", () => {
+    if(lectureSeule) return;
+    if(nomIn) sim.nom = nomIn.value.trim() || "Simulation CPP";
+    if(noteIn) sim.note = noteIn.value;
+    sim.dateMaj = new Date().toISOString();
+    const copie = normaliserSimulationCpp(JSON.parse(JSON.stringify(sim)));
+    const idx = simulationsCpp.findIndex(x => x.id === copie.id);
+    if(idx >= 0) simulationsCpp[idx] = copie; else simulationsCpp.unshift(copie);
+    simCppState.simIdEnCours = copie.id;
+    saveData();
+    renderSynthese();
+  });
+
+  const dupBtn = root.querySelector("#simCppDupBtn");
+  if(dupBtn) dupBtn.addEventListener("click", () => {
+    if(lectureSeule) return;
+    const copie = normaliserSimulationCpp(JSON.parse(JSON.stringify(sim)));
+    copie.id = "sim-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+    copie.nom = (copie.nom || "Simulation") + " (copie)";
+    copie.dateMaj = new Date().toISOString();
+    simulationsCpp.unshift(copie);
+    simCppState.simIdEnCours = copie.id;
+    simCppState.brouillon = normaliserSimulationCpp(JSON.parse(JSON.stringify(copie)));
+    saveData();
+    renderSynthese();
+  });
+
+  const delBtn = root.querySelector("#simCppDelBtn");
+  if(delBtn) delBtn.addEventListener("click", () => {
+    if(lectureSeule || !simCppState.simIdEnCours) return;
+    if(!confirm("Supprimer cette simulation enregistrée ? (Aucune donnée production n'est touchée.)")) return;
+    simulationsCpp = simulationsCpp.filter(x => x.id !== simCppState.simIdEnCours);
+    simCppState.simIdEnCours = null;
+    simCppState.brouillon = null;
+    saveData();
+    renderSynthese();
+  });
+
+  const resetBtn = root.querySelector("#simCppResetBtn");
+  if(resetBtn) resetBtn.addEventListener("click", () => {
+    sim.choixOp = {};
+    sim.surcharges = {};
+    renderSynthese();
+  });
+
+  const pdfBtn = root.querySelector("#simCppPdfBtn");
+  if(pdfBtn) pdfBtn.addEventListener("click", () => { ouvrirRapportSimulationCpp(); });
+}
+
 function syntheseHTML(){
+  const onglets = `<div class="cat-onglets" style="margin-bottom:14px;">
+    <button type="button" class="cat-onglet${simCppState.onglet !== "prospective" ? " actif" : ""}" data-syn-tab="comparatif">Synthèse comparative</button>
+    <button type="button" class="cat-onglet${simCppState.onglet === "prospective" ? " actif" : ""}" data-syn-tab="prospective">Prospective CPP (disque complet)</button>
+  </div>`;
+  if(simCppState.onglet === "prospective"){
+    return onglets + simCppHTML();
+  }
   /* v4.115.0 — le résumé campagne en tête de Synthèse : l'autre point d'entrée
      de la timeline. Une ligne, un bouton — le détail vit dans le panneau. */
   let campagne = "";
@@ -11607,18 +12336,27 @@ function syntheseHTML(){
       <button class="ghost" id="campagneOuvrirBtn" style="margin-left:auto;">Voir la timeline</button>
     </div>`;
   } catch(e) { campagne = ""; }
-  return bilanGlobalCoherentHTML() + campagne + feuilleRouteHTML() + syntheseTableHTML() + cascadeGainHTML() + dispersionEquipeHTML() + multiChartHTML();
+  return onglets + bilanGlobalCoherentHTML() + campagne + feuilleRouteHTML() + syntheseTableHTML() + cascadeGainHTML() + dispersionEquipeHTML() + multiChartHTML();
 }
 function renderSynthese(){
   const wrap = document.getElementById("syntheseWrap");
   if(!wrap || wrap.hidden) return; // masque -> pas de calcul, evite de ralentir la saisie
   wrap.innerHTML = syntheseHTML();
+  wrap.querySelectorAll("[data-syn-tab]").forEach(b => {
+    b.addEventListener("click", () => {
+      simCppState.onglet = b.getAttribute("data-syn-tab") || "comparatif";
+      renderSynthese();
+    });
+  });
   wrap.querySelectorAll("[data-syn-hi]").forEach(b => {
     b.addEventListener("click", () => {
       const niv = b.getAttribute("data-syn-hi") || "reprise";
       if(typeof ouvrirHierarchie === "function") ouvrirHierarchie(niv);
     });
   });
+  if(simCppState.onglet === "prospective"){
+    simCppAttacherEvenements(wrap);
+  }
 }
 
 /* ---- tabs / comparative strip ---- */
@@ -18939,6 +19677,17 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.184.2", date:"09/12/2026", points:[
+    "<b>Objectif CPP 2027 libre par défaut.</b> La case Objectif CPP du simulateur n'est plus préremplie avec l'ancien chiffre Excel (qui incluait le perçage OP30) : elle reste vide par défaut pour saisir directement l'objectif 2027 hors perçage."
+  ]},
+  { version:"4.184.1", date:"09/12/2026", points:[
+    "<b>Perçage exclu du simulateur CPP.</b> Les opérations de perçage (OP30 sur toutes les lignes, OP25 sur HESSAPP) n'entrent plus dans le simulateur de prospective CPP ni dans son rapport PDF ; elles restent disponibles pour les temps de coupe dans le suivi."
+  ]},
+  { version:"4.184.0", date:"09/12/2026", points:[
+    "<b>Simulateur de prospective CPP (disque complet).</b> Dans Synthèse, un nouvel onglet « Prospective CPP » permet de mixer les scénarios de chaque OP (OP10 à OP40) et de modifier à la volée le prix, le nombre d'arêtes ou la charnière d'un logement sans jamais toucher aux données production.",
+    "<b>Prévisions 2027 et option temps de coupe.</b> Saisie libre d'un volume annuel 2027 et d'un objectif CPP avec jauge d'avancement, tri « Où est l'argent ? » des logements les plus coûteux, et option non obligatoire pour afficher l'impact temps de coupe par OP.",
+    "<b>Simulations enregistrées et rapport PDF prêt pour réunion.</b> Enregistrement de plans nommés isolés de la production (voyageant avec l'export et la synchro) et génération en un clic d'un rapport HTML imprimable en PDF résumant les leviers activés."
+  ]},
   { version:"4.183.1", date:"08/12/2026", points:[
     "<b>La Boîte à Fernand parle le métier.</b> La « réf. outil » remplace le mot « porteur », qui ne disait rien aux équipes : la référence affichée est l'article de l'outil complet chez le constructeur (ex. Z 000 530 725)."
   ]},
@@ -20040,7 +20789,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.183.1";
+const TOOL_VERSION = "4.184.2";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */
@@ -30167,7 +30916,7 @@ const SY_CLE = STORAGE_KEY + "_sync2";
 const SY_BLOB_MIN = 3000;
 const SY_PREFIXE_BLOB = "§blob§";
 const SY_CLES_PARTAGEES = ["projets", "responsables", "backlog", "specsUsine", "livraisons", "catalogue", "plan",
-                           "conso2025", "consoReelle", "planSource", "consoSemaines", "planReglages", "nomenclature"];
+                           "conso2025", "consoReelle", "planSource", "consoSemaines", "planReglages", "nomenclature", "simulationsCpp"];
 const SY_ESPACE = /^suivi-optimisation-septfons\.surge\.sh$/.test(location.hostname) ? "prod"
                 : /^suivi-optimisation-projet\.surge\.sh$/.test(location.hostname) ? "dev"
                 : (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && localStorage.getItem("spk_espace_test"))
@@ -36772,7 +37521,7 @@ function runTests(){
     ok("4.175.0 [Lot 0] construirePayloadExport porte les 13 clés SY_CLES_PARTAGEES",
       toutesClesDansExport, true);
     ok("4.183.0 [Boîte à Fernand] SY_CLES_PARTAGEES porte nomenclature (shard k:)",
-      SY_CLES_PARTAGEES.indexOf("nomenclature") !== -1 && SY_CLES_PARTAGEES.length === 13, true);
+      SY_CLES_PARTAGEES.indexOf("nomenclature") !== -1 && SY_CLES_PARTAGEES.indexOf("simulationsCpp") !== -1 && SY_CLES_PARTAGEES.length === 14, true);
     ok("4.183.0 [Boîte à Fernand] payloadSuivi porte la nomenclature",
       payloadSuivi().indexOf("nomenclature") !== -1, true);
   }

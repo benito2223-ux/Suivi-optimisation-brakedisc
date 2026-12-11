@@ -47,6 +47,19 @@ TOS 2000…) et SMTG restent dans le log skill `ceramic-cutting-references`.
 
 ## Les essais (récent → ancien)
 
+### 2026-12-09 — PCI 4 · DP268×12 · OP40 finition pistes — demi-passe en prod + biais Marposs à chaud (30 → 8 rebuts / 240)
+
+- **Contexte** : demi-passe de demi-finition passée en production ce jour aux conditions standard (`f 0,4`). Temps de cycle cible déjà atteint par Julien.
+- **Résultat** : 30 disques rejetés sur 240 à chaud (12,5 %). **Découverte majeure Marposs (PCI 4 & 5)** : les disques chauds parasitent le système de mesure (a priori le vérin de levage vers la tête de mesure). Une fois **repassés à froid**, seuls **8 disques** sont réellement hors tolérance (**3,3 %** : **6 battement** = 2,5 % et **2 épaisseur piste** = 0,8 %).
+- **Status** : en production / piste validée, sujet Marposs chaud identifié.
+
+### 2026-12-09 — EMAG 2 · DV356×26 · OP20 · T521 (Vc 1500) + T525 (RCGX, Vc 800 / f 0,4) + T5211 D1 (Vc 850 réel) — essai en cours (équipe de nuit)
+
+- **Conditions** : T521 passé à **Vc 1500** (comme EMAG 1) ; T525 (RCGX ébauche Ø bol ext + gorge fond) passé à **Vc 800 / f 0,4** (charnière réelle maintenue à **100**) ; T5211 D1 finition reste à charnière **100** (constat machine : **Vc 850** réellement programmée vs 800 dans le fichier CN).
+- **Point intermédiaire (60/100 pièces au départ)** : T5211 D1 en usure normale ; T525 présente une entaille mais **cohérente avec celle des paramètres prod beaucoup plus bas** (pas de casse).
+- **Suite** : tourne avec l'équipe de nuit → bilan complet charnière 100 demain (10/12).
+- **Status** : essai en cours.
+
 ### 2026-11-26 — PCI · 268x12 · chaîne sur-épaisseurs + correction programme finition pistes (S=500)
 
 - **Chaîne de passes** : brut **17 mm ±0,3** → OP10 **15 mm** → OP20 **13 mm** → OP40 **12 mm ±0,1** (5 mm enlèvement total).

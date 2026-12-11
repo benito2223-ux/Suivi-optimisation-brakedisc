@@ -5,6 +5,22 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.184.2] — 2026-12-09 · Simulateur CPP : objectif 2027 vide par défaut + mise en PROD
+
+La case « Objectif CPP (€/p) » du simulateur n'est plus préremplie avec l'ancien `cibleCPP` (qui incluait le perçage OP30 du classeur de septembre). Déployée sur **DEV** et **PROD** avec sauvegarde complète Supabase PROD et archive de retour arrière `4.174.4`.
+
+## [4.184.1] — 2026-12-09 · Simulateur CPP : exclusion des OP de perçage
+
+Les opérations de perçage (`OP30` sur toutes les lignes, `OP25` sur `HESSAPP`, ou toute OP libellée perçage/fraisurage/foret) sont désormais exclues du simulateur de prospective CPP et de son rapport PDF (conservées uniquement dans le suivi pour les temps de coupe), avec mention transparente dans le bandeau et le pied de page PDF.
+
+## [4.184.0] — 2026-12-09 · Simulateur de prospective CPP (disque complet) + rapport PDF
+
+Nouvelle fonctionnalité décidée par Benjamin le 09/12/2026 et livrée en **DEV uniquement** (`suivi-optimisation-projet.surge.sh`). Nouvel onglet **« Prospective CPP (disque complet) »** dans Synthèse :
+- Mixeur de scénarios par OP (OP10 à OP40) + total disque complet.
+- Bac à sable logements (« Et si… ? ») : édition à la volée du prix plaquette, du nombre d'arêtes et de la charnière sans jamais modifier les données production, + tri **« Où est l'argent ? »** par coût annuel.
+- Prévisions 2027 : volume annuel simulé modifiable + objectif CPP avec jauge d'avancement + **option non obligatoire temps de coupe / cycle**.
+- Sauvegarde de simulations nommées dans `simulationsCpp` (shard cloud dédié `k:simulationsCpp`, export/import fusion+remplacement, zéro mutation Prod) + génération en un clic d'un **rapport HTML imprimable PDF** propre (résumé exécutif, tableau par OP, leviers activés, sans mention de marque).
+
 ## [4.183.1] — 2026-12-08 · Vocabulaire métier : « réf. outil » remplace « porteur »
 
 Décision Benjamin : le mot « porteur » ne disait rien aux équipes. Tous les affichages visibles de la Boîte à Fernand parlent désormais de **« réf. outil »** (l'article de l'outil complet chez le constructeur — ex. `Z 000 530 725`) : en-tête des fiches, placeholder de recherche, hint du panneau, confirmation d'attachement de plan, fenêtre Nouveautés. Champs internes (`refPorteur`, `porteurAlias`) inchangés — zéro migration, zéro donnée touchée.
