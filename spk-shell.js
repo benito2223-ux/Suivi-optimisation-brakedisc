@@ -481,6 +481,8 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
       { lib: "Volumes disques", sous: "fichier central, deux années ; import / export CSV", f: () => window.ouvrirVolumes && window.ouvrirVolumes() },
       { lib: "Checkup", sous: "les charnières relevées à l'atelier ; filtres, export Excel", f: () => window.ouvrirCheckup && window.ouvrirCheckup() },
       { lib: "Microscope", sous: "contrôler l'usure d'une plaquette : mesures VB, annotations, export", f: () => window.ouvrirMicroscope && window.ouvrirMicroscope() },
+      { lib: "Parcours outils", sous: "Visualiser les passes EMAG · nouvel onglet avec code d’accès", externe: true,
+        f: () => window.open("https://parcours-tournage-matis.surge.sh/", "_blank", "noopener,noreferrer") },
       { lib: "Plan de conversion", sous: "article par article, la cible et le gain", f: () => window.ouvrirPlan && window.ouvrirPlan() },
       { lib: "Dossier de visite", sous: "ce qui s'est passé depuis la dernière visite", f: () => window.ouvrirVisite && window.ouvrirVisite() }
     ];
@@ -509,7 +511,7 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
       it.querySelector("span").textContent = o.sous;
       it.addEventListener("click", () => {
         fermerOutils();
-        if (typeof window.fermerPanneaux === "function") window.fermerPanneaux();
+        if (!o.externe && typeof window.fermerPanneaux === "function") window.fermerPanneaux();
         try { o.f(); } catch (e) { /* l'ouvreur dit lui-même ce qui manque */ }
       });
       pop.appendChild(it);
