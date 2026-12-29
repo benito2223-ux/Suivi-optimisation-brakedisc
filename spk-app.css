@@ -5339,3 +5339,216 @@ html[data-mode="atelier"] .sc-actions {
     font-size: 11.5px;
   }
 }
+
+/* ============================================================================
+   v4.187.0 — LOT MOBILE PRO (M1 → M6)
+   ============================================================================ */
+
+/* M1 — Switch de libellé desktop/mobile (« Vue d'ensemble » vs « Usine ») */
+.spk-lbl-mob { display: none; }
+
+/* M4 — En-tête de recherche avec bouton Fermer tactile */
+.search-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.search-head #searchInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.search-close-btn {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  border-radius: 6px;
+}
+@media (pointer: coarse) {
+  .search-kb-hint { display: none; }
+}
+
+@media screen and (max-width: 900px) {
+  /* M1 — Barre basse 5 onglets parfaitement égaux (20% chacun), sans bordure gauche ni trou à droite */
+  .spk-lbl-desk { display: none; }
+  .spk-lbl-mob { display: inline; }
+  .spk-rail {
+    padding: 0 0 env(safe-area-inset-bottom) !important;
+  }
+  .spk-rail-foot {
+    display: none !important;
+  }
+  .spk-rail .toolbar-ecrans {
+    display: flex !important;
+    width: 100% !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  .spk-rail .toolbar-ecrans > :not(button),
+  .spk-rail .toolbar-ecrans #matisBtn,
+  .spk-rail .toolbar-ecrans #carteBtn,
+  .spk-rail .toolbar-ecrans #dashboardBtn,
+  .spk-rail .toolbar-ecrans .spk-nav-sep {
+    display: none !important;
+  }
+  .spk-rail .toolbar-ecrans > button {
+    flex: 1 1 20% !important;
+    min-width: 0 !important;
+    min-height: 58px !important;
+    padding: 6px 2px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    justify-content: center !important;
+  }
+  .spk-rail .toolbar-ecrans > button.is-active,
+  body:not(.spk-workspace-open) .spk-rail .toolbar-ecrans #spkTravailBtn {
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+    border: 0 !important;
+    box-shadow: inset 0 3px 0 #ffffff !important;
+  }
+
+  /* M5 — Bouton ← Retour : ne chevauche plus les titres en haut à droite sur mobile */
+  #spkWorkspaceClose {
+    top: auto !important;
+    right: 12px !important;
+    bottom: calc(var(--spk-nav-h, 64px) + 12px) !important;
+    min-height: 42px;
+    padding: 0 14px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.24);
+  }
+  #hierarchiePanel .hi-head {
+    padding-right: 0 !important;
+  }
+  #hierarchiePanel .hi-date-wrap {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+    padding-bottom: 2px;
+  }
+  #hierarchiePanel .hi-date-wrap > * {
+    flex: 0 0 auto;
+  }
+
+  /* M4 — Modale recherche propre sur mobile */
+  .panel.panel-search:not([hidden]) {
+    top: 10px !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: none !important;
+    transform: none !important;
+    max-height: calc(100dvh - 24px) !important;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel.panel-search .search-results {
+    max-height: calc(100dvh - 110px) !important;
+    overflow-y: auto;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  /* M2 — Header tactile >= 44px et compact */
+  .hd {
+    padding: 10px 10px 8px !important;
+    gap: 6px !important;
+  }
+  .spk-hd-actions {
+    gap: 5px !important;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .spk-hd-actions button {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    padding: 0 8px !important;
+  }
+  .spk-hd-actions #addBtn {
+    flex: 1 1 auto !important;
+    max-width: none !important;
+    padding: 0 10px !important;
+    font-size: 13px !important;
+    white-space: nowrap;
+  }
+
+  /* M3 — Fil d'Ariane compact : Ligne › Réf (tronquée) › OP visibles ensemble */
+  #spkCtx {
+    padding: 6px 10px !important;
+    gap: 4px !important;
+  }
+  #spkCtx .fil-seg {
+    max-width: 138px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-height: 36px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+  }
+
+  /* M2 — Ruban horizontal compact pour les autres scénarios + retrait de la carte active redondante */
+  #tabsStrip > .tab-card.active {
+    display: none !important;
+  }
+  #tabsStrip .tabs-rest {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 8px !important;
+    padding: 2px 2px 6px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  #tabsStrip .tabs-rest .tab-card {
+    flex: 0 0 185px !important;
+    min-width: 185px !important;
+    padding: 8px 10px !important;
+    margin: 0 !important;
+  }
+  #tabsStrip .tabs-rest .tab-card .tc-name {
+    font-size: 13px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* M5 — Vue d'ensemble : 1 colonne pleine largeur, pas de boîte vide PHOTO À FOURNIR */
+  #accueilPanel .ca-grille,
+  #accueilPanel .al-grille,
+  #accueilPanel .ca-grid,
+  #accueilPanel .al-grid,
+  #accueilPanel .ve-grid {
+    grid-template-columns: 1fr !important;
+  }
+  #accueilPanel .al-photo {
+    display: none !important;
+  }
+
+  /* M6 — Synthèse : onglets segmentés 50/50 sur une ligne */
+  #syntheseWrap .cat-onglets {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+  }
+  #syntheseWrap .cat-onglets .cat-onglet {
+    width: 100% !important;
+    justify-content: center;
+    text-align: center;
+    padding: 10px 6px !important;
+    font-size: 12.5px !important;
+    min-height: 44px;
+  }
+}

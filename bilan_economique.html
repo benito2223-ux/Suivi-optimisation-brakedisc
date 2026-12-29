@@ -2795,9 +2795,12 @@ input[type="number"]{ -moz-appearance:textfield; appearance:textfield; }
   <!-- v4.14 : palette de recherche (Ctrl+K) — l'arbre grandit (lignes, OP, essais, projets),
      taper un nom doit suffire pour atterrir dessus. Navigation clavier : ↑↓ puis Entrée. -->
   <div class="panel panel-search" id="searchPanel" hidden>
-    <input type="text" id="searchInput" aria-label="Recherche transversale" placeholder="Rechercher un outil, une nuance, une condition de coupe, une observation…" autocomplete="off" spellcheck="false">
+    <div class="search-head">
+      <input type="text" id="searchInput" aria-label="Recherche transversale" placeholder="Rechercher un outil, une nuance, une condition…" autocomplete="off" spellcheck="false">
+      <button type="button" class="ghost search-close-btn" id="searchCloseBtn" aria-label="Fermer la recherche" title="Fermer">✕</button>
+    </div>
     <div class="search-results" id="searchResults"></div>
-    <p class="panel-hint" style="margin:8px 2px 0;">↑↓ pour naviguer · Entrée pour ouvrir · Échap pour fermer</p>
+    <p class="panel-hint search-kb-hint" style="margin:8px 2px 0;">↑↓ pour naviguer · Entrée pour ouvrir · Échap pour fermer</p>
   </div>
   <!-- v4.15 : comparaison de deux essais — conditions côte à côte et courbes superposées.
        Deux essais du même scénario : la superposition montre la répétabilité (protocole 5×).
@@ -19750,6 +19753,10 @@ Le fichier reste dans le dossier local, seul le lien est supprimé.` : ""), { ti
    A CHAQUE VERSION : ajouter une entree en tete, 3 a 5 points lisibles par quelqu'un qui
    n'a pas suivi le developpement. Le CHANGELOG est trop technique pour cet usage. */
 const NOUVEAUTES = [
+  { version:"4.187.0", date:"29/12/2026", points:[
+    "<b>Refonte ergonomique mobile (M1–M6).</b> Barre basse sur 5 onglets parfaitement égaux (sans bordure latérale ni trou à droite, libellé court « Usine »), cartes scénarios en ruban horizontal sur smartphone pour voir directement les chiffres clés et essais sans défiler, et boutons d'en-tête dimensionnés pour le tactile (≥ 44 px).",
+    "<b>Navigation tactile fluidifiée.</b> Bouton « ✕ Fermer » ajouté dans la recherche mobile, bouton « ← Retour » repositionné sans recouvrir les titres, tuiles « Vue d'ensemble » en pleine largeur sans cadre vide « photo à fournir », onglets Synthèse côte à côte (50 % / 50 %) et filtres Reprise alignés."
+  ]},
   { version:"4.186.0", date:"29/12/2026", points:[
     "<b>Mode présentation client renforcé &amp; sauvegardes complètes.</b> Les prix unitaires de plaquettes et le simulateur CPP sont strictement masqués en mode présentation client ; la sauvegarde automatique dans le dossier local inclut désormais l'ensemble du suivi (catalogue, nomenclatures, simulations, programmes CN), et les vignettes photos cloud se rechargent automatiquement à la connexion.",
     "<b>Navigation et ergonomie atelier repensées.</b> Le menu Outils est organisé en trois groupes sur deux colonnes (jamais rogné), la barre mobile tient sur 5 onglets lisibles, le Mode gants renforce réellement les cibles tactiles, la fiche Essai et la Boîte à Fernand sont clarifiées, et le microscope mobile réserve la moitié de l'écran à l'image.",
@@ -20871,7 +20878,7 @@ const NOUVEAUTES = [
   ]}
 ];
 
-const TOOL_VERSION = "4.186.0";
+const TOOL_VERSION = "4.187.0";
 /* v4.104 — le logo ne s'affiche plus dans l'outil (demande Benjamin) ; il reste
    embarqué ici uniquement pour brander les rapports A4 (template de rapport). */
 const LOGO_RAPPORT_SRC = "";   /* v4.138.1 : plus de logo de marque sur les rapports */

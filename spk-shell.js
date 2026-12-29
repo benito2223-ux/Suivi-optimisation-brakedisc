@@ -75,6 +75,25 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
       btn.setAttribute("title", label);
     }
   });
+  /* v4.187 (M1) — libellé court « Usine » sur mobile pour éviter le passage sur 2 lignes de « Vue d’ensemble » */
+  const accBtn = document.getElementById("accueilBtn");
+  if (accBtn) {
+    accBtn.childNodes.forEach((n) => {
+      if (n.nodeType === 3 && n.textContent.trim()) {
+        const wrap = document.createElement("span");
+        wrap.className = "spk-lbl-switch";
+        wrap.innerHTML = '<span class="spk-lbl-desk">' + n.textContent.trim() + '</span><span class="spk-lbl-mob">Usine</span>';
+        n.parentNode.replaceChild(wrap, n);
+      }
+    });
+  }
+  /* v4.187 (M4) — fermeture tactile de la modale de recherche */
+  const searchClose = document.getElementById("searchCloseBtn");
+  if (searchClose) {
+    searchClose.addEventListener("click", () => {
+      if (typeof window.fermerPanneaux === "function") window.fermerPanneaux();
+    });
+  }
 
   // --- Poignée de repli du rail (bureau et tablette uniquement) -----------
   const toggle = document.createElement("button");

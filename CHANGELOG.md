@@ -5,6 +5,13 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.187.0] — 2026-12-29 · Lot Mobile Pro (M1–M6)
+
+- **M1 — Barre de navigation mobile** : 5 onglets égaux (20 % chacun), suppression de l'espace fantôme à droite et de la bordure latérale héritée du desktop (`box-shadow: inset 0 3px 0 #fff`), libellé court « Usine » sur mobile.
+- **M2/M3 — Premier écran Scénarios & fil d'Ariane mobile** : header tactile `>= 44×44 px`, suppression de la carte active redondante sur mobile, autres scénarios en ruban horizontal compact (`.tabs-rest`) pour afficher les KPIs et essais au-dessus de la ligne de flottaison, et fil d'Ariane tronqué proprement pour garder Ligne + Réf + OP visibles ensemble.
+- **M4 — Modale Recherche tactile** : ajout d'un bouton `✕ Fermer` (`44×44 px`), masquage des indices clavier sur tactile, liste scrollable sans troncature.
+- **M5/M6 — Reprise, Vue d'ensemble & Synthèse** : repositionnement du bouton flottant `← Retour` hors des titres, filtres de période alignés sur une bande scrollable, tuiles Vue d'ensemble en 1 colonne pleine largeur sans boîte vide « photo à fournir », et onglets Synthèse en contrôle segmenté 50 % / 50 %.
+
 ## [4.186.0] — 2026-12-29 · Audit complet P0 / P1 / P2 (sécurité, ergonomie atelier & assainissement coque)
 
 ### P0 — Sécurité, intégrité des données & bugs critiques
