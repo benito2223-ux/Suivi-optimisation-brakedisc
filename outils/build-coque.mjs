@@ -226,6 +226,25 @@ if (html.includes(MARQUE_TESTS)) {
 }
 
 /* --------------------------------------------------------------------------
+   5 ter. (v4.186.0 — P0 confidentialité SPK) — Les points de production K_REF
+      et la formule interne kvfDe ne doivent jamais voyager en clair dans le
+      livrable public (`dist/bilan_economique.html`). Ils restent dans le
+      source versionné pour la suite de tests locale, et sont neutralisés au
+      build dans `dist/`.
+   -------------------------------------------------------------------------- */
+const RE_KREF = /const K_REF = \[174, 448\];[^\n]*/;
+const RE_KVF = /function kvfDe\(logement\)\{[\s\S]*?return \{ k \};\n\}/;
+if (RE_KREF.test(html) && RE_KVF.test(html)) {
+  html = html.replace(RE_KREF, 'const K_REF = [0, 0]; // neutralisé dans le livrable public (v4.186.0)');
+  html = html.replace(RE_KVF, 'function kvfDe(){ return { k: null }; } // formule interne retirée du livrable public (v4.186.0)');
+  remplacements.push('neutralisation K_REF / kvfDe dans le livré public');
+} else if (html.includes('formule interne retirée du livrable public')) {
+  dejaFaits.push('neutralisation K_REF / kvfDe dans le livré public');
+} else {
+  throw new Error('ancres K_REF / kvfDe introuvables pour la neutralisation publique');
+}
+
+/* --------------------------------------------------------------------------
    6. Le theme arrive apres tous les styles inline et avant le script metier :
       il doit pouvoir SURCHARGER le CSS du monolithe, pas l'inverse.
    -------------------------------------------------------------------------- */
@@ -274,6 +293,8 @@ if (crlf) html = html.replace(/\n/g, '\r\n');
       tests texte ne voient pas le rendu).
    -------------------------------------------------------------------------- */
 if (html.includes('runTests')) throw new Error('le fichier livre porte encore la suite intégrée — l étape 5 bis n a pas tourné');
+if (html.includes('const K_REF = [174, 448]')) throw new Error('le fichier livre expose encore K_REF en clair — l étape 5 ter n a pas tourné');
+if (html.includes('vf * Math.sin(kr')) throw new Error('le fichier livre expose encore la formule kvfDe en clair — l étape 5 ter n a pas tourné');
 {
   let i = 0;
   while (i < html.length) {

@@ -2930,6 +2930,167 @@ try {
     console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'P6 aucun base64 : export/import refusent un dataUrl, acceptent §pj§<sha> et plan vide, détection récursive' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
   })();
 
+  /* ── v4.185.0 — LES CINQ PORTES « PROGRAMME PAR SCÉNARIO » (P1–P5) ──────────
+     Chaque porte extrait les fonctions pures du FICHIER DE DÉPLOIEMENT et les
+     rejoue dans un contexte vm : l'agrégation et la résolution par date sont
+     réellement exécutées, pas seulement cherchées dans le source. */
+  (function pgScP1ResolutionParDate(){
+    const fs = require('fs'), vm = require('vm');
+    const echecs = [];
+    let html = '';
+    try { html = fs.readFileSync('bilan_economique.html', 'utf8'); } catch(e) { echecs.push('fichier de déploiement introuvable (cwd)'); }
+    if (html) {
+      const fn = (nom) => { const i = html.indexOf('function ' + nom + '('); if (i < 0) return null; const j = html.indexOf(String.fromCharCode(10) + '}', i); return j < 0 ? null : html.slice(i, j + 2); };
+      let code = '';
+      ['programmesDuScenario','pgNomCle','pgNomSansExt','pgTrouverParNom','pgVersionEnMachine','pgVersionEnMachineADate','pgPeriodesDe'].forEach(n => {
+        const f = fn(n); if (f) code += f + String.fromCharCode(10); else echecs.push('fonction introuvable dans le livré : ' + n);
+      });
+      if (!echecs.length) {
+        const ctx = vm.createContext({});
+        vm.runInContext(code + ' var pg1 = {id:"pg1", nom:"O2687.SPF", versions:[{id:"pv1", numero:1, enMachineDepuis:"2026-11-15", enMachineJusqua:"2026-11-27"},{id:"pv2", numero:2, enMachineDepuis:"2026-11-27"}]}; var op = {id:"op1", programmes:[pg1]}; var sc = {id:"sc1", emag1:false, essais:[{id:"e1", titre:"Base", date:"2026-11-20", programme:"O2687.SPF"},{id:"e2", titre:"Apres v2", date:"2026-11-30", programme:"O2687.SPF"}]};', ctx);
+        let t = null;
+        try {
+          const r1 = vm.runInContext('JSON.stringify((function(){ var it = programmesDuScenario(sc, op); return [it.length, it[0].prog === pg1, it[0].essais.length, (pgVersionEnMachineADate(it[0].prog, "2026-11-20")||{}).id, (pgVersionEnMachineADate(it[0].prog, "2026-11-30")||{}).id]; })())', ctx);
+          t = JSON.parse(r1);
+        } catch(e) { echecs.push('l\u2019agrégation lève une exception : ' + e.message); }
+        if (t) {
+          if (t[0] !== 1 || t[1] !== true || t[2] !== 2) echecs.push('agrégation fausse : ' + JSON.stringify(t));
+          if (t[3] !== "pv1" || t[4] !== "pv2") echecs.push('version par date fausse : ' + JSON.stringify(t));
+        }
+        if (html.indexOf('function programmesDuScenario(') === -1) echecs.push('programmesDuScenario a quitté le livré');
+      }
+    }
+    if (echecs.length) r.echecs += echecs.length;
+    console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'P1 programme par scénario : agrégation des essais + version « en machine » résolue à la date de chaque essai' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
+  })();
+
+  (function pgScP2InconnuEtVide(){
+    const fs = require('fs'), vm = require('vm');
+    const echecs = [];
+    let html = '';
+    try { html = fs.readFileSync('bilan_economique.html', 'utf8'); } catch(e) { echecs.push('fichier de déploiement introuvable (cwd)'); }
+    if (html) {
+      const fn = (nom) => { const i = html.indexOf('function ' + nom + '('); if (i < 0) return null; const j = html.indexOf(String.fromCharCode(10) + '}', i); return j < 0 ? null : html.slice(i, j + 2); };
+      let code = '';
+      ['programmesDuScenario','pgNomCle','pgNomSansExt','pgTrouverParNom'].forEach(n => {
+        const f = fn(n); if (f) code += f + String.fromCharCode(10); else echecs.push('fonction introuvable dans le livré : ' + n);
+      });
+      if (!echecs.length) {
+        const ctx = vm.createContext({});
+        vm.runInContext(code + ' var op = {id:"op1", programmes:[{id:"pg1", nom:"O2687.SPF", versions:[]}]};', ctx);
+        let ti = null;
+        try {
+          const inconnu = vm.runInContext('JSON.stringify(programmesDuScenario({id:"s", emag1:false, essais:[{id:"e", titre:"X", date:"2026-12-01", programme:"AUTRE_999"}]}, op))', ctx);
+          ti = JSON.parse(inconnu);
+        } catch(e) { echecs.push('le cas inconnu lève une exception : ' + e.message); }
+        if (ti) {
+          if (ti.length !== 1 || ti[0].prog !== null || ti[0].nom !== "AUTRE_999") echecs.push('un nom libre hors datalist casse lagrégation : ' + JSON.stringify(ti));
+        }
+        const vide = vm.runInContext('JSON.stringify(programmesDuScenario({id:"s2", emag1:false, essais:[{id:"e0", titre:"Vide", date:"2026-12-01", programme:""}]}, op))', ctx);
+        if (vide !== "[]") echecs.push('un scénario sans programme cité ne donne pas un tableau vide : ' + vide);
+        const scNull = vm.runInContext('JSON.stringify(programmesDuScenario(null, null))', ctx);
+        if (scNull !== "[]") echecs.push('scénario null casse : ' + scNull);
+      }
+    }
+    if (echecs.length) r.echecs += echecs.length;
+    console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'P2 programme par scénario : nom inconnu conservé sans crash, scénario vide = tableau vide' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
+  })();
+
+  (function pgScP3BlocDansLaFiche(){
+    const fs = require('fs'), vm = require('vm');
+    const echecs = [];
+    let html = '';
+    try { html = fs.readFileSync('bilan_economique.html', 'utf8'); } catch(e) { echecs.push('fichier de déploiement introuvable (cwd)'); }
+    if (html) {
+      if (html.indexOf('pg-sc-progs-titre') === -1) echecs.push('le titre du bloc a quitté le livré');
+      if (html.indexOf('Aucun programme référencé par les essais de ce scénario') === -1) echecs.push('le message vide d\u2019une ligne a quitté le livré');
+      if (html.indexOf('${scProgsHtml}') === -1) echecs.push('le bloc n\u2019est plus inséré dans la section Essais');
+      if (html.indexOf('attachProgrammesHandlers(root, getActiveOp())') === -1) echecs.push('les boutons du bloc ne sont plus câblés au lecteur (attachProgrammesHandlers)');
+      if (html.indexOf('data-pg-ouvrir="1"') === -1 || html.indexOf('data-pv-id="${ver.id}"') === -1) echecs.push('le lien vers la version résolue n\u2019est plus rendu');
+    }
+    if (echecs.length) r.echecs += echecs.length;
+    console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'P3 programme par scénario : bloc inséré dans la fiche scénario, boutons câblés au lecteur intégré' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
+  })();
+
+  (function pgScP4CotesEmag1(){
+    const fs = require('fs'), vm = require('vm');
+    const echecs = [];
+    let html = '';
+    try { html = fs.readFileSync('bilan_economique.html', 'utf8'); } catch(e) { echecs.push('fichier de déploiement introuvable (cwd)'); }
+    if (html) {
+      const fn = (nom) => { const i = html.indexOf('function ' + nom + '('); if (i < 0) return null; const j = html.indexOf(String.fromCharCode(10) + '}', i); return j < 0 ? null : html.slice(i, j + 2); };
+      let code = '';
+      ['programmesDuScenario','pgNomCle','pgNomSansExt','pgTrouverParNom'].forEach(n => {
+        const f = fn(n); if (f) code += f + String.fromCharCode(10); else echecs.push('fonction introuvable dans le livré : ' + n);
+      });
+      if (!echecs.length) {
+        const ctx = vm.createContext({});
+        vm.runInContext(code + ' var pg1 = {id:"pg1", nom:"O2687.SPF", versions:[]}; var op = {id:"op1", programmes:[pg1]};', ctx);
+        let t4 = null;
+        try {
+          const r4 = vm.runInContext('JSON.stringify((function(){ var s1 = {id:"a", emag1:true, essais:[{id:"e6", titre:"G", date:"2026-12-01", programmeGauche:"O2687", programmeDroit:"AUTRE_999"}]}; var p1 = programmesDuScenario(s1, op); var s2 = {id:"b", emag1:true, essais:[{id:"e7", titre:"GD", date:"2026-12-01", programmeGauche:"o2687.spf", programmeDroit:"O2687.SPF"}]}; var p2 = programmesDuScenario(s2, op); return [p1.length, p1[0].prog === pg1, p1[0].essais[0].cote, p1[1].prog, p2.length, p2[0].essais.length]; })())', ctx);
+          t4 = JSON.parse(r4);
+        } catch(e) { echecs.push('le cas EMAG 1 lève une exception : ' + e.message); }
+        if (t4) {
+          if (t4[0] !== 2 || t4[1] !== true || t4[2] !== "Gauche" || t4[3] !== null) echecs.push('Gauche résolu / Droit inconnu cassé : ' + JSON.stringify(t4));
+          if (t4[4] !== 1 || t4[5] !== 2) echecs.push('le même programme des deux côtés doit donner une entrée à deux citations : ' + JSON.stringify(t4));
+        }
+      }
+    }
+    if (echecs.length) r.echecs += echecs.length;
+    console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'P4 programme par scénario EMAG 1 : Gauche/Droit distincts, même programme des deux côtés = une entrée' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
+  })();
+
+  (function pgScP5PureSansEcriture(){
+    const fs = require('fs'), vm = require('vm');
+    const echecs = [];
+    let html = '';
+    try { html = fs.readFileSync('bilan_economique.html', 'utf8'); } catch(e) { echecs.push('fichier de déploiement introuvable (cwd)'); }
+    if (html) {
+      const fn = (nom) => { const i = html.indexOf('function ' + nom + '('); if (i < 0) return null; const j = html.indexOf(String.fromCharCode(10) + '}', i); return j < 0 ? null : html.slice(i, j + 2); };
+      let code = '';
+      ['programmesDuScenario','pgNomCle','pgNomSansExt','pgTrouverParNom'].forEach(n => {
+        const f = fn(n); if (f) code += f + String.fromCharCode(10); else echecs.push('fonction introuvable dans le livré : ' + n);
+      });
+      if (!echecs.length) {
+        const ctx = vm.createContext({});
+        vm.runInContext(code + ' var pg1 = {id:"pg1", nom:"O2687.SPF", versions:[]}; var op = {id:"op1", programmes:[pg1]}; var sc = {id:"s", emag1:true, essais:[{id:"e1", titre:"G", date:"2026-12-01", programmeGauche:"O2687.SPF", programmeDroit:"O2687.SPF"}]};', ctx);
+        const avant = vm.runInContext('JSON.stringify([sc, op])', ctx);
+        try { vm.runInContext('programmesDuScenario(sc, op)', ctx); } catch(e) { echecs.push('l\u2019agrégation lève une exception : ' + e.message); }
+        const apres = vm.runInContext('JSON.stringify([sc, op])', ctx);
+        if (apres !== avant) echecs.push('l\u2019agrégation mute ses entrées (elle doit rester pure)');
+      }
+    }
+    if (echecs.length) r.echecs += echecs.length;
+    console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'P5 programme par scénario : agrégation pure — sc et op non mutés, aucune saisie nouvelle' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
+  })();
+
+  /* ── v4.186.0 — Portes P0 / P1 / P2 : audit qualité, sécurité & ergonomie ── */
+  (function audit4186P0P1P2(){
+    const fs = require('fs'), path = require('path');
+    const echecs = [];
+    const REPO = __REPO__;
+    const lire = function(f){ try { return fs.readFileSync(path.join(REPO, f), 'utf8'); } catch (e) { return ''; } };
+    const html = lire('bilan_economique.html'), shell = lire('spk-shell.js'), css = lire('spk-app.css'), sw = lire('service-worker.js'), distHtml = lire('dist/bilan_economique.html'), micro = lire('microscope/index.html');
+    if (html.indexOf('await construirePayloadExport()') === -1) echecs.push('writeBackupToFolder ne passe pas par construirePayloadExport');
+    if ((html.match(/function charniereReelleParLogement\(/g) || []).length !== 1) echecs.push('doublon charniereReelleParLogement non nettoyé');
+    if (html.indexOf('confirm("Supprimer cette simulation') !== -1) echecs.push('confirm() natif encore présent dans Simulateur CPP');
+    if (html.indexOf('classList.remove("photo-missing")') === -1) echecs.push('loadPhotoThumbnails ne retire pas photo-missing');
+    if (html.indexOf('data-syn-tab="prospective" data-commercial="1"') === -1) echecs.push('onglet Prospective CPP non protégé en mode client');
+    if (html.indexOf('class="spk-prix-wrap"') === -1) echecs.push('prix unitaire Composition non protégé en mode client');
+    if (shell.indexOf('<div class="spk-rail-foot">') === -1) echecs.push('balise .spk-rail-foot manquante dans spk-shell.js');
+    if (shell.indexOf('GROUPES_OUTILS') === -1) echecs.push('menu Outils non structuré en groupes');
+    if (shell.indexOf('majDetailCoque') === -1) echecs.push('observateurs #scenarioDetail non consolidés');
+    if (css.indexOf('.spk-outils-grid') === -1) echecs.push('CSS grille 2 colonnes Outils absent');
+    if (sw.indexOf('checkup.html') === -1) echecs.push('checkup.html absent du service worker');
+    if (micro.indexOf('url(fonts/OpenSans') !== -1) echecs.push('microscope référence encore des polices 404');
+    if (distHtml && (distHtml.indexOf('const K_REF = [174, 448]') !== -1 || distHtml.indexOf('vf * Math.sin(kr') !== -1)) {
+      echecs.push('le livrable public dist expose encore K_REF ou la formule kvfDe');
+    }
+    if (echecs.length) r.echecs += echecs.length;
+    console.log((echecs.length ? '  ECHEC ' : '  ok  ') + 'audit 4.186.0 (P0/P1/P2) : mode client, backup complet, photos cloud, SW checkup, Outils 2 col, mobile 5 onglets, secret K hors dist' + (echecs.length ? ' — ' + echecs.join(' ; ') : ''));
+  })();
+
   if (typeof (__DIAG__) !== 'undefined') (__DIAG__)(A);
 
   /* v4.80 — LE VERDICT FINAL TIENT COMPTE DES GARDE-FOUS.

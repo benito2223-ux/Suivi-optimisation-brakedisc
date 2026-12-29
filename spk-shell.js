@@ -30,12 +30,13 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
   rail.innerHTML = [
     '<div class="spk-rail-head">',
     '  <div class="spk-rail-mark">Suivi<span>d\'optimisation</span></div>',
-    '  <div class="spk-rail-title">Suivi d’optimisation</div>',
     '</div>',
     '<div class="spk-rail-label">Parcours</div>',
     '<div class="spk-rail-nav" id="spkRailNav"></div>',
     /* v4.125 — le bouton Importer du pied de rail est retiré : l'import vit
-       dans le menu Transmettre (groupe « L'archive »), comme l'export. */
+       dans le menu Transmettre (groupe « L'archive »), comme l'export.
+       v4.186 — balise ouvrante .spk-rail-foot restaurée (supprime le </div> orphelin). */
+    '<div class="spk-rail-foot">',
     '  <span class="spk-rail-live"><i></i>Données locales</span>',
     '  <span class="spk-rail-version"></span>',
     '</div>'
@@ -146,11 +147,18 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
     const plusWrap = plus && plus.closest ? plus.closest(".toolbar-more-wrap") : null;
     if (plusWrap) bar.appendChild(plusWrap);
     /* v4.134 — « Atelier » désignait trois choses (le mode tactile, la carte des
-       machines, « Voir l'atelier ») : le mode tactile se dit « mode gants ». */
+       machines, « Voir l'atelier ») : le mode tactile se dit « mode gants ».
+       v4.186 — icône tactile explicite (remplace la flèche vers le haut) + libellé visible. */
     const modeB = document.getElementById("modeBtn");
     if (modeB) {
       modeB.setAttribute("title", "Mode gants : grandes cibles tactiles, gros chiffres — pour l'écran de la machine");
       modeB.setAttribute("aria-label", "Mode gants");
+      const svgM = modeB.querySelector("svg.icon");
+      if (svgM) {
+        svgM.innerHTML = '<path d="M6.5 10V5.2a1.1 1.1 0 1 1 2.2 0V8.5m0-4.2a1.1 1.1 0 1 1 2.2 0V8.5m0-3.3a1.1 1.1 0 1 1 2.2 0V9m0-2.2a1.1 1.1 0 1 1 2.2 0v4.1c0 2.6-1.8 4.6-4.4 4.6H9.6c-1.7 0-3-.8-3.8-2.2l-1.9-3a1.1 1.1 0 0 1 1.8-1.2l.8.9Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>';
+      }
+      const lblM = modeB.querySelector("#modeLabel");
+      if (lblM) lblM.textContent = "Gants";
     }
     ["modeBtn", "lockBtn"].forEach((id) => {
       const b = document.getElementById(id);
@@ -412,16 +420,26 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
     if (e.target && e.target.closest && e.target.closest("#heroCta")) ongletFiche = "essais";
   }, true);
 
-  (function () {
-    const detail = document.getElementById("scenarioDetail");
-    const strip = document.getElementById("tabsStrip");
-    if (window.MutationObserver) {
-      if (detail) new MutationObserver(equiperFiche).observe(detail, { childList: true });
-      if (strip) new MutationObserver(equiperReponse).observe(strip, { childList: true });
-    }
+  /* P2 v4.186 — hub unique d'observateurs sur #scenarioDetail et #tabsStrip
+     (remplace 5 MutationObservers redondants par 2 observateurs coalescés en rAF). */
+  let _rafDetail = 0, _rafStrip = 0;
+  function majDetailCoque() {
     equiperFiche();
+    epurerFiche();
+    marquerPrix();
+  }
+  function majStripCoque() {
     equiperReponse();
-  })();
+    marquerPcb();
+  }
+  function planifierDetail() {
+    if (_rafDetail) return;
+    _rafDetail = requestAnimationFrame(() => { _rafDetail = 0; majDetailCoque(); });
+  }
+  function planifierStrip() {
+    if (_rafStrip) return;
+    _rafStrip = requestAnimationFrame(() => { _rafStrip = 0; majStripCoque(); });
+  }
 
   /* ══ v4.135 — L'ESSENTIEL PAR DÉFAUT, LE RESTE À UN CLIC ══════════════════════════
      Mesuré le 01/11 : 253 mots et 22 commandes sur le premier écran, 64 commandes
@@ -460,31 +478,48 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
     if (ctx) ctx.appendChild(b); else bar.appendChild(b);
   })();
 
-  /* Le menu « Outils » du rail : ce qui était éparpillé (9 boutons au pied de la Vue
-     d'ensemble, « Livraisons » et « Carte atelier » dans la fiche, la campagne et le
-     tableau dans •••) au même endroit. Chaque entrée appelle l'ouvreur EXISTANT, après
-     avoir refermé l'écran en cours (les écrans restent exclusifs). */
+  /* Le menu « Outils » du rail : v4.186 regroupé en 3 catégories sur 2 colonnes
+     scrollables (jamais rogné sur 900 px / 768 px). */
   (function () {
-    const OUTILS = [
-      { lib: "Chantiers", sous: "projets transversaux, postes et essais rattachés", f: () => window.ouvrirHierarchie && window.ouvrirHierarchie("chantiers") },
-      { lib: "Postes (accès direct)", sous: "conditions de coupe, essais et programmes CN par OP", f: () => window.ouvrirHierarchie && window.ouvrirHierarchie("postes") },
-      { lib: "Économie de la ligne", sous: "ce que le coût par disque bon attend : arrêts, goulot, rebut", f: () => window.ouvrirEconomie && window.ouvrirEconomie() },
-      { lib: "Carte atelier", sous: "chaque machine, son état, sa fiche", f: () => window.ouvrirCarte && window.ouvrirCarte() },
-      { lib: "Livraisons", sous: "figer les gains du jour dans un document daté", f: () => {
-          if (window.ouvrirCarte) window.ouvrirCarte();
-          setTimeout(() => { const bl = document.querySelector("#cartePanel .lv-bloc"); if (bl) bl.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
-        } },
-      { lib: "La campagne", sous: "essais, validations, passages en série — sur une timeline", f: () => { const x = document.getElementById("campagneBtn"); if (x) x.click(); } },
-      { lib: "Tableau de bord", sous: "les chiffres de toutes les lignes", f: () => { const x = document.getElementById("dashboardBtn"); if (x) x.click(); } },
-      { lib: "Vue CPP", sous: "le coût pièce obtenu vs la référence, OP par OP", f: () => window.ouvrirVueCpp && window.ouvrirVueCpp() },
-      { lib: "Catalogue", sous: "un MABEC = un prix ; import / export CSV", f: () => window.ouvrirCatalogue && window.ouvrirCatalogue() },
-      { lib: "Volumes disques", sous: "fichier central, deux années ; import / export CSV", f: () => window.ouvrirVolumes && window.ouvrirVolumes() },
-      { lib: "Checkup", sous: "les charnières relevées à l'atelier ; filtres, export Excel", f: () => window.ouvrirCheckup && window.ouvrirCheckup() },
-      { lib: "Microscope", sous: "contrôler l'usure d'une plaquette : mesures VB, annotations, export", f: () => window.ouvrirMicroscope && window.ouvrirMicroscope() },
-      { lib: "Parcours outils", sous: "Visualiser les passes EMAG · nouvel onglet avec code d’accès", externe: true,
-        f: () => window.open("https://parcours-tournage-matis.surge.sh/", "_blank", "noopener,noreferrer") },
-      { lib: "Plan de conversion", sous: "article par article, la cible et le gain", f: () => window.ouvrirPlan && window.ouvrirPlan() },
-      { lib: "Dossier de visite", sous: "ce qui s'est passé depuis la dernière visite", f: () => window.ouvrirVisite && window.ouvrirVisite() }
+    const GROUPES_OUTILS = [
+      {
+        titre: "Atelier & Mesures",
+        items: [
+          { lib: "Chantiers", sous: "projets transversaux, postes et essais rattachés", f: () => window.ouvrirHierarchie && window.ouvrirHierarchie("chantiers") },
+          { lib: "Postes (accès direct)", sous: "conditions de coupe, essais et programmes CN par OP", f: () => window.ouvrirHierarchie && window.ouvrirHierarchie("postes") },
+          { lib: "Carte atelier", sous: "chaque machine, son état, sa fiche", f: () => window.ouvrirCarte && window.ouvrirCarte() },
+          { lib: "Checkup", sous: "charnières relevées à l'atelier ; filtres, export Excel", f: () => window.ouvrirCheckup && window.ouvrirCheckup() },
+          { lib: "Microscope", sous: "contrôler l'usure d'une plaquette : mesures VB, annotations", f: () => window.ouvrirMicroscope && window.ouvrirMicroscope() },
+          { lib: "Parcours outils", sous: "visualiser les passes EMAG · nouvel onglet", externe: true,
+            f: () => window.open("https://parcours-tournage-matis.surge.sh/", "_blank", "noopener,noreferrer") },
+          { lib: "Catalogue & Boîte à Fernand", sous: "MABEC, prix, nomenclatures outil ↔ pièces détachées", commercial: true, f: () => window.ouvrirCatalogue && window.ouvrirCatalogue() }
+        ]
+      },
+      {
+        titre: "Pilotage & Économie",
+        items: [
+          { lib: "Économie de la ligne", sous: "arrêts, goulot, rebut, coût par disque bon", f: () => window.ouvrirEconomie && window.ouvrirEconomie() },
+          { lib: "Vue CPP", sous: "coût pièce obtenu vs référence, OP par OP", f: () => window.ouvrirVueCpp && window.ouvrirVueCpp() },
+          { lib: "Tableau de bord", sous: "les chiffres de toutes les lignes", f: () => { const x = document.getElementById("dashboardBtn"); if (x) x.click(); } },
+          { lib: "La campagne", sous: "essais, validations, passages en série sur timeline", f: () => { const x = document.getElementById("campagneBtn"); if (x) x.click(); } },
+          { lib: "Réel vs budget", sous: "classeur de consommations atelier vs budget", f: () => { const x = document.getElementById("matisBtn"); if (x) x.click(); } },
+          { lib: "Volumes disques", sous: "fichier central, deux années ; import / export CSV", f: () => window.ouvrirVolumes && window.ouvrirVolumes() },
+          { lib: "Plan de conversion", sous: "article par article, la cible et le gain", commercial: true, f: () => window.ouvrirPlan && window.ouvrirPlan() }
+        ]
+      },
+      {
+        titre: "Client & Livrables",
+        items: [
+          { lib: "Bilan client (PDF)", sous: "une page par ligne : avant/après, preuves, gain figé", f: () => window.imprimerBilanClient && window.imprimerBilanClient() },
+          { lib: "Livraisons", sous: "figer les gains du jour dans un document daté", f: () => {
+              if (window.ouvrirCarte) window.ouvrirCarte();
+              setTimeout(() => { const bl = document.querySelector("#cartePanel .lv-bloc"); if (bl) bl.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+            } },
+          { lib: "Dossier de visite", sous: "ce qui s'est passé depuis la dernière visite", commercial: true, f: () => window.ouvrirVisite && window.ouvrirVisite() },
+          { id: "spkClientBtn", lib: "Mode présentation client", sous: "lecture seule, aucun prix unitaire ni outil commercial",
+            f: () => poserClient(!document.body.classList.contains("spk-client")) }
+        ]
+      }
     ];
     const btn = document.createElement("button");
     btn.type = "button";
@@ -501,20 +536,32 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
     pop.id = "spkOutils";
     pop.hidden = true;
     pop.setAttribute("role", "menu");
-    pop.innerHTML = '<div class="spk-outils-t">Outils</div>';
-    OUTILS.forEach((o) => {
-      const it = document.createElement("button");
-      it.type = "button";
-      it.setAttribute("role", "menuitem");
-      it.innerHTML = "<b></b><span></span>";
-      it.querySelector("b").textContent = o.lib;
-      it.querySelector("span").textContent = o.sous;
-      it.addEventListener("click", () => {
-        fermerOutils();
-        if (!o.externe && typeof window.fermerPanneaux === "function") window.fermerPanneaux();
-        try { o.f(); } catch (e) { /* l'ouvreur dit lui-même ce qui manque */ }
+    pop.innerHTML = '<div class="spk-outils-t">Outils</div><div class="spk-outils-grid"></div>';
+    const grid = pop.querySelector(".spk-outils-grid");
+    GROUPES_OUTILS.forEach((gr) => {
+      const sec = document.createElement("div");
+      sec.className = "spk-outils-grp";
+      const h = document.createElement("div");
+      h.className = "spk-outils-ghead";
+      h.textContent = gr.titre;
+      sec.appendChild(h);
+      gr.items.forEach((o) => {
+        const it = document.createElement("button");
+        it.type = "button";
+        it.setAttribute("role", "menuitem");
+        if (o.id) it.id = o.id;
+        if (o.commercial) it.setAttribute("data-commercial", "1");
+        it.innerHTML = "<b></b><span></span>";
+        it.querySelector("b").textContent = o.lib;
+        it.querySelector("span").textContent = o.sous;
+        it.addEventListener("click", () => {
+          fermerOutils();
+          if (!o.externe && o.id !== "spkClientBtn" && typeof window.fermerPanneaux === "function") window.fermerPanneaux();
+          try { o.f(); } catch (e) { /* l'ouvreur dit lui-même ce qui manque */ }
+        });
+        sec.appendChild(it);
       });
-      pop.appendChild(it);
+      grid.appendChild(sec);
     });
     document.body.appendChild(pop);
     function fermerOutils() { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); }
@@ -526,7 +573,8 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
       if (ouvrir && window.matchMedia("(min-width:901px)").matches) {
         const r = btn.getBoundingClientRect();
         pop.style.left = (r.right + 8) + "px";
-        pop.style.top = Math.max(8, Math.min(r.top, window.innerHeight - pop.offsetHeight - 8)) + "px";
+        const hPop = Math.min(pop.scrollHeight || 520, window.innerHeight - 24);
+        pop.style.top = Math.max(12, Math.min(r.top - 120, window.innerHeight - hPop - 12)) + "px";
       } else { pop.style.left = ""; pop.style.top = ""; }
     }, true);
     document.addEventListener("click", (e) => { if (!pop.hidden && !pop.contains(e.target) && e.target !== btn) fermerOutils(); });
@@ -560,7 +608,6 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
         if (pill) corps.appendChild(pill);
         const navSc = head.querySelector(".spk-sc-nav");
         head.insertBefore(m, navSc || null);
-        document.addEventListener("click", (e) => { if (m.open && !m.contains(e.target)) m.open = false; });
       }
     }
     const second = sc.querySelector(":scope > .scenario-foot > .foot-second");
@@ -622,16 +669,23 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
     const hero = document.querySelector("#tabsStrip .hero");
     if (hero) hero.classList.toggle("pcb-multi", document.querySelectorAll("#tabsStrip .pcb-op").length > 1);
   }
+  /* v4.186 — écouteur délégué unique pour fermer .spk-plus-menu (zéro fuite mémoire au changement de scénario). */
+  document.addEventListener("click", (e) => {
+    document.querySelectorAll(".spk-plus-menu[open]").forEach((m) => {
+      if (!m.contains(e.target)) m.open = false;
+    });
+  });
+
   (function () {
     const detail = document.getElementById("scenarioDetail");
     const strip = document.getElementById("tabsStrip");
     const acc = document.getElementById("accueilPanel");
     if (window.MutationObserver) {
-      if (detail) new MutationObserver(epurerFiche).observe(detail, { childList: true });
-      if (strip) new MutationObserver(marquerPcb).observe(strip, { childList: true });
+      if (detail) new MutationObserver(planifierDetail).observe(detail, { childList: true });
+      if (strip) new MutationObserver(planifierStrip).observe(strip, { childList: true });
       if (acc) new MutationObserver(epurerAccueil).observe(acc, { childList: true });
     }
-    epurerFiche(); marquerPcb(); epurerAccueil();
+    majDetailCoque(); majStripCoque(); epurerAccueil();
   })();
 
   /* ══ v4.136 — VENDRE : présentation client, bilan PDF ══════════════════
@@ -645,6 +699,11 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
     document.querySelectorAll("#scenarioDetail .ap-l, #scenarioDetail .fs-l").forEach((l) => {
       const t = l.textContent.trim().toLowerCase();
       if (t === "plaquette" || t.indexOf("€ / arête") === 0) l.parentElement.classList.add("spk-prix");
+    });
+    /* v4.186 — filet de sécurité complémentaire sur tous les inputs de prix unitaire */
+    document.querySelectorAll('#scenarioDetail [data-field="prix"]').forEach((inp) => {
+      const bloc = inp.closest(".spk-prix-wrap, .oc-champ, td");
+      if (bloc) bloc.classList.add("spk-prix");
     });
   }
   function poserClient(on, depuisSession) {
@@ -660,6 +719,13 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
       try { sessionStorage.removeItem(CLE_CLIENT); } catch (e) { /* rien */ }
       if (etat && !etat.verrouAvant && typeof lectureSeule !== "undefined" && lectureSeule && typeof window.toggleLock === "function") window.toggleLock();
     }
+    /* v4.186 — si la Synthèse était ouverte sur Prospective CPP, bascule immédiate sur le comparatif */
+    if (on && typeof window.renderSynthese === "function") {
+      try {
+        const syn = document.getElementById("syntheseWrap");
+        if (syn && !syn.hidden) window.renderSynthese();
+      } catch (e) { /* rien */ }
+    }
     puce.hidden = !on;
     marquerPrix();
   }
@@ -673,42 +739,14 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
   puce.querySelector(".spk-client-pdf").addEventListener("click", () => { if (typeof window.imprimerBilanClient === "function") window.imprimerBilanClient(); });
   puce.querySelector(".spk-client-quitter").addEventListener("click", () => poserClient(false));
 
-  /* les nouvelles entrées du menu Outils : en tête, le bilan ; en pied, la bascule de présentation.
-     Les entrées commerciales portent data-commercial. (v4.142 : l'écran « Pipeline » est retiré — l'outil
-     suit des essais, il ne tient pas un carnet de commandes.) */
+  /* v4.186 — libellé dynamique du bouton Mode présentation client (déjà placé dans le groupe Client & Livrables) */
   (function () {
-    const pop = document.getElementById("spkOutils");
-    if (!pop) return;
-    const titre = pop.querySelector(".spk-outils-t");
-    const fermer = () => { pop.hidden = true; const b = document.getElementById("spkOutilsBtn"); if (b) b.setAttribute("aria-expanded", "false"); };
-    const entree = (lib, sous, f, commercial) => {
-      const it = document.createElement("button");
-      it.type = "button";
-      it.setAttribute("role", "menuitem");
-      it.innerHTML = "<b></b><span></span>";
-      it.querySelector("b").textContent = lib;
-      it.querySelector("span").textContent = sous;
-      if (commercial) it.setAttribute("data-commercial", "1");
-      it.addEventListener("click", () => { fermer(); f(); });
-      return it;
-    };
-    const bilanIt = entree("Bilan client (PDF)", "une page par ligne : avant/après, preuves, gain figé", () => {
-      if (typeof window.imprimerBilanClient === "function") window.imprimerBilanClient();
-    }, false);
-    titre.after(bilanIt);
-    [...pop.querySelectorAll("button")].forEach((b) => {
-      const lib = (b.querySelector("b") || {}).textContent || "";
-      if (/^(Plan de conversion|Catalogue|Dossier de visite)$/.test(lib)) b.setAttribute("data-commercial", "1");
-    });
-    const sep = document.createElement("div");
-    sep.className = "spk-outils-sep";
-    pop.appendChild(sep);
-    const clientIt = entree("Mode présentation client", "lecture seule, rien de commercial à l'écran", () => poserClient(!document.body.classList.contains("spk-client")), false);
-    clientIt.id = "spkClientBtn";
-    pop.appendChild(clientIt);
+    const clientIt = document.getElementById("spkClientBtn");
+    if (!clientIt) return;
     new MutationObserver(() => {
       const on = document.body.classList.contains("spk-client");
-      clientIt.querySelector("b").textContent = on ? "Quitter la présentation client" : "Mode présentation client";
+      const b = clientIt.querySelector("b");
+      if (b) b.textContent = on ? "Quitter la présentation client" : "Mode présentation client";
     }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   })();
   /* le bilan aussi dans Transmettre */
@@ -723,10 +761,8 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
     const premier = menu.querySelector("button");
     if (premier) premier.parentNode.insertBefore(b, premier); else menu.appendChild(b);
   })();
-  /* après chaque rendu de la fiche : les prix se re-marquent */
+  /* restauration de session Mode client (marquerPrix est déjà géré par le hub detail) */
   (function () {
-    const detail = document.getElementById("scenarioDetail");
-    if (detail && window.MutationObserver) new MutationObserver(marquerPrix).observe(detail, { childList: true });
     let etat = null;
     try { etat = JSON.parse(sessionStorage.getItem(CLE_CLIENT) || "null"); } catch (e) { /* rien */ }
     if (etat) poserClient(true, true);
@@ -739,17 +775,13 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
     cartePanel: "accueilBtn",
     matisPanel: "matisBtn",
     matisDetailPanel: "matisBtn",
-    /* v4.100.4 — la Synthèse est un écran du rail à part entière (elle
-       n'emprunte pas ouvrirPanneau : c'est le bloc en flux de l'app d'avant
-       la coque). Sans cette entrée, cliquer Synthèse ne marque jamais
-       l'onglet actif. */
     syntheseWrap: "syntheseBtn",
-    planPanel: "accueilBtn",
-    simulPanel: "accueilBtn",
-    cataloguePanel: "accueilBtn",
-    economiePanel: "accueilBtn",
-    comparePanel: "accueilBtn",
-    historiquePanel: "accueilBtn"
+    planPanel: "spkOutilsBtn",
+    simulPanel: "spkOutilsBtn",
+    cataloguePanel: "spkOutilsBtn",
+    economiePanel: "spkOutilsBtn",
+    comparePanel: "spkOutilsBtn",
+    historiquePanel: "spkOutilsBtn"
   };
 
   /* v4.100.4 — Les écrans du rail sont EXCLUSIFS : en ouvrir un referme les
@@ -944,17 +976,17 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
   syncWorkspace();
 })();
 
-/* v4.139 — NOMS ACCESSIBLES. Mesuré en PROD : 75 commandes sans nom pour un lecteur d'écran (cellules de tableaux
-   de prélèvements, boutons de suppression, statut, tolérance…). Un nom se déduit : règles connues, sinon
-   l'en-tête de la colonne (+ la 1re cellule de la ligne), sinon le nom du champ. Passe légère, différée, sur
-   chaque rendu ; ne touche jamais un contrôle qui a déjà un nom. */
-(function nommerControles(){
+/* v4.139 + v4.140 + v4.186 (P2) — observateur unifié accessibilité + tactile (1 seul MutationObserver
+   au lieu de 2 sur document.body, sans layout thrashing getComputedStyle répété). */
+(function accessibiliteEtTactile(){
   const CONNUS = [
     [".log-del", "Supprimer cette ligne"], [".sc-name", "Nom du scénario"], [".statut-select", "Statut du scénario"],
     [".limit-label", "Libellé de la grandeur suivie"], [".limit-value", "Tolérance"], [".params-sync", "Synchroniser les paramètres"]
   ];
   const lisible = (s) => String(s || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ").trim();
   const propre = (t) => String(t || "").trim().replace(/\s+/g, " ");
+  const coarse = (() => { try { return matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } })();
+
   function nom(el){
     for (const [sel, n] of CONNUS) if (el.matches(sel)) return n;
     const cell = el.closest("td,th");
@@ -968,7 +1000,8 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
     const champ = el.getAttribute("data-field") || el.getAttribute("data-marposs-field") || "";
     return champ ? lisible(champ) : "";
   }
-  function passer(){
+
+  function nommerControles(){
     document.querySelectorAll("button:not([aria-label]):not([title]), input:not([aria-label]):not([title]):not([type=hidden]):not([type=file]), select:not([aria-label]):not([title]), textarea:not([aria-label]):not([title])").forEach((el) => {
       if (el.tagName === "BUTTON" && propre(el.innerText)) return;
       if (el.placeholder || el.getAttribute("aria-labelledby") || el.closest("label")) return;
@@ -977,33 +1010,28 @@ setTimeout(function(){ requestAnimationFrame(function(){ requestAnimationFrame(f
       if (n) el.setAttribute("aria-label", n);
     });
   }
+
+  function ecranTactile(){
+    if (!coarse) return;
+    const aAgrandir = [];
+    document.querySelectorAll("input:not([data-f16]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=hidden]), select:not([data-f16]), textarea:not([data-f16])").forEach((el) => {
+      const fs = parseFloat(getComputedStyle(el).fontSize);
+      if (fs && fs < 16) aAgrandir.push(el);
+      el.dataset.f16 = "1";
+    });
+    aAgrandir.forEach((el) => { el.style.fontSize = "16px"; });
+  }
+
+  function passer(){
+    nommerControles();
+    ecranTactile();
+  }
+
   let t = null;
-  const planifier = () => { clearTimeout(t); t = setTimeout(passer, 400); };
+  const planifier = () => { clearTimeout(t); t = setTimeout(passer, 350); };
   try { new MutationObserver(planifier).observe(document.body, { childList: true, subtree: true }); } catch (e) { /* ancien navigateur */ }
   planifier();
-})();
 
-/* v4.140 — ÉCRAN TACTILE. (1) Safari (iPhone, iPad) zoome la page au focus d'un champ dont la police fait moins de
-   16 px : mesuré, 94 champs sur 155 étaient dans ce cas. On monte à 16 px ceux-là seulement (jamais un champ plus
-   grand : l'écran Atelier garde ses gros chiffres), après chaque rendu. (2) iOS efface les données d'un site non
-   ouvert pendant 7 jours, sauf s'il est ajouté à l'écran d'accueil : on le demande au navigateur (persist) et on
-   le rappelle une fois toutes les deux semaines. */
-(function ecranTactile(){
-  const coarse = (() => { try { return matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } })();
-  if (coarse) {
-    let t = null;
-    const agrandir = () => {
-      document.querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=hidden]), select, textarea").forEach((el) => {
-        if (el.dataset.f16) return;
-        const fs = parseFloat(getComputedStyle(el).fontSize);
-        if (fs && fs < 16) { el.style.fontSize = "16px"; }
-        el.dataset.f16 = "1";
-      });
-    };
-    const planifier = () => { clearTimeout(t); t = setTimeout(agrandir, 120); };
-    try { new MutationObserver(planifier).observe(document.body, { childList: true, subtree: true }); } catch (e) { /* ancien navigateur */ }
-    planifier();
-  }
   const ua = navigator.userAgent || "";
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (!ios) return;

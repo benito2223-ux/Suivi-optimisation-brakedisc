@@ -42,11 +42,12 @@
    pas les autres). Le cache passe en `v6` : l'ancien `v5` est purgé à
    l'activation.
    ============================================================================ */
-const CACHE = "spk-suivi-shell-v10-refonte";
+const CACHE = "spk-suivi-shell-v11-audit";
 const SHELL = [
   "./",
   "./index.html",
   "./bilan_economique.html",
+  "./checkup.html",
   "./spk-app.css",
   "./spk-shell.js",
   "./manifest.webmanifest",
@@ -101,7 +102,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;  // Supabase & co : jamais interceptés
 
-  const estHtml = url.pathname.endsWith("bilan_economique.html") || url.pathname.endsWith("index.html");
+  const estHtml = url.pathname.endsWith("bilan_economique.html") || url.pathname.endsWith("index.html") || url.pathname.endsWith("checkup.html");
   const estCss = url.pathname.endsWith("spk-app.css");
   const estJs = url.pathname.endsWith("spk-shell.js");
   /* v4.126 : version.json est le signal de mise à jour — servi en réseau

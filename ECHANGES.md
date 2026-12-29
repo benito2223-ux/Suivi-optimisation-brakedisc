@@ -1,5 +1,38 @@
 # ECHANGES — le journal commun Hermes ↔ Z Code
 
+## 15/12/2026 — PCI 4 · DP268×12
+
+Benjamin confirme que Kennametal a intégré le disque. Les plans CeramTec des Archives Pascal correspondent au projet écarté. Le visuel 268 reste approximatif. Pour les outils de production, se référer au fichier Matis intégré au bilan économique. Attendre la rentrée pour rapprocher les plans par OP et les programmes en production fournis par Matis.
+
+## 15/12/2026 — Parcours sur coupe installés localement
+
+PCI 4 DP268×12 · coupe nominale REV01 simplifiée. Bol dessiné bas/haut/bas en OP10/20/40, sens graphique distinct du bridage. OP40 G56 sans contour, commentaire R1,2 contre R0,8 sur la position 7 du plan, rapprochement à confirmer. Comparaison des traces début/fin, sans enlèvement de matière ni temps réel. OP30 statique. EMAG 330 et 356 affichent les extrémités filtrées. Test des 12 vues à 1280×800 et 55 tests réussis. Fichier local Documents/CeramTec/Simulateur_Parcours/simulateur-parcours.html, sauvegarde simulateur-parcours.avant-coupe-pci-emag.html. Pas de publication. Prochain point utile : confirmer les arêtes G56 et les surépaisseurs du brut avant toute simulation matière.
+
+## 15/12/2026 — PCI 4 · DP268×12
+
+Visualiseur local simulateur-parcours.html et assembler-pci.py. Programmes du dossier PCI 4 - DP268X12, plans OP10/20/40 REV01 des Archives Pascal. O2681 partagé par OP10 et OP30, distinguer les fichiers. 17/7/8 mouvements en avance tracés sur OP10/20/40, repères séparés. T1199 L26 OP10 arrivée seule. OP40 G56 en projection X/Z, P9000 inconnu. OP30 sans plan, 2 centres Ø8,5 et 4 Ø13,2 statiques. Pas de correspondance automatique plan/CN ni de calage validé. Test navigateur local, aucune publication.
+
+## 15/12/2026 — Visualiseur EMAG 3
+15/12/2026 — EMAG 3 DV330×28 RPE K0. Dossier Programmes/EMAG3 - 330x28 : plan 1.1.1.33.3027.05 rév.09 feuilles 17–19 (OP10/20/40). L110, L120 et L140 identiques à l’archive du 10/12. OP30 via CH1 → L130_CERAS, 5+3 positions statiques. OP20 T5211 D1 et D2 appelés, N080 D356 incohérent avec N200 X329,75. OP40 T548 position 4 au plan, T549 position 5 appelé, cycle E_STRADDLE non simulé. Plan 28 mm, paramètre CR_BD_THICKNESS=29, sens à vérifier. Visualiseur local simulateur-parcours.html, assembler-330.py, sauvegarde avant-330. Aucun déploiement.
+
+## 14/12/2026 — Simulateur de parcours EMAG
+14/12/2026 — PROD suivi-optimisation-septfons.surge.sh 4.184.2 : Benjamin autorise l’ajout direct Outils → Parcours outils. Seul spk-shell.js modifié, lien externe chiffré https://parcours-tournage-matis.surge.sh/ sans code ni données. Contrôle 21/21 avant et après. Source locale non commitée à préserver au prochain build, dist local 4.185.0 non publié. Aucun envoi de mail sur ce tour.
+
+14/12/2026 — Publication autorisée et vérifiée sur https://parcours-tournage-matis.surge.sh/ uniquement. Un index chiffré, identique après téléchargement, déchiffrement vérifié. 4 exemples EMAG1 356×26, OP10 et OP20 exploratoires, OP30 statique 8 positions, OP40 partielle L74. Ancienne version conservée dans archive-chiffree-avant-4op.html. Brouillon MAIL_MATIS_VISUALISEUR_356.md. En attente du choix de l’expéditeur. Aucun changement du site de suivi.
+
+14/12/2026 — Visualiseur local simulateur-parcours.html, sauvegarde avant-retournement. Exemples intégrés EMAG1 356×26 CH1 L110_1_CBN_50013 et L120_11, bascule OP10/20 et miniatures. Écarts Z programmés moins STEP estimé, piste +1,1 mm pour les deux, moyeu −0,5 puis +0,5 mm. Aucun enlèvement de matière établi. JOB OP10 incohérent (304), donc exemple uniquement. Contrôlé à 1280×800. Aucun déploiement.
+
+14/12/2026 — Priorité validée à la lisibilité du 356×26. Dans simulateur-parcours.html, coupe STEP 3 hachurée, moyeu et piste repérés, départ et fin des avances au filtrage. OP20 T529 à Z −0,9 contre face STEP projetée −2, soit 1,1 mm d’écart graphique avec calage estimé. Aucune matière retirée déduite. Vérifié 4 étapes en 1280×800. Sauvegarde simulateur-parcours.avant-coupe356.html.
+
+14/12/2026 — Visualiseur local simulateur-parcours.html, sauvegarde avant-op3040, test-op3040.cjs. Sur 236 L1 physiques, 44 fins RET/M30 et 92 arrêts avec segments en exploration, 23 autres avec motifs de perçage statiques sans interprétation de l’axe C. 0 fin stricte. DV356 EMAG1 OP30 L130_11_K_SUB1 : 5 + 3 positions lues dans les blocs, OP40 L140_1 : 27 segments locaux avant arrêt L74, _CORR1[4] inconnu. Navigateur 1280×800 vérifié. Aucun déploiement. Suite possible : autres motifs sans présumer les variables R ni E_STRADDLE.
+
+Décision Benjamin 14/12/2026 — Priorité à la visualisation des parcours outils, solliciter Matis au minimum. Dans simulateur-parcours.html, zoom sur sélection, blocs et longueurs filtrés, temps et suivi repliés. Vérifié à 1280×800 sur OP20. Aucun envoi ni déploiement.
+
+Sur EMAG 1 DV356×26, L110_1_CBN_50013 OP10 piste Z +14,1 après approche +14,6, moyeu −24,5. L120_11 OP20 piste −0,9 et moyeu +9,5. Sens axial apparent inversé, sans preuve du bridage. Simulateur local, test-posage.cjs sur 236 L1, 21 sens proposés dont 16 superpositions STEP estimées (variantes et doubles inclus). OP10 Z STEP − 15, OP20 −Z STEP sous critères d’en-tête et géométrie. Vérifier les origines avant validation.
+
+Lot du 10/12/26 dans Programmes, 43 JOB contrôlés par liens SELECT, 207 MPF et 727 SPF testés isolément dans les deux modes. Sur 172 liens JOB, 48 noms MPF non retrouvés à l’identique dans 12 dossiers EMAG 1. Les 87 appels NS_Prg_Pr littéraux des MPF trouvent 86 SPF distincts. Parmi eux 15 atteignent RET/M30 en exploration, 23 tracent partiellement et 48 sans segment. Aucun terminé en strict. Archive ≠ version pupitre. Aucun temps ni calage validé.
+Documents/CeramTec/Simulateur_Parcours/ : simulateur-parcours.html, audit-emag.cjs, couverture-977.json, MAIL_MATIS_EMAG.md. Import par dossier isolé, STEP masqué sur import, scénario manuel. Prochaine étape : traiter les arrêts du moteur et vérifier les correspondances atelier. Aucune publication.
+
 ## 12/12/2026 — Programmes CN mis à jour dans l'outil (dump Fred 10-12-26) + CORRECTION d'analyse T5211 — Hermes
 
 - **Mise à jour exécutée et vérifiée** : 11 programmes MODIFIÉS déposés en **v2** (EMAG1-304 ×6, EMAG1-356 ×2, EMAG2 ×3 — v1 refermée au 10-12, jamais écrasée) + **3 programmes EMAG 3 / 330 injectés** (L110/L120/L140 sur les OPs `o-EMAG3-330X28RPEK0` existantes). Tree rev 125→126, auteur tracé, transaction unique avec gardes rev. Scripts : `pg_inject2.mjs` (+`_exec/_verif/_close_v1`, `pg_inspect`). Le SQL généré (`pg_inject2.sql`) contient le texte des programmes → **gitignored**.

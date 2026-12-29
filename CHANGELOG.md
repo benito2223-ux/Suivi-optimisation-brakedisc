@@ -5,6 +5,39 @@ page dans l'outil (`Suivi_optimisation_SPK vX.Y.Z`).
 
 Format des versions : `MAJEUR.MINEUR.CORRECTIF` (voir explication du vocabulaire donné à part).
 
+## [4.186.0] — 2026-12-29 · Audit complet P0 / P1 / P2 (sécurité, ergonomie atelier & assainissement coque)
+
+### P0 — Sécurité, intégrité des données & bugs critiques
+- **Mode Présentation Client hermétique** : masquage explicite (`data-commercial="1"`, `.spk-prix-wrap`) des prix unitaires dans Composition, des prix pièces détachées et de l'onglet **Prospective CPP** (avec bascule automatique sur `Synthèse comparative` à l'activation) ; libellé « Où est l'argent ? » remplacé par « Postes à plus fort enjeu ».
+- **Confidentialité SPK (`dist/`)** : étape `5 ter` dans `outils/build-coque.mjs` qui neutralise `K_REF` et `kvfDe()` dans le livrable public `dist/bilan_economique.html` (le source local conserve la suite de tests).
+- **Backup automatique dossier local complet** : `writeBackupToFolder()` réutilise `construirePayloadExport()` (toutes les clés partagées + pièces jointes / programmes CN inclus).
+- **Vignettes photos cloud** : `loadPhotoThumbnails()` retire `.photo-missing` dès résolution et se relance automatiquement après `cloudDemarrage()` et `cloudConnexion()`.
+- **Hygiène & satellites** : restauration de `<div class="spk-rail-foot">` et suppression du doublon titre rail, suppression de la fuite d'écouteurs `document.addEventListener("click")` dans `epurerFiche()`, suppression du doublon `charniereReelleParLogement()`, remplacement du `confirm()` natif du Simulateur CPP par `dialogueConfirmer()`, masquage de `.pg-sc-progs-vide` dans l'onglet `ESSAIS`, ajout de `checkup.html` au network-first de `service-worker.js` (`CACHE = "spk-suivi-shell-v11-audit"`), et retrait des deux `@font-face` 404 de `microscope/index.html`.
+
+### P1 — UI, UX & ergonomie Desktop / Tablette / Mobile
+- **Menu Outils 3 familles / 2 colonnes scrollable** (`Atelier & Mesures`, `Pilotage & Économie`, `Client & Partage`) : jamais coupé en bas d'écran (`Mode présentation client` et `Bilan client (PDF)` toujours visibles).
+- **Mobile 5 onglets propres + parcours Matis** : indicateur actif en bordure supérieure, fil d'Ariane scrollable avec fondu, cartes scénarios secondaires en ruban horizontal sur `< 768 px` pour remonter KPIs et essais au-dessus de la ligne de flottaison, vrai **Mode gants** (icône tactile explicite + libellé `Gants` + état actif ambre + cibles `>= 48 px`).
+- **Polissage visuel** : bordures éditables et bloc `Maturité des bruts` aéré dans les essais, mise en page & copywriting neutre sur **Boîte à Fernand**, suppression des boutons `Fermer` redondants dans `Reprise`, contrastes WCAG AA renforcés, et viewport mobile `>= 44 vh` dans **Benjamicro**.
+
+### P2 — Assainissement coque & garde-fous
+- **Consolidation des `MutationObserver`** dans `spk-shell.js` : fusion des observateurs redondants sur `#scenarioDetail` / `#tabsStrip` (coalescés via `requestAnimationFrame`) et fusion des observateurs accessibilité/tactile sur `document.body` (sans layout thrashing).
+- **Porte harnais `audit 4.186.0`** ajoutée dans `build_harness.py` couvrant l'ensemble des invariants P0/P1/P2.
+
+## [4.185.0] — 2026-12-09 · Programme par scénario : Programmes & versions dans la fiche scénario
+
+La fiche scénario affiche un bloc **« Programmes & versions »** : les programmes cités par les
+essais du scénario (agrégés automatiquement depuis les champs `programme` / gauche-droit des
+essais — aucune saisie nouvelle, aucune donnée ajoutée), et pour chaque programme la liste des
+essais qui le citent avec la **version « en machine » résolue à la date de l'essai**
+(`pgVersionEnMachineADate`). Clic → lecteur intégré à la bonne version (câblage
+`data-pg-ouvrir` existant, `attachProgrammesHandlers`). Décisions D1 (agrégation auto),
+D2 (historique = chronologie versions × essais), D3 (référence seule, jamais de copie du
+texte CN) selon `SPEC_PROGRAMME_PAR_SCENARIO.md`. Fonction pure `programmesDuScenario(sc, op)`
+(EMAG 1 : Gauche/Droit distincts, même programme des deux côtés = une entrée ; nom libre hors
+datalist conservé sans lien ; vide = une ligne à l'écran, rien à l'impression). 6 tests intégrés
+`4.185` + 5 portes harnais P1–P5 (agrégation exécutée en vm sur le livré, résolution par date,
+câblage lecteur, EMAG 1, pureté sans mutation).
+
 ## [4.184.2] — 2026-12-09 · Simulateur CPP : objectif 2027 vide par défaut + mise en PROD
 
 La case « Objectif CPP (€/p) » du simulateur n'est plus préremplie avec l'ancien `cibleCPP` (qui incluait le perçage OP30 du classeur de septembre). Déployée sur **DEV** et **PROD** avec sauvegarde complète Supabase PROD et archive de retour arrière `4.174.4`.

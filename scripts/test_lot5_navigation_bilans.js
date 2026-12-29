@@ -178,12 +178,12 @@ t('hierarchieHTML propose le pont direct Synthèse & bilans et l indicateur hors
   synH.hiH.includes('id="hiSyntheseBtn"') && synH.hiH.includes('Hors ligne'));
 
 /* 4. Service Worker : cache bumpé + coque complète pour hors-ligne */
-t('service-worker.js a un CACHE bumpé v10 et cache HTML + spk-app.css + spk-shell.js',
-  /const CACHE\s*=\s*"spk-suivi-shell-v10-refonte"/.test(sw) && sw.includes('./bilan_economique.html') && sw.includes('./spk-app.css') && sw.includes('./spk-shell.js'));
+t('service-worker.js a un CACHE bumpé v11 et cache HTML + checkup + spk-app.css + spk-shell.js',
+  /const CACHE\s*=\s*"spk-suivi-shell-v11-audit"/.test(sw) && sw.includes('./bilan_economique.html') && sw.includes('./checkup.html') && sw.includes('./spk-app.css') && sw.includes('./spk-shell.js'));
 
 /* 5. Confidentialité SPK & TOOL_VERSION */
-t('TOOL_VERSION est 4.184.2 et NOUVEAUTES porte 4.184.2 et 4.184.1',
-  vm.runInContext(`TOOL_VERSION === '4.184.2' && NOUVEAUTES.some(n => n.version === '4.184.2') && NOUVEAUTES.some(n => n.version === '4.184.1')`, ctx));
+t('TOOL_VERSION est 4.186.0 et NOUVEAUTES porte 4.186.0, 4.185.0 et 4.184.2',
+  vm.runInContext(`TOOL_VERSION === '4.186.0' && NOUVEAUTES.some(n => n.version === '4.186.0') && NOUVEAUTES.some(n => n.version === '4.185.0') && NOUVEAUTES.some(n => n.version === '4.184.2')`, ctx));
 
 console.log('\nlot5 : ' + ok + ' vérifications passées, ' + echecs + ' échec(s)');
 process.exit(echecs ? 1 : 0);

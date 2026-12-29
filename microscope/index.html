@@ -12,9 +12,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-/* Interface Benjamicro : bleu dominant, rouge en accent, cartes compactes et lisibles. */
-@font-face{font-family:'Open Sans';font-style:normal;font-weight:300 800;font-display:swap;src:url(fonts/OpenSans-var.woff2) format('woff2');}
-@font-face{font-family:'Open Sans Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/OpenSansCondensed-700.woff2) format('woff2');}
+/* Interface Benjamicro : bleu dominant, rouge en accent, cartes compactes et lisibles.
+   Polices système propres en mode autonome (zéro 404 fonts/) ; la version embarquée reçoit Open Sans via mcFontFaces(). */
 :root{
   --brand-blue:#1B5EA6; --brand-blue-dark:#154d8a; --brand-blue-mid:#2E6FAD; --brand-blue-light:#e8f0fb;
   --accent-red:#E2001A; --accent-red-dark:#b8001a; --accent-red-light:#fce8ea;
@@ -142,7 +141,23 @@ details.fold .fold-body{display:flex; flex-direction:column; gap:9px; padding:2p
 .menu h2::after{content:''; width:28px; height:2px; background:var(--accent-red);}
 .menu .ctl label{flex:0 0 70px;}
 .menu .ctl select{flex:1; min-width:0;}
-@media (max-width:900px){ main{flex-direction:column;} aside{width:auto; max-height:40vh;} }
+@media (max-width:900px){
+  header{padding:10px 12px 8px; gap:8px;}
+  header::before{display:none;}
+  header .grp{gap:6px; flex-wrap:wrap;}
+  header button{min-height:36px; padding:5px 9px; font-size:11px; white-space:nowrap;}
+  header button.cta{padding:5px 10px; letter-spacing:.05em;}
+  header select{max-width:160px; min-height:34px;}
+  #toolbar{flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:6px 10px; gap:6px;}
+  #toolbar > *{flex:0 0 auto;}
+  #toolbar .sep{display:none;}
+  main{flex-direction:column;}
+  #viewport{min-height:44vh; flex:1 1 48vh;}
+  #hud{right:8px; bottom:8px; padding:3px 9px;}
+  #hud b{font-size:14px;}
+  aside{width:auto; max-height:32vh; padding:8px 10px; gap:8px;}
+  .card{padding:10px 12px;}
+}
 </style>
 </head>
 <body>

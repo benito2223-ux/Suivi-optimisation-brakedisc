@@ -34,10 +34,8 @@ html, n1 = re.subn(r'<link rel="(?:manifest|icon)"[^>]*>\n?', '', html)
 if n1 != 2:
     echec('liens manifest/icon attendus : 2, trouves : %d' % n1)
 
-# 2. polices locales (reinjectees depuis le monolithe a l'ouverture)
+# 2. polices locales (reinjectees depuis le monolithe a l'ouverture ; optionnelles depuis v4.186.0)
 html, n2 = re.subn(r"@font-face\{font-family:'Open Sans(?: Condensed)?';[^\n]*url\(fonts/[^\n]*\n", '', html)
-if n2 != 2:
-    echec('@font-face locaux attendus : 2, trouves : %d' % n2)
 
 # 3. version embarquee : pas de bandeau de marque ni de pied de page
 embed_css = ("<style>/* version embarquee (Outils > Microscope) */\n"
